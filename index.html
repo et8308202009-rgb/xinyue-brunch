@@ -224,7 +224,7 @@
                     </div>
                 </div>
 
-                <!-- 🍳 待出餐點總量統計（可切換範圍、點擊劃記、大字模式） -->
+                <!-- 🍳 待出餐點總量統計 -->
                 <div id="kitchen-batch-summary-card" class="p-4 sm:p-5 rounded-3xl bg-wine-900/80 border-2 border-gold-400/45 shadow-lg space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -497,10 +497,10 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
                             <div>
                                 <h3 class="font-serif text-lg font-bold text-wine-900">🖨️ 櫃檯平板出單機與自動收據列印設定</h3>
-                                <p class="text-xs text-stone-500 mt-0.5">採用中文點陣圖渲染，支援 80mm / 58mm 出單機與 RawBT 列印服務（繁體中文零亂碼）</p>
+                                <p class="text-xs text-stone-500 mt-0.5">採用中文點陣圖渲染，支援 80mm / 58mm 出單機、多聯單與顧客取餐號碼單</p>
                             </div>
                             <button type="button" onclick="testReceiptPrintSample()" class="px-3.5 py-2 rounded-xl bg-wine-800 hover:bg-wine-900 text-cream-50 text-xs font-bold shadow-xs transition self-start whitespace-nowrap">
-                                🧪 測試列印一張收據
+                                🧪 測試列印收據
                             </button>
                         </div>
 
@@ -525,7 +525,7 @@
                                         <span class="font-bold text-wine-950">此裝置作為「雲端自動出單機」</span>
                                     </div>
                                     <p class="text-[11px] text-stone-600 leading-relaxed">
-                                        適合<strong>櫃檯放 iPad 點餐 ＋ 底下舊安卓手機連出單機</strong>（僅儲存於本機）。開啟後，只要雲端進任何新單（含 iPad 與客人手機掃碼單），這台舊手機 0.5 秒自動吐收據！
+                                        適合<strong>櫃檯放 iPad 點餐 ＋ 底下舊安卓手機連出單機</strong>（僅儲存於本機）。開啟後，只要雲端進任何新單，這台舊手機 0.5 秒自動吐收據！
                                     </p>
                                 </div>
                                 <input type="checkbox" id="cfg-device-cloud-relay" onchange="toggleDeviceCloudRelay(this.checked)" class="w-5 h-5 accent-amber-600 cursor-pointer shrink-0 mt-1">
@@ -547,6 +547,16 @@
                                     <option value="80mm">80mm 標準商用出單機 (推薦)</option>
                                     <option value="58mm">58mm 迷你隨身出單機</option>
                                 </select>
+                            </div>
+
+                            <div class="md:col-span-2 p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-1.5">
+                                <label class="block font-bold text-wine-950">🧾 每次出單聯數與用途設定（支援一單多聯＋顧客取餐號碼牌）</label>
+                                <select id="cfg-print-copies" onchange="markOwnerHasUnsavedChanges()" class="w-full px-3 py-2 rounded-lg bg-white border border-amber-300 font-bold text-wine-950">
+                                    <option value="1">1 聯：僅印「廚房製作聯」（最省紙）</option>
+                                    <option value="2">2 聯：第 1 張「廚房製作聯」＋ 第 2 張「櫃檯核對聯（含金額/電話）」</option>
+                                    <option value="3">3 聯：第 1 張「廚房聯」＋ 第 2 張「櫃檯聯」＋ 第 3 張「顧客取餐號碼單」</option>
+                                </select>
+                                <p class="text-[11px] text-stone-600">設定為 2 或 3 聯時，系統會自動分聯排版並列印對應張數，方便直接撕給客人取餐叫號。</p>
                             </div>
 
                             <div class="md:col-span-2 p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1.5">
@@ -597,8 +607,12 @@
 
                     <!-- 外送平台 API 與電子發票設定卡片 -->
                     <div id="cfg-card-delivery" data-cfgsub="delivery" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-5">
-                        <div class="flex items-center justify-between pb-3 border-b border-wine-800/15">
-                            <h3 class="font-serif text-lg font-bold text-wine-900">🛵 外送平台 API 串接（UberEats & Foodpanda）與發票設定</h3>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
+                            <h3 class="font-serif text-lg font-bold text-wine-900">🛵 外送平台 API 串接（UberEats & Foodpanda）與發票載具設定</h3>
+                            <label class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-wine-900 text-gold-400 text-xs font-black cursor-pointer shadow-xs shrink-0">
+                                <span>🔄 外送平台一鍵總開關</span>
+                                <input type="checkbox" id="cfg-delivery-master-switch" onchange="toggleMasterSwitchGroup('delivery', this.checked)" class="w-4 h-4 accent-gold-400 cursor-pointer">
+                            </label>
                         </div>
 
                         <div class="p-4 rounded-2xl bg-cream-100/70 border border-cream-300 space-y-3">
@@ -609,7 +623,7 @@
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <button type="button" onclick="testUberEatsConnection()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">測試 UberEats 連線</button>
-                                    <input type="checkbox" id="cfg-ue-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-emerald-600 cursor-pointer">
+                                    <input type="checkbox" id="cfg-ue-enabled" onchange="syncMasterSwitchFromChildren('delivery'); markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-emerald-600 cursor-pointer">
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -640,7 +654,7 @@
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <button type="button" onclick="testFoodpandaConnection()" class="px-3 py-1 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">測試 Foodpanda 連線</button>
-                                    <input type="checkbox" id="cfg-fp-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-pink-600 cursor-pointer">
+                                    <input type="checkbox" id="cfg-fp-enabled" onchange="syncMasterSwitchFromChildren('delivery'); markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-pink-600 cursor-pointer">
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
@@ -663,14 +677,21 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs pt-2 border-t border-cream-200">
                             <div>
-                                <label class="block text-stone-600 mb-1">店家統一編號 (發票報表用)</label>
+                                <label class="block text-stone-600 mb-1 font-bold">店家統一編號 (發票報表用)</label>
                                 <input type="text" id="cfg-tax-id" oninput="markOwnerHasUnsavedChanges()" placeholder="8碼統一編號" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
                             </div>
                             <div>
-                                <label class="block text-stone-600 mb-1">電子發票字軌前綴</label>
+                                <label class="block text-stone-600 mb-1 font-bold">電子發票字軌前綴</label>
                                 <input type="text" id="cfg-invoice-prefix" oninput="markOwnerHasUnsavedChanges()" value="XY" maxlength="2" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono uppercase">
+                            </div>
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-200">
+                                <div>
+                                    <span class="font-bold text-wine-950 block">🧾 前台開啟手機載具/統編欄位</span>
+                                    <span class="text-[10px] text-stone-500">記錄客人載具條碼與統編於報表</span>
+                                </div>
+                                <input type="checkbox" id="cfg-invoice-carrier-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-wine-800 cursor-pointer">
                             </div>
                         </div>
 
@@ -980,7 +1001,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.4.4</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.5.1</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1118,6 +1139,27 @@
                         <div id="custom-pickup-time-box" class="hidden mt-2 p-2.5 rounded-xl bg-white border border-gold-400/60 flex items-center justify-between gap-2">
                             <span class="text-xs font-bold text-wine-900">請選擇取餐時間：</span>
                             <input type="time" id="pickup-custom-time" class="px-2.5 py-1 rounded-lg bg-cream-50 border border-cream-300 font-mono text-sm focus:outline-none focus:border-wine-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-stone-500 mb-1">環保餐具需求</label>
+                        <div class="grid grid-cols-2 gap-2 bg-white p-1 rounded-xl border border-cream-300 text-xs">
+                            <button type="button" onclick="setNeedUtensils(false)" id="btn-utensils-no" class="py-1.5 px-2 rounded-lg font-bold bg-emerald-700 text-white transition">🌱 不需要免洗碗筷</button>
+                            <button type="button" onclick="setNeedUtensils(true)" id="btn-utensils-yes" class="py-1.5 px-2 rounded-lg font-medium text-stone-600 hover:bg-cream-100 transition">🥢 需要免洗碗筷</button>
+                        </div>
+                    </div>
+                    <div id="invoice-carrier-checkout-box" class="hidden p-3 rounded-xl bg-white border border-cream-300 space-y-2 text-xs">
+                        <label class="block font-bold text-wine-900">🧾 發票開立方式（選填）</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="setInvoiceType('paper')" id="inv-btn-paper" class="py-1.5 rounded-lg font-bold bg-wine-800 text-cream-50 transition">紙本發票</button>
+                            <button type="button" onclick="setInvoiceType('carrier')" id="inv-btn-carrier" class="py-1.5 rounded-lg font-medium bg-cream-100 text-stone-700 transition">手機載具</button>
+                            <button type="button" onclick="setInvoiceType('company')" id="inv-btn-company" class="py-1.5 rounded-lg font-medium bg-cream-100 text-stone-700 transition">公司統編</button>
+                        </div>
+                        <div id="inv-carrier-input-wrap" class="hidden pt-1">
+                            <input type="text" id="invoice-carrier-code" maxlength="8" placeholder="請輸入手機條碼，例如：/AB12345" class="w-full px-3 py-1.5 rounded-lg bg-cream-50 border border-cream-300 font-mono uppercase focus:outline-none focus:border-wine-800">
+                        </div>
+                        <div id="inv-company-input-wrap" class="hidden pt-1">
+                            <input type="text" id="invoice-buyer-taxid" maxlength="8" placeholder="請輸入 8 碼買受人統一編號" class="w-full px-3 py-1.5 rounded-lg bg-cream-50 border border-cream-300 font-mono focus:outline-none focus:border-wine-800">
                         </div>
                     </div>
                     <div>
@@ -1500,7 +1542,6 @@
                     if (d.superAdminPasscodeHash) {
                         window.currentSuperAdminPasscodeHash = String(d.superAdminPasscodeHash);
                     } else if (d.superAdminPasscode) {
-                        // 舊版明碼相容：轉雜湊後寫回，不再保存明碼
                         sha256Hex(String(d.superAdminPasscode)).then(h => {
                             window.currentSuperAdminPasscodeHash = h;
                             setDoc(secRef, { superAdminPasscodeHash: h, updatedAt: Date.now() }, { merge: true }).catch(() => {});
@@ -1579,7 +1620,6 @@
             }
         }
 
-        // 店家設定單品剩餘庫存（留空 = 無限量）
         window.setItemStockLimit = async function(itemName, rawValue) {
             const trimmed = String(rawValue ?? '').trim();
             const updatedSoldOut = Object.assign({}, window.soldOutItems);
@@ -1608,7 +1648,6 @@
                 : `📦 已設定「${itemName}」剩餘庫存為 ${qty} 份`);
         };
 
-        // 客人送出訂單時自動扣減限量庫存
         window.deductStockForSubmittedOrder = async function(orderItems) {
             if (!Array.isArray(orderItems) || orderItems.length === 0) return;
             const limits = window.itemStockLimits || {};
@@ -1687,7 +1726,6 @@
                         if (window.isOwnerLoggedIn && window.playNotificationBell) {
                             window.playNotificationBell();
                         }
-                        // 方案 B（雙機中繼站）：勾選後，雲端新單 0.5 秒自動無聲吐單
                         const isCloudRelayDevice = localStorage.getItem('xinyue_device_cloud_relay') === '1';
                         if (isCloudRelayDevice && window.printOrderReceipt && window.shouldAutoPrintOrder) {
                             brandNewPendingOrders.forEach(newOrd => {
@@ -1765,6 +1803,21 @@
             const transferLast5 = document.getElementById('transfer-last5').value.trim();
             const isThirdPartyPay = ['linepay', 'jkopay', 'pxpay', 'ipass', 'twqr', 'easywallet', 'opay', 'ecpay', 'newebpay'].includes(paymentMethod);
             const deliveryAddress = document.getElementById('delivery-address')?.value.trim() || '';
+            const needUtensils = !!window.needUtensils;
+            const invoiceType = window.invoiceType || 'paper';
+            const invoiceCarrier = (document.getElementById('invoice-carrier-code')?.value || '').trim().toUpperCase();
+            const invoiceBuyerTaxId = (document.getElementById('invoice-buyer-taxid')?.value || '').trim();
+
+            if (invoiceType === 'carrier' && invoiceCarrier && !/^\/[0-9A-Z.+-]{7}$/.test(invoiceCarrier)) {
+                window.showToast('手機條碼格式須為「/」開頭共 8 碼（例如：/AB12345）');
+                document.getElementById('invoice-carrier-code')?.focus();
+                return;
+            }
+            if (invoiceType === 'company' && !/^\d{8}$/.test(invoiceBuyerTaxId)) {
+                window.showToast('請輸入正確的 8 碼統一編號喔！');
+                document.getElementById('invoice-buyer-taxid')?.focus();
+                return;
+            }
 
             if ((window.diningType === '外帶' || window.diningType === '外送') && customerPhone.length < 8) {
                 window.showToast(`${window.diningType}請務必填寫聯絡電話，方便餐點完成或送達時通知您喔！`);
@@ -1812,6 +1865,10 @@
                 courierStatus: window.diningType === '外送' ? 'unassigned' : '',
                 courierInfo: '',
                 pickupTime,
+                needUtensils,
+                invoiceType,
+                invoiceCarrier: invoiceType === 'carrier' ? invoiceCarrier : '',
+                invoiceBuyerTaxId: invoiceType === 'company' ? invoiceBuyerTaxId : '',
                 note,
                 paymentMethod,
                 transferLast5: paymentMethod === 'transfer' ? transferLast5 : '',
@@ -1835,7 +1892,6 @@
                 window.toggleCart();
                 window.refreshCustomerOrdersUI();
                 window.openCustomerOrderModal();
-                // 方案 A（單機版）：本機點餐送出時自動觸發出單
                 if (window.storeProfileState?.autoPrintReceipt && window.printOrderReceipt && window.shouldAutoPrintOrder && window.shouldAutoPrintOrder(mockOrder, 'submit')) {
                     printedOrderIdsSet.add(mockOrder.id);
                     window.printOrderReceipt(mockOrder, true);
@@ -1858,7 +1914,6 @@
                 if (window.deductStockForSubmittedOrder) { try { await window.deductStockForSubmittedOrder(orderPayload.items); } catch (e) {} }
                 window.refreshCustomerOrdersUI();
                 window.openCustomerOrderModal();
-                // 方案 A（單機版）：本機點餐送出時自動觸發出單（記錄已印避免雲端監聽重複）
                 if (window.storeProfileState?.autoPrintReceipt && window.printOrderReceipt && window.shouldAutoPrintOrder && window.shouldAutoPrintOrder(createdOrder, 'submit')) {
                     printedOrderIdsSet.add(docRef.id);
                     window.printOrderReceipt(createdOrder, true);
@@ -1883,7 +1938,6 @@
                 if (newStatus === 'cancelled') updateData.cancelReason = cancelReason;
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), updateData);
             }
-            // 若設定為「接單後才出紙」，按下「接單開始製作」時自動觸發廚房單列印
             if (newStatus === 'preparing' && targetOrder && !printedOrderIdsSet.has(orderId) && window.shouldAutoPrintOrder && window.shouldAutoPrintOrder(targetOrder, 'accept')) {
                 printedOrderIdsSet.add(orderId);
                 if (window.printOrderReceipt) window.printOrderReceipt(Object.assign({}, targetOrder, { status: 'preparing' }), false);
@@ -1918,7 +1972,6 @@
         window.dispatchCourierForOrder = async function(orderId) {
             const p = window.storeProfileState || {};
             const lic = window.systemLicense || {};
-            // 優先：該店專屬網址 → 店家設定 → 總部全域設定
             const workerUrl = String((lic.dispatchWorkerUrl || p.dispatchWorkerUrl || window.globalDispatchWorkerUrl || '')).trim().replace(/\/+$/, '');
             const order = (allCloudOrders || []).find(o => o.id === orderId);
             if (!order) return;
@@ -1988,6 +2041,10 @@
                 diningType: isUE ? 'UberEats 外送' : 'Foodpanda 外送',
                 tableNumber: '',
                 pickupTime: '外送員預計 15 分鐘後取餐',
+                needUtensils: true,
+                invoiceType: 'paper',
+                invoiceCarrier: '',
+                invoiceBuyerTaxId: '',
                 note: '⚠️ 測試訂單（模擬外送平台進單），請於測試後刪除',
                 paymentMethod: 'platform_paid',
                 transferLast5: '',
@@ -2293,12 +2350,17 @@
             newebpayHashIv: '',
             taxId: '',
             invoicePrefix: 'XY',
+            invoiceCarrierEnabled: true,
+            paymentMasterEnabled: true,
+            logisticsMasterEnabled: true,
+            deliveryMasterEnabled: true,
             tapToPayEnabled: false,
             tapToPayProvider: 'ecpay',
             tapToPayCustomScheme: '',
             autoPrintReceipt: false,
             printerMode: 'bitmap',
             printerPaper: '80mm',
+            printCopies: 1,
             printTiming: 'dinein_immediate_takeout_confirm'
         };
 
@@ -2307,11 +2369,13 @@
         let activeCategory = 'all';
         window.diningType = '內用';
         window.paymentMethod = 'counter';
+        window.needUtensils = false;
+        window.invoiceType = 'paper';
         window.isOwnerLoggedIn = false;
         let ownerFilter = 'active';
         let isKitchenLargeMode = localStorage.getItem('xinyue_kitchen_large_mode') === '1';
-        let ownerOrientationLayout = localStorage.getItem('xinyue_owner_orientation') || 'auto'; // 'auto' | 'landscape' | 'portrait'
-        let menuOrientationLayout = localStorage.getItem('xinyue_menu_orientation') || 'auto'; // 'auto' | 'landscape' | 'portrait'
+        let ownerOrientationLayout = localStorage.getItem('xinyue_owner_orientation') || 'auto';
+        let menuOrientationLayout = localStorage.getItem('xinyue_menu_orientation') || 'auto';
         let isKitchenBatchCollapsed = false;
         let kitchenBatchScope = 'active';
         const checkedBatchItemsSet = new Set();
@@ -2319,8 +2383,6 @@
         let ownerHasUnsavedChanges = false;
         let savedOwnerSnapshot = null;
 
-        // 雙層密碼：店家密碼（預設 5262699）＋ 超級救援密碼（預設 cf889977，由總部雲端管理）
-        // 兩者皆只以 SHA-256 雜湊比對，資料庫不存明碼
         const DEFAULT_OWNER_PASSCODE = '5262699';
         const DEFAULT_SUPER_ADMIN_PASSCODE = 'cf889977';
         const SHA_OWNER_DEFAULT = 'b094a19f44cc6a4394b13b63e59d65aa5451cb242dda0515b1f0feb7306cbc90';
@@ -2404,8 +2466,12 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
                             <div>
                                 <h3 class="font-serif text-lg font-bold text-wine-900">💳 台灣 9 大行動支付與金流 API 設定</h3>
-                                <p class="text-xs text-stone-500 mt-0.5">此為「加值方案」，由創峰行銷於總部控制中心開通後才會生效（店家無法自行開啟）</p>
+                                <p class="text-xs text-stone-500 mt-0.5">需先由總部授權開通，店家可透過右側「一鍵總開關」同步控制前台是否顯示第三方行動支付</p>
                             </div>
+                            <label class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-wine-900 text-gold-400 text-xs font-black cursor-pointer shadow-xs shrink-0">
+                                <span>🔄 行動支付一鍵總開關</span>
+                                <input type="checkbox" id="cfg-payment-master-switch" onchange="toggleMasterSwitchGroup('payment', this.checked)" class="w-4 h-4 accent-gold-400 cursor-pointer">
+                            </label>
                         </div>
 
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-sky-50/90 border-2 border-sky-300">
@@ -2588,6 +2654,10 @@
                                 <h3 class="font-serif text-lg font-bold text-wine-900">🚚 即時物流派車（Lalamove & Uber Direct）</h3>
                                 <p class="text-xs text-stone-500 mt-0.5">開啟後，客人結帳可選「外送」，訂單會多一個「一鍵派車」按鈕</p>
                             </div>
+                            <label class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-wine-900 text-gold-400 text-xs font-black cursor-pointer shadow-xs shrink-0">
+                                <span>🔄 即時物流一鍵總開關</span>
+                                <input type="checkbox" id="cfg-logistics-master-switch" onchange="toggleMasterSwitchGroup('logistics', this.checked)" class="w-4 h-4 accent-gold-400 cursor-pointer">
+                            </label>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2599,7 +2669,7 @@
                                     </div>
                                     <div class="flex items-center gap-2">
                                         <button type="button" onclick="testLogisticsGateway('Lalamove', 'cfg-llm-api-key')" class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-bold">測試</button>
-                                        <input type="checkbox" id="cfg-llm-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-orange-500 cursor-pointer">
+                                        <input type="checkbox" id="cfg-llm-enabled" onchange="syncMasterSwitchFromChildren('logistics'); markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-orange-500 cursor-pointer">
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2 text-xs">
@@ -2616,7 +2686,7 @@
                                     </div>
                                     <div class="flex items-center gap-2">
                                         <button type="button" onclick="testLogisticsGateway('Uber Direct', 'cfg-ud-customer-id')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold">測試</button>
-                                        <input type="checkbox" id="cfg-ud-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-emerald-700 cursor-pointer">
+                                        <input type="checkbox" id="cfg-ud-enabled" onchange="syncMasterSwitchFromChildren('logistics'); markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-emerald-700 cursor-pointer">
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2 text-xs">
@@ -2659,7 +2729,6 @@
             renderQuickQrLabels();
             updateTableQrPreview();
 
-            // 桌牌 QR Code 掃碼進站：自動帶入桌號並鎖定
             const tableParam = new URLSearchParams(window.location.search).get('table');
             if (tableParam) {
                 setDiningType('內用');
@@ -2689,7 +2758,6 @@
             }
         });
 
-        // ================= 動態店舖資料與公休日同步 =================
         window.applyDynamicMenuData = function(newMenus) {
             if (!Array.isArray(newMenus)) return;
             menuData.length = 0;
@@ -2699,7 +2767,6 @@
             renderOwnerStockManager();
         };
 
-        // ================= 官方社群網址智慧解析 =================
         function resolveSocialHref(platform, rawInput) {
             const raw = (rawInput || '').trim();
             if (!raw) return '';
@@ -2747,14 +2814,12 @@
             const logoChar = (p.storeName || '昕').charAt(0);
             ['brand-logo-char', 'footer-logo-char'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = logoChar; });
 
-            // 瀏覽器分頁名稱／手機加入主畫面名稱，跟隨後台「店家品牌名稱」設定
             const titleName = (p.storeName || '昕悅早午餐').trim();
             const titleEn = (p.storeEn || '').replace(/\s+/g, ' ').trim();
             document.title = `${titleName}${titleEn ? ' ' + titleEn : ''} | 新鮮食材．用心製作`;
             const homeScreenTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
             if (homeScreenTitle) homeScreenTitle.setAttribute('content', `${titleName} 接單`);
 
-            // 安裝到手機的 App 名稱／圖示也一起跟隨店名
             if (window.refreshPwaManifest) window.refreshPwaManifest();
 
             ['card-store-hours', 'footer-store-hours'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.hours; });
@@ -2770,7 +2835,6 @@
             const mapHref = `https://maps.google.com/?q=${encodeURIComponent(p.address)}`;
             ['card-address-link', 'footer-map-link'].forEach(id => { const el = document.getElementById(id); if (el) el.href = mapHref; });
 
-            // 同步 LINE / Facebook / Instagram 按鈕
             const lineHref = resolveSocialHref('line', p.lineUrl);
             const fbHref = resolveSocialHref('fb', p.fbUrl);
             const igHref = resolveSocialHref('ig', p.igUrl);
@@ -2819,7 +2883,42 @@
 
             renderDynamicPaymentOptions();
             renderDynamicDiningOptions();
+            const invBox = document.getElementById('invoice-carrier-checkout-box');
+            if (invBox) invBox.classList.toggle('hidden', p.invoiceCarrierEnabled === false);
             updateCartUI();
+        };
+
+        window.toggleMasterSwitchGroup = function(group, isChecked) {
+            if (group === 'delivery') {
+                const ue = document.getElementById('cfg-ue-enabled');
+                const fp = document.getElementById('cfg-fp-enabled');
+                if (ue) ue.checked = isChecked;
+                if (fp) fp.checked = isChecked;
+                showToast(isChecked ? '🛵 已同步開啟 Uber Eats 與 Foodpanda 接單' : '🛵 已同步暫停所有外送平台接單');
+            } else if (group === 'logistics') {
+                const llm = document.getElementById('cfg-llm-enabled');
+                const ud = document.getElementById('cfg-ud-enabled');
+                if (llm) llm.checked = isChecked;
+                if (ud) ud.checked = isChecked;
+                showToast(isChecked ? '🚚 已同步開啟即時物流派車服務' : '🚚 已同步關閉即時物流派車服務');
+            } else if (group === 'payment') {
+                window.storeProfileState.paymentMasterEnabled = isChecked;
+                renderDynamicPaymentOptions();
+                showToast(isChecked ? '💳 已開啟第三方行動支付前台選項' : '💳 已暫停所有第三方行動支付選項（僅保留櫃檯與轉帳）');
+            }
+            markOwnerHasUnsavedChanges();
+        };
+
+        window.syncMasterSwitchFromChildren = function(group) {
+            if (group === 'delivery') {
+                const anyOn = !!(document.getElementById('cfg-ue-enabled')?.checked || document.getElementById('cfg-fp-enabled')?.checked);
+                const m = document.getElementById('cfg-delivery-master-switch');
+                if (m) m.checked = anyOn;
+            } else if (group === 'logistics') {
+                const anyOn = !!(document.getElementById('cfg-llm-enabled')?.checked || document.getElementById('cfg-ud-enabled')?.checked);
+                const m = document.getElementById('cfg-logistics-master-switch');
+                if (m) m.checked = anyOn;
+            }
         };
 
         window.calculateDeliveryFee = function(subtotal) {
@@ -2878,6 +2977,7 @@
         }
 
         function getLicensedPayments() {
+            if (window.storeProfileState && window.storeProfileState.paymentMasterEnabled === false) return [];
             return THIRD_PARTY_PAY_METHODS.filter(k => getPaymentLicenceState().valid.includes(k));
         }
 
@@ -2904,7 +3004,9 @@
         function renderDynamicPaymentOptions() {
             const grid = document.getElementById('payment-methods-grid');
             if (!grid) return;
-            const available = ['counter', 'transfer', ...getLicensedPayments()];
+            // 付款主開關：關閉時只剩「櫃檯付款／線上轉帳」，第三方支付全部隱藏
+            const masterOn = (window.storeProfileState || {}).paymentMasterEnabled !== false;
+            const available = masterOn ? ['counter', 'transfer', ...getLicensedPayments()] : ['counter', 'transfer'];
 
             if (!available.includes(window.paymentMethod)) window.paymentMethod = 'counter';
 
@@ -2945,7 +3047,7 @@
             showToast(`🚚 ${gatewayName}（${keyVal}）物流金鑰格式已驗證並可儲存！`);
         }
 
-        // ================= 💳 手機 NFC 感應刷卡（綠界 / 藍新 App 快捷呼叫） =================
+        // ================= 💳 手機 NFC 感應刷卡 =================
         let activeTapToPayOrder = null;
 
         function copyPlainAmountText(amountVal) {
@@ -3158,6 +3260,10 @@
                 newebpayHashIv: document.getElementById('cfg-nb-hash-iv')?.value.trim() || '',
                 taxId: document.getElementById('cfg-tax-id')?.value.trim() || '',
                 invoicePrefix: (document.getElementById('cfg-invoice-prefix')?.value.trim() || 'XY').toUpperCase(),
+                invoiceCarrierEnabled: !!document.getElementById('cfg-invoice-carrier-enabled')?.checked,
+                paymentMasterEnabled: !!document.getElementById('cfg-payment-master-switch')?.checked,
+                logisticsMasterEnabled: !!(document.getElementById('cfg-llm-enabled')?.checked || document.getElementById('cfg-ud-enabled')?.checked),
+                deliveryMasterEnabled: !!(document.getElementById('cfg-ue-enabled')?.checked || document.getElementById('cfg-fp-enabled')?.checked),
                 closedWeekdays: selectedWeekdays,
                 closedDaysText: document.getElementById('cfg-closed-days-text')?.value.trim() || '每週一公休',
                 closedSpecificDates: Array.isArray(window.tempClosedSpecificDates) ? window.tempClosedSpecificDates.slice() : [],
@@ -3169,24 +3275,21 @@
                 autoPrintReceipt: !!document.getElementById('cfg-auto-print-receipt')?.checked,
                 printerMode: document.getElementById('cfg-printer-mode')?.value || 'bitmap',
                 printerPaper: document.getElementById('cfg-printer-paper')?.value || '80mm',
+                printCopies: Number(document.getElementById('cfg-print-copies')?.value || 1),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm'
             });
 
-            // 1. 立即套用到畫面
             window.applyDynamicStoreProfile(updatedProfile);
             try { if (typeof updateTableQrPreview === 'function') updateTableQrPreview(); } catch (e) {}
             try { renderCategoryTabs(); } catch (e) {}
             try { renderMenu(document.getElementById('menu-search')?.value.trim() || ''); } catch (e) {}
 
-            // 2. 本機快取（各自獨立，避免容量上限阻斷流程）
             try { localStorage.setItem('xinyue_custom_menu_data', JSON.stringify(menuData)); } catch (e) {}
             try { localStorage.setItem('xinyue_store_profile', JSON.stringify(updatedProfile)); } catch (e) {}
 
-            // 3. 解除未儲存提示
             captureOwnerSavedSnapshot();
             showToast('💾 所有設定、社群連結與菜單變更已儲存！');
 
-            // 4. 背景同步雲端（失敗不影響已儲存結果）
             try {
                 if (window.saveDynamicStoreProfileToCloud) await window.saveDynamicStoreProfileToCloud(updatedProfile);
                 if (window.saveDynamicMenuToCloud) await window.saveDynamicMenuToCloud(menuData);
@@ -3264,6 +3367,10 @@
             setVal('cfg-dispatch-url', p.dispatchWorkerUrl || '');
             setVal('cfg-tax-id', p.taxId);
             setVal('cfg-invoice-prefix', p.invoicePrefix);
+            setChk('cfg-invoice-carrier-enabled', p.invoiceCarrierEnabled !== false);
+            setChk('cfg-payment-master-switch', p.paymentMasterEnabled !== false);
+            setChk('cfg-logistics-master-switch', !!(p.lalamoveEnabled || p.uberDirectEnabled));
+            setChk('cfg-delivery-master-switch', !!(p.ueEnabled || p.fpEnabled));
             setVal('cfg-closed-days-text', p.closedDaysText);
             window.tempClosedSpecificDates = Array.isArray(p.closedSpecificDates)
                 ? p.closedSpecificDates.slice()
@@ -3280,6 +3387,7 @@
             setChk('cfg-device-cloud-relay', localStorage.getItem('xinyue_device_cloud_relay') === '1');
             setVal('cfg-printer-mode', normalizePrinterMode(p.printerMode));
             setVal('cfg-printer-paper', p.printerPaper || '80mm');
+            setVal('cfg-print-copies', String(p.printCopies || 1));
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
             updatePasscodeRoleUi();
             updateCloudRelayBadgeUi();
@@ -3310,7 +3418,7 @@
                 : '已關閉本機的雲端自動出單中繼功能');
         };
 
-        // ================= 廚房工作單格式化與 RawBT / 瀏覽器列印引擎 =================
+        // ================= 廚房工作單格式化與多聯列印引擎 =================
         window.shouldAutoPrintOrder = function(order, triggerEvent) {
             const p = window.storeProfileState || {};
             const isRelay = localStorage.getItem('xinyue_device_cloud_relay') === '1';
@@ -3333,6 +3441,7 @@
 
         function buildPlainReceiptText(order) {
             const p = window.storeProfileState || {};
+            const copies = Math.min(3, Math.max(1, Number(p.printCopies || 1)));
             const is58 = (p.printerPaper || '80mm') === '58mm';
             const line = is58 ? '--------------------------------' : '------------------------------------------';
             const dLine = is58 ? '================================' : '==========================================';
@@ -3342,37 +3451,82 @@
                 : (order.paymentMethod === 'transfer'
                     ? `【 ⚠️ 未確認入帳｜轉帳後五碼:${order.transferLast5 || ''} 】`
                     : '【 ⚠️ 未付款｜送餐/取餐請收款 】');
+            const utensilLabel = order.needUtensils ? '🥢 需要免洗碗筷' : '🌱 不需要免洗碗筷';
 
-            const lines = [];
-            lines.push(dLine);
-            lines.push(`${p.storeName || '昕悅早午餐'} - 廚房出餐單`);
-            lines.push(payBanner);
-            lines.push(dLine);
-            lines.push(`單號：#${order.orderNumber || '---'}   【${order.diningType || '內用'}${order.tableNumber ? ' ' + order.tableNumber : ''}】`);
-            lines.push(`顧客：${order.customerName || '現場貴賓'}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}`);
-            if (order.deliveryAddress) lines.push(`外送地址：${order.deliveryAddress}`);
-            lines.push(`時間：${order.timeString || ''}｜${order.pickupTime || '盡快製作'}`);
-            lines.push(line);
+            const allTickets = [];
+
+            const kitchenLines = [
+                dLine,
+                `${p.storeName || '昕悅早午餐'} - 【第1聯：廚房製作單】`,
+                payBanner,
+                dLine,
+                `單號：#${order.orderNumber || '---'}   【${order.diningType || '內用'}${order.tableNumber ? ' ' + order.tableNumber : ''}】`,
+                `餐具：${utensilLabel}`,
+                `時間：${order.timeString || ''}｜${order.pickupTime || '盡快製作'}`,
+                line
+            ];
             (order.items || []).forEach(it => {
                 const qtyMark = it.qty > 1 ? `【 x${it.qty} 】` : `x${it.qty}`;
-                lines.push(`■ ${it.name}  ${qtyMark}   ($${it.price * it.qty})`);
+                kitchenLines.push(`■ ${it.name}  ${qtyMark}`);
             });
-            if (order.deliveryFee) {
-                lines.push(`■ 專人外送費          +$${order.deliveryFee}`);
-            }
-            lines.push(line);
+            kitchenLines.push(line);
             if (order.note) {
-                lines.push(`★★★ 備註：${order.note} ★★★`);
-                lines.push(line);
+                kitchenLines.push(`★★★ 備註：${order.note} ★★★`);
+                kitchenLines.push(line);
             }
-            lines.push(`合計金額：NT$ ${order.totalPrice || 0}`);
-            lines.push(dLine);
-            lines.push('\n\n\n');
-            return lines.join('\n');
+            kitchenLines.push('\n\n');
+            allTickets.push(kitchenLines.join('\n'));
+
+            if (copies >= 2) {
+                const counterLines = [
+                    dLine,
+                    `${p.storeName || '昕悅早午餐'} - 【第2聯：櫃檯核對單】`,
+                    payBanner,
+                    dLine,
+                    `單號：#${order.orderNumber || '---'}   【${order.diningType || '內用'}${order.tableNumber ? ' ' + order.tableNumber : ''}】`,
+                    `顧客：${order.customerName || '現場貴賓'}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}`,
+                    `餐具：${utensilLabel}`
+                ];
+                if (order.deliveryAddress) counterLines.push(`外送地址：${order.deliveryAddress}`);
+                if (order.invoiceType === 'carrier' && order.invoiceCarrier) counterLines.push(`發票載具：${order.invoiceCarrier}`);
+                if (order.invoiceType === 'company' && order.invoiceBuyerTaxId) counterLines.push(`公司統編：${order.invoiceBuyerTaxId}`);
+                counterLines.push(`時間：${order.timeString || ''}｜${order.pickupTime || '盡快製作'}`);
+                counterLines.push(line);
+                (order.items || []).forEach(it => {
+                    counterLines.push(`・${it.name} x${it.qty}   $${it.price * it.qty}`);
+                });
+                if (order.deliveryFee) counterLines.push(`・專人外送費          +$${order.deliveryFee}`);
+                counterLines.push(line);
+                if (order.note) counterLines.push(`備註：${order.note}`);
+                counterLines.push(`合計金額：NT$ ${order.totalPrice || 0}`);
+                counterLines.push(dLine);
+                counterLines.push('\n\n');
+                allTickets.push(counterLines.join('\n'));
+            }
+
+            if (copies >= 3) {
+                const customerLines = [
+                    dLine,
+                    `${p.storeName || '昕悅早午餐'} - 【顧客取餐號碼單】`,
+                    dLine,
+                    `您的取餐編號：  # ${order.orderNumber || '---'}`,
+                    `用餐方式：${order.diningType || '內用'}${order.tableNumber ? ' (' + order.tableNumber + ')' : ''}`,
+                    `預計取餐：${order.pickupTime || '盡快製作'}`,
+                    `應付金額：NT$ ${order.totalPrice || 0} (${isPaid ? '已付款' : '櫃檯付款'})`,
+                    line,
+                    `請留意現場叫號，憑此單取餐，謝謝您！`,
+                    dLine,
+                    '\n\n\n'
+                ];
+                allTickets.push(customerLines.join('\n'));
+            }
+
+            return allTickets.join('\n');
         }
 
         function triggerBrowserThermalPrint(order) {
             const p = window.storeProfileState || {};
+            const copies = Math.min(3, Math.max(1, Number(p.printCopies || 1)));
             const paperWidth = (p.printerPaper || '80mm') === '58mm' ? '58mm' : '80mm';
             const printWin = window.open('', '_blank', 'width=380,height=660');
             if (!printWin) {
@@ -3380,68 +3534,113 @@
                 return;
             }
             const isPaid = order.paymentStatus === 'paid';
+            const utensilText = order.needUtensils ? '🥢 需要免洗碗筷' : '🌱 不需要免洗碗筷';
             const payBannerHtml = isPaid
-                ? `<div style="background:#000;color:#fff;text-align:center;font-size:16px;font-weight:900;padding:5px;margin:6px 0;">💰 已付款｜直接出餐</div>`
-                : `<div style="border:2px solid #000;text-align:center;font-size:16px;font-weight:900;padding:5px;margin:6px 0;">⚠️ 未付款｜請收現金 $${order.totalPrice || 0}</div>`;
+                ? `<div style="background:#000;color:#fff;text-align:center;font-size:15px;font-weight:900;padding:4px;margin:5px 0;">💰 已付款｜直接出餐</div>`
+                : `<div style="border:2px solid #000;text-align:center;font-size:15px;font-weight:900;padding:4px;margin:5px 0;">⚠️ 未付款｜請收現金 $${order.totalPrice || 0}</div>`;
 
-            const itemsHtml = (order.items || []).map(it => `
-                <div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0;font-size:18px;font-weight:900;border-bottom:1px dotted #999;padding-bottom:4px;">
+            const kitchenItemsHtml = (order.items || []).map(it => `
+                <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-size:18px;font-weight:900;border-bottom:1px dotted #999;padding-bottom:4px;">
                     <span>${it.name}</span>
                     <span style="${it.qty > 1 ? 'background:#000;color:#fff;padding:1px 6px;' : ''}">x${it.qty}</span>
                 </div>
             `).join('');
+
+            const counterItemsHtml = (order.items || []).map(it => `
+                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:bold;margin:4px 0;">
+                    <span>${it.name} x${it.qty}</span>
+                    <span>$${it.price * it.qty}</span>
+                </div>
+            `).join('');
+
+            const slip1Html = `
+                <div class="slip">
+                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '昕悅早午餐'} · 【第1聯：廚房製作單】</div>
+                    ${payBannerHtml}
+                    <div class="center" style="font-size:32px;font-weight:900;letter-spacing:1px;line-height:1.1;">#${order.orderNumber || '---'}</div>
+                    <div class="center" style="font-size:19px;font-weight:900;margin-top:3px;">${order.diningType || '內用'}${order.tableNumber ? ' · ' + order.tableNumber : ''}</div>
+                    <div class="center" style="font-size:14px;font-weight:900;margin-top:4px;border:1.5px solid #000;padding:2px;">${utensilText}</div>
+                    <div class="hr"></div>
+                    <div style="font-size:12px;font-weight:bold;">時間：${order.timeString || ''}｜${order.pickupTime || '盡快製作'}</div>
+                    <div class="dhr"></div>
+                    ${kitchenItemsHtml}
+                    ${order.note ? `<div class="hr"></div><div style="border:2px solid #000;padding:6px;font-size:16px;font-weight:900;">⚠️ 備註：${order.note}</div>` : ''}
+                    <div class="dhr"></div>
+                </div>
+            `;
+
+            const slip2Html = copies >= 2 ? `
+                <div class="slip page-break">
+                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '昕悅早午餐'} · 【第2聯：櫃檯核對單】</div>
+                    ${payBannerHtml}
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:900;">
+                        <span style="font-size:24px;">#${order.orderNumber || '---'}</span>
+                        <span style="font-size:16px;">${order.diningType || '內用'}${order.tableNumber ? ' · ' + order.tableNumber : ''}</span>
+                    </div>
+                    <div style="font-size:12px;font-weight:bold;line-height:1.5;margin-top:4px;">
+                        <div>取餐人：${order.customerName || '現場貴賓'}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}</div>
+                        <div>環保餐具：${utensilText}</div>
+                        ${order.deliveryAddress ? `<div>地址：${order.deliveryAddress}</div>` : ''}
+                        ${order.invoiceType === 'carrier' && order.invoiceCarrier ? `<div>手機載具：${order.invoiceCarrier}</div>` : ''}
+                        ${order.invoiceType === 'company' && order.invoiceBuyerTaxId ? `<div>買受人統編：${order.invoiceBuyerTaxId}</div>` : ''}
+                    </div>
+                    <div class="hr"></div>
+                    ${counterItemsHtml}
+                    ${order.deliveryFee ? `<div style="display:flex;justify-content:space-between;font-size:12px;"><span>外送運費</span><span>+$${order.deliveryFee}</span></div>` : ''}
+                    ${order.note ? `<div style="font-size:12px;font-weight:bold;margin-top:4px;">備註：${order.note}</div>` : ''}
+                    <div class="dhr"></div>
+                    <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;">
+                        <span>合計金額</span>
+                        <span>NT$ ${order.totalPrice || 0}</span>
+                    </div>
+                </div>
+            ` : '';
+
+            const slip3Html = copies >= 3 ? `
+                <div class="slip page-break" style="text-align:center;">
+                    <div style="font-size:14px;font-weight:bold;">${p.storeName || '昕悅早午餐'}</div>
+                    <div style="font-size:12px;font-weight:bold;margin-top:2px;">【顧客取餐號碼單】</div>
+                    <div class="dhr"></div>
+                    <div style="font-size:13px;font-weight:bold;">您的取餐號碼</div>
+                    <div style="font-size:46px;font-weight:900;letter-spacing:2px;line-height:1.15;margin:6px 0;">#${order.orderNumber || '---'}</div>
+                    <div style="font-size:15px;font-weight:900;">${order.diningType || '內用'}${order.tableNumber ? ' · ' + order.tableNumber : ''}</div>
+                    <div style="font-size:13px;font-weight:bold;margin-top:4px;">合計：NT$ ${order.totalPrice || 0}（${isPaid ? '已付款' : '未付款'}）</div>
+                    <div class="hr"></div>
+                    <div style="font-size:12px;font-weight:bold;">請留意叫號並憑單取餐，謝謝您！</div>
+                    <div style="font-size:11px;margin-top:3px;">${order.timeString || ''}</div>
+                </div>
+            ` : '';
+
+            const autoPrintScript = '<' + 'script>window.onload=function(){window.print();setTimeout(function(){window.close();},400);};<' + '/script>';
 
             printWin.document.write(`
                 <!DOCTYPE html>
                 <html>
                 <head>
                     <meta charset="UTF-8">
-                    <title>廚房出餐單 #${order.orderNumber}</title>
+                    <title>出餐單 #${order.orderNumber}</title>
                     <style>
                         @page { margin: 0; size: ${paperWidth} auto; }
                         body {
                             width: ${paperWidth};
                             margin: 0 auto;
-                            padding: 10px 8px 26px 8px;
+                            padding: 8px 8px 24px 8px;
                             font-family: "Noto Sans TC", monospace, sans-serif;
                             color: #000;
                             box-sizing: border-box;
                         }
+                        .slip { padding-bottom: 14px; }
+                        .page-break { border-top: 2px dashed #000; padding-top: 14px; margin-top: 10px; page-break-before: always; }
                         .center { text-align: center; }
-                        .hr { border-top: 1px dashed #000; margin: 8px 0; }
-                        .dhr { border-top: 2px solid #000; margin: 8px 0; }
+                        .hr { border-top: 1px dashed #000; margin: 7px 0; }
+                        .dhr { border-top: 2px solid #000; margin: 7px 0; }
                     </style>
                 </head>
                 <body>
-                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '昕悅早午餐'} · 廚房出餐單</div>
-                    ${payBannerHtml}
-                    <div class="center" style="font-size:32px;font-weight:900;letter-spacing:1px;line-height:1.1;">
-                        #${order.orderNumber || '---'}
-                    </div>
-                    <div class="center" style="font-size:20px;font-weight:900;margin-top:4px;">
-                        ${order.diningType || '內用'}${order.tableNumber ? ' · ' + order.tableNumber : ''}
-                    </div>
-                    <div class="hr"></div>
-                    <div style="font-size:13px;font-weight:bold;line-height:1.5;">
-                        <div>取餐人：${order.customerName || '現場貴賓'}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}</div>
-                        ${order.deliveryAddress ? `<div>地址：${order.deliveryAddress}</div>` : ''}
-                        <div>時間：${order.timeString || ''}｜${order.pickupTime || '盡快製作'}</div>
-                    </div>
-                    <div class="dhr"></div>
-                    ${itemsHtml}
-                    ${order.deliveryFee ? `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;"><span>外送運費</span><span>+$${order.deliveryFee}</span></div>` : ''}
-                    ${order.note ? `<div class="hr"></div><div style="border:2px solid #000;padding:6px;font-size:16px;font-weight:900;">⚠️ 備註：${order.note}</div>` : ''}
-                    <div class="dhr"></div>
-                    <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;">
-                        <span>合計金額</span>
-                        <span>NT$ ${order.totalPrice || 0}</span>
-                    </div>
-                    <script>
-                        window.onload = function() {
-                            window.print();
-                            setTimeout(function() { window.close(); }, 400);
-                        };
-                    <\/script>
+                    ${slip1Html}
+                    ${slip2Html}
+                    ${slip3Html}
+                    ${autoPrintScript}
                 </body>
                 </html>
             `);
@@ -3484,11 +3683,14 @@
         window.testReceiptPrintSample = function() {
             const sample = {
                 orderNumber: '888',
-                diningType: '內用',
-                tableNumber: '3號桌',
+                diningType: '外帶',
+                tableNumber: '',
                 customerName: '測試貴賓',
                 customerPhone: '0912345678',
-                pickupTime: '現場 / 盡快製作',
+                pickupTime: '15 分鐘後取餐',
+                needUtensils: true,
+                invoiceType: 'carrier',
+                invoiceCarrier: '/AB12345',
                 timeString: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }),
                 items: [
                     { name: '厚切牛肉堡+蛋', price: 80, qty: 1 },
@@ -3623,7 +3825,6 @@
         }
 
         function getMenuItemsGridClass() {
-            // 菜單區現在是左 8 欄（右側 4 欄為即時點餐車），每列最多 2 張卡才不會擠壓
             if (menuOrientationLayout === 'portrait') return 'grid grid-cols-1 max-w-2xl mx-auto gap-4';
             if (menuOrientationLayout === 'landscape') return 'grid grid-cols-2 gap-3.5 sm:gap-4';
             return 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4';
@@ -4027,16 +4228,19 @@
                 if (delivBox) delivBox.classList.add('hidden');
                 phoneLabel.textContent = '聯絡電話 (內用選填)';
                 phoneLabel.className = 'block text-xs text-stone-500 mb-1';
+                setNeedUtensils(false);
             } else if (type === '外帶') {
                 tableBox.classList.add('opacity-40', 'pointer-events-none');
                 if (delivBox) delivBox.classList.add('hidden');
                 phoneLabel.textContent = '聯絡電話 (外帶必填) *';
                 phoneLabel.className = 'block text-xs text-wine-800 font-bold mb-1';
+                setNeedUtensils(true);
             } else {
                 tableBox.classList.add('opacity-40', 'pointer-events-none');
                 if (delivBox) delivBox.classList.remove('hidden');
                 phoneLabel.textContent = '聯絡電話 (外送必填) *';
                 phoneLabel.className = 'block text-xs text-wine-800 font-bold mb-1';
+                setNeedUtensils(true);
                 if (window.paymentMethod === 'counter') {
                     const licensedPays = (typeof getLicensedPayments === 'function') ? getLicensedPayments() : [];
                     const preferred = licensedPays.includes('linepay') ? 'linepay' : 'transfer';
@@ -4044,6 +4248,35 @@
                 }
             }
             updateCartUI();
+        }
+
+        function setNeedUtensils(need) {
+            window.needUtensils = !!need;
+            const btnNo = document.getElementById('btn-utensils-no');
+            const btnYes = document.getElementById('btn-utensils-yes');
+            if (btnNo) {
+                btnNo.className = !window.needUtensils
+                    ? 'py-1.5 px-2 rounded-lg font-bold bg-emerald-700 text-white transition shadow-2xs'
+                    : 'py-1.5 px-2 rounded-lg font-medium text-stone-600 hover:bg-cream-100 transition';
+            }
+            if (btnYes) {
+                btnYes.className = window.needUtensils
+                    ? 'py-1.5 px-2 rounded-lg font-bold bg-amber-500 text-wine-950 transition shadow-2xs'
+                    : 'py-1.5 px-2 rounded-lg font-medium text-stone-600 hover:bg-cream-100 transition';
+            }
+        }
+
+        function setInvoiceType(type) {
+            window.invoiceType = type;
+            ['paper', 'carrier', 'company'].forEach(t => {
+                const btn = document.getElementById(`inv-btn-${t}`);
+                if (!btn) return;
+                btn.className = t === type
+                    ? 'py-1.5 rounded-lg font-bold bg-wine-800 text-cream-50 transition'
+                    : 'py-1.5 rounded-lg font-medium bg-cream-100 text-stone-700 transition';
+            });
+            document.getElementById('inv-carrier-input-wrap')?.classList.toggle('hidden', type !== 'carrier');
+            document.getElementById('inv-company-input-wrap')?.classList.toggle('hidden', type !== 'company');
         }
 
         function onPickupTimeChange() {
@@ -4129,7 +4362,6 @@
             if (mobileTotalEl) mobileTotalEl.textContent = `$${totalPrice}`;
             if (cartTotalEl) cartTotalEl.textContent = `$${totalPrice}`;
 
-            // 同步桌面右側常駐即時點餐明細
             const inlineBadge = document.getElementById('inline-cart-badge');
             const inlineTotal = document.getElementById('inline-cart-total');
             const inlineContainer = document.getElementById('inline-cart-items');
@@ -4155,7 +4387,6 @@
                 }
             }
 
-            // 即時刷新菜單卡片的「已點 N」徽章
             try { renderMenu(document.getElementById('menu-search')?.value.trim() || ''); } catch (e) {}
 
             const mobileBar = document.getElementById('mobile-cart-bar');
@@ -4330,7 +4561,6 @@
             }
         };
 
-        // ================= 防竄改守護：授權停用時無法用 F12 繞過 =================
         (function startTamperGuard() {
             const lockBodyHtml = `
                 <div style="min-height:100vh;background:#1f0508;color:#fcfaf7;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:'Noto Sans TC',sans-serif;">
@@ -4730,7 +4960,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     ${badgeHtml}
-                                    <button onclick="printOrderReceiptById('${order.id}')" class="p-1.5 rounded-lg bg-wine-100 hover:bg-wine-200 text-wine-900 text-xs font-bold" title="列印 58mm/80mm 收據">🖨️</button>
+                                    <button onclick="printOrderReceiptById('${order.id}')" class="p-1.5 rounded-lg bg-wine-100 hover:bg-wine-200 text-wine-900 text-xs font-bold" title="列印出餐單">🖨️</button>
                                     <button onclick="openDeleteOrderModal('${order.id}', '${order.orderNumber}')" class="p-1.5 rounded-lg bg-stone-100 hover:bg-rose-100 text-stone-500 hover:text-rose-700 text-xs" title="刪除測試訂單">🗑️</button>
                                 </div>
                             </div>
@@ -4748,6 +4978,9 @@
                             <div class="bg-cream-100 rounded-xl p-3 mb-3 ${isKitchenLargeMode ? 'text-base' : 'text-xs'} space-y-1.5 border border-cream-200">
                                 <div class="flex justify-between items-center"><span>取餐人：</span><strong class="${isKitchenLargeMode ? 'text-base' : ''}">${order.customerName} (${order.diningType}${order.tableNumber ? ' ' + order.tableNumber : ''})</strong></div>
                                 ${order.customerPhone ? `<div class="flex justify-between"><span>電話：</span><a href="tel:${order.customerPhone}" class="text-sky-700 underline font-bold">${order.customerPhone}</a></div>` : ''}
+                                <div class="flex justify-between items-center"><span>環保餐具：</span><strong class="${order.needUtensils ? 'text-amber-800' : 'text-emerald-700'}">${order.needUtensils ? '🥢 需要免洗碗筷' : '🌱 不需要免洗碗筷'}</strong></div>
+                                ${order.invoiceType === 'carrier' && order.invoiceCarrier ? `<div class="flex justify-between"><span>手機載具：</span><strong class="font-mono text-indigo-800">${order.invoiceCarrier}</strong></div>` : ''}
+                                ${order.invoiceType === 'company' && order.invoiceBuyerTaxId ? `<div class="flex justify-between"><span>買受人統編：</span><strong class="font-mono text-indigo-800">${order.invoiceBuyerTaxId}</strong></div>` : ''}
                                 ${order.deliveryAddress ? `<div class="pt-1 border-t border-cream-300 text-amber-900"><span>📍 外送地址：</span><strong>${order.deliveryAddress}</strong>${order.deliveryFee ? ` (含運費 $${order.deliveryFee})` : ''}</div>` : ''}
                                 ${order.courierInfo ? `<div class="p-2 rounded-lg bg-orange-100 text-orange-900 font-bold text-[11px]">🚚 ${order.courierInfo}</div>` : ''}
                                 <div class="flex justify-between"><span>預計取餐：</span><strong>${order.pickupTime}</strong></div>
@@ -5146,9 +5379,12 @@
             const rows = validOrders.map((o, idx) => {
                 const invNo = `${prefix}-${String(10000000 + Number(o.orderNumber || idx)).slice(-8)}`;
                 const tax = Math.round((o.totalPrice || 0) * 0.05);
-                return [invNo, new Date(o.createdAt || Date.now()).toLocaleDateString('zh-TW'), `#${o.orderNumber}`, `$${(o.totalPrice || 0) - tax}`, `$${tax}`, `$${o.totalPrice || 0}`];
+                const carrierOrTax = o.invoiceType === 'carrier' && o.invoiceCarrier
+                    ? `載具 ${o.invoiceCarrier}`
+                    : (o.invoiceType === 'company' && o.invoiceBuyerTaxId ? `統編 ${o.invoiceBuyerTaxId}` : '紙本發票');
+                return [invNo, new Date(o.createdAt || Date.now()).toLocaleDateString('zh-TW'), `#${o.orderNumber}`, carrierOrTax, `$${(o.totalPrice || 0) - tax}`, `$${tax}`, `$${o.totalPrice || 0}`];
             });
-            return { title: '統一發票明細表', headers: ['發票號碼', '開立日期', '關聯訂單', '銷售額(未稅)', '稅額(5%)', '總計金額'], rows };
+            return { title: '統一發票明細表', headers: ['發票號碼', '開立日期', '關聯訂單', '載具 / 統編', '銷售額(未稅)', '稅額(5%)', '總計金額'], rows };
         }
 
         function renderActiveReportTable() {
@@ -5299,6 +5535,9 @@
                 <div class="p-3 rounded-xl bg-white border border-cream-200 text-xs space-y-1.5">
                     <div class="flex justify-between"><span>取餐編號：</span><strong class="text-base text-wine-900">#${target.orderNumber}</strong></div>
                     <div class="flex justify-between"><span>取餐資訊：</span><strong>${target.customerName} (${target.diningType})</strong></div>
+                    <div class="flex justify-between"><span>環保餐具：</span><strong>${target.needUtensils ? '🥢 需要免洗碗筷' : '🌱 不需要免洗碗筷'}</strong></div>
+                    ${target.invoiceType === 'carrier' && target.invoiceCarrier ? `<div class="flex justify-between"><span>手機載具：</span><strong class="font-mono">${target.invoiceCarrier}</strong></div>` : ''}
+                    ${target.invoiceType === 'company' && target.invoiceBuyerTaxId ? `<div class="flex justify-between"><span>公司統編：</span><strong class="font-mono">${target.invoiceBuyerTaxId}</strong></div>` : ''}
                     <div class="flex justify-between"><span>預計取餐：</span><strong>${target.pickupTime}</strong></div>
                 </div>
                 <div class="space-y-1 bg-white p-3 rounded-xl border border-cream-200 text-xs">
@@ -5316,8 +5555,11 @@
             e.preventDefault();
             deferredPwaPrompt = e;
         });
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            if (window.showToast) window.showToast('✅ 已安裝完成！可直接從桌面圖示開啟接單後台。');
+        });
 
-        // 依目前店名重新產生 PWA manifest（安裝到手機的 App 名稱與圖示會跟著後台店名走）
         window.refreshPwaManifest = function() {
             try {
                 const manifestLink = document.getElementById('pwa-manifest-link');
@@ -5331,16 +5573,20 @@
                 const iconSvg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgRaw)}`;
 
                 const manifestObj = {
+                    id: `${baseUrl}/?mode=owner`,
                     name: `${storeName} 接單管理`,
                     short_name: storeName.slice(0, 8) || '接單',
-                    start_url: `${baseUrl}?mode=owner`,
-                    scope: './',
+                    start_url: `${baseUrl}/?mode=owner`,
+                    scope: `${baseUrl}/`,
                     display: 'standalone',
+                    display_override: ['standalone', 'minimal-ui'],
                     orientation: 'any',
                     background_color: '#1f0508',
                     theme_color: '#33060a',
                     lang: 'zh-TW',
+                    dir: 'ltr',
                     description: `${storeName} 線上點餐與接單管理系統`,
+                    prefer_related_applications: false,
                     icons: [
                         { src: iconSvg, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
                         { src: `${baseUrl}/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -5356,7 +5602,6 @@
                 manifestLink.dataset.blobUrl = objUrl;
                 manifestLink.href = objUrl;
 
-                //  iOS 加入主畫面的圖示也跟著店名首字走
                 const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
                 if (appleIcon && /^data:image\/svg/i.test(appleIcon.getAttribute('href') || '')) {
                     appleIcon.setAttribute('href', iconSvg);
@@ -5379,22 +5624,96 @@
             }
         }
 
+        // ================= 安裝環境診斷（先找出「裝不上」的真正原因） =================
+        function detectInstallEnv() {
+            const ua = navigator.userAgent || '';
+            const uaLC = ua.toLowerCase();
+            const isIOS = /ipad|iphone|ipod/.test(uaLC) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const isAndroid = /android/.test(uaLC);
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+            const inApp = /line\/|fban|fbav|fb_iab|instagram|messenger|micromessenger|twitter|tiktok|toutiao|weibo|snapchat/.test(uaLC);
+            let inAppName = '';
+            if (/line\//.test(uaLC)) inAppName = 'LINE';
+            else if (/fban|fbav|fb_iab/.test(uaLC)) inAppName = 'Facebook';
+            else if (/instagram/.test(uaLC)) inAppName = 'Instagram';
+            else if (/messenger/.test(uaLC)) inAppName = 'Messenger';
+            else if (/micromessenger/.test(uaLC)) inAppName = '微信';
+            else if (/tiktok/.test(uaLC)) inAppName = 'TikTok';
+            else if (inApp) inAppName = 'App 內建瀏覽器';
+            const isSafari = /safari/.test(uaLC) && !/chrome|crios|fxios|edgios/.test(uaLC);
+            const isChromium = /chrome|crios|edg/.test(uaLC);
+            return { ua, isIOS, isAndroid, isStandalone, inApp, inAppName, isSafari, isChromium };
+        }
+        window.detectInstallEnv = detectInstallEnv;
+
+        window.copyStoreLink = function() {
+            const url = window.location.href.split('?')[0];
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            showToast(ok ? `📋 已複製網址：${url}\n請貼到 Safari / Chrome 開啟` : `請手動複製網址：${url}`);
+            return url;
+        };
+
+        window.showInstallDiagnosis = function() {
+            const env = detectInstallEnv();
+            const link = window.location.href.split('?')[0];
+            let msg = '';
+            if (env.isStandalone) {
+                msg = '✅ 這個 App 已經安裝好了，您現在就是用安裝版在操作。';
+            } else if (env.inApp) {
+                msg = `❌ 裝不上的原因：您正在「${env.inAppName}」的內建瀏覽器裡面。\nApp 內建瀏覽器不支援「安裝 App」，請點右上角「⋯」，選「在瀏覽器開啟 / 用 Safari 開啟」，再用下方步驟安裝。\n網址：${link}`;
+            } else if (env.isIOS) {
+                msg = `📲 iPhone / iPad 安裝步驟：\n1. 確認是用「Safari」開啟（不是 LINE、不是 Chrome）\n2. 點下方「分享 ↑」\n3. 選「加入主畫面」→ 按「新增」\n就會出現在桌面，名稱與圖示會跟著店名走。`;
+            } else if (env.deferredReady === false) {
+                msg = `📲 此瀏覽器目前沒有跳出安裝提示，通常有兩個原因：\n1. 這個 App 已經安裝過（桌面找找看）\n2. 瀏覽器是舊版或不支援 PWA\n請改用 Chrome / Edge，點網址列右側「安裝」圖示；或選單「⋮」→「安裝應用程式」。\n網址：${link}`;
+            } else {
+                msg = `📲 安裝步驟：點網址列右側「安裝」圖示，或瀏覽器「⋮ 選單」→「安裝應用程式」。\n若沒看到安裝圖示，可先重新整理一次。`;
+            }
+            showToast(msg);
+            return env;
+        };
+
         window.triggerPwaInstallOrGuide = async function() {
-            if (deferredPwaPrompt) {
-                deferredPwaPrompt.prompt();
-                const choice = await deferredPwaPrompt.userChoice;
-                if (choice && choice.outcome === 'accepted') {
-                    showToast('📲 接單後台 App 已成功安裝至您的桌面！');
-                }
-                deferredPwaPrompt = null;
+            const env = detectInstallEnv();
+            if (env.isStandalone) {
+                showToast('✅ 已經安裝完成，您現在用的就是桌面 App 版本！');
                 return;
             }
-            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            if (isIOS) {
-                showToast('📲 iOS 安裝：點 Safari 下方「分享 ↑」➔ 選「加入主畫面」即可');
-            } else {
-                showToast('📲 安裝：點網址列右側「安裝」圖示，或瀏覽器「⋮ 選單」➔「安裝應用程式」');
+            if (env.inApp) {
+                showToast(`❌ 無法安裝：您正在「${env.inAppName}」內建瀏覽器。請點右上角「⋯」→「在瀏覽器開啟」，再重新按安裝。`);
+                return;
             }
+            if (env.isIOS) {
+                // iPhone / iPad 沒有安裝提示，只能用 Safari「加入主畫面」
+                showToast('📲 iPhone / iPad 安裝：請用「Safari」開啟本頁 → 點下方「分享 ↑」→ 選「加入主畫面」→ 按「新增」即可。');
+                return;
+            }
+            if (deferredPwaPrompt) {
+                const prompt = deferredPwaPrompt;
+                deferredPwaPrompt = null;
+                try { prompt.prompt(); } catch (e) {}
+                let choice = null;
+                try {
+                    // 某些瀏覽器 userChoice 永遠不 resolve，加超時避免按鈕卡住
+                    choice = await Promise.race([prompt.userChoice, new Promise(r => setTimeout(() => r(null), 4000))]);
+                } catch (e) {}
+                if (choice && choice.outcome === 'accepted') {
+                    showToast('📲 接單後台 App 已成功安裝至您的桌面！');
+                    return;
+                }
+                if (choice && choice.outcome === 'dismissed') {
+                    showToast('已取消安裝。想安裝時再按一次「📲 安裝桌面接單 App」即可。');
+                    return;
+                }
+                showToast('如果沒有跳出安裝視窗：請點網址列右側的「安裝」圖示，或改用 Chrome / Safari 開啟本頁。');
+                return;
+            }
+            window.showInstallDiagnosis();
         };
 
         let toastTimeout;
