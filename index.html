@@ -1001,7 +1001,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.0</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.1</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1997,30 +1997,38 @@
             window.showToast('🗑️ 已從雲端永久刪除此筆訂單');
         };
 
-        window.dispatchCourierForOrder = async function(orderId) {
+        function getDispatchWorkerUrl() {
             const p = window.storeProfileState || {};
             const lic = window.systemLicense || {};
-            const workerUrl = String((lic.dispatchWorkerUrl || p.dispatchWorkerUrl || window.globalDispatchWorkerUrl || '')).trim().replace(/\/+$/, '');
+            return String((lic.dispatchWorkerUrl || p.dispatchWorkerUrl || window.globalDispatchWorkerUrl || '')).trim().replace(/\/+$/, '');
+        }
+        window.getDispatchWorkerUrl = getDispatchWorkerUrl;
+
+        // 依店家設定決定叫車平台：Uber Direct 優先（有開才用），否則 Lalamove
+        function getDispatchProvider() {
+            const p = window.storeProfileState || {};
+            if (p.uberDirectEnabled && !p.lalamoveEnabled) return 'uberdirect';
+            return 'lalamove';
+        }
+        window.getDispatchProvider = getDispatchProvider;
+
+        window.quoteDeliveryFee = async function(orderId) {
+            const workerUrl = getDispatchWorkerUrl();
             const order = (allCloudOrders || []).find(o => o.id === orderId);
-            if (!order) return;
-
-            if (order.courierStatus === 'dispatched') {
-                window.showToast('這張訂單已經派過車了');
-                return;
-            }
+            if (!order) { window.showToast('找不到這張訂單，請重新整理後再試'); return null; }
             if (!workerUrl) {
-                window.showToast('尚未設定派車伺服器，請聯繫系統服務專員開通');
-                return;
+                window.showToast('尚未設定派車伺服器：請在「即時物流派車」填入網址（或由總部統一設定）');
+                return null;
             }
-
-            window.showToast('正在向 Lalamove 詢價並派車…');
+            const p = window.storeProfileState || {};
+            window.showToast('正在試算運費…');
             try {
-                const res = await fetch(workerUrl + '/dispatch', {
+                const res = await fetch(workerUrl + '/quote', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        storeId: STORE_ID,
-                        orderId,
+                        storeId: window.STORE_ID || STORE_ID,
+                        provider: getDispatchProvider(),
                         pickup: { name: p.storeName || '', phone: p.phone || '', address: p.address || '' },
                         dropoff: { name: order.customerName || '', phone: order.customerPhone || '', address: order.deliveryAddress || '' },
                         note: order.note || '',
@@ -2029,11 +2037,60 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!data.ok) {
-                    window.showToast('派車失敗：' + (data.error || ('HTTP ' + res.status)));
+                    window.showToast('試算失敗：' + (data.error || ('HTTP ' + res.status)));
+                    return null;
+                }
+                window.showToast(`🚚 預估運費 $${data.price || '-'}${data.distance ? `｜約 ${data.distance} 公里` : ''}（尚未派車）`);
+                return data;
+            } catch (e) {
+                window.showToast('試算失敗：' + e.message);
+                return null;
+            }
+        };
+
+        window.dispatchCourierForOrder = async function(orderId) {
+            const p = window.storeProfileState || {};
+            const workerUrl = getDispatchWorkerUrl();
+            const order = (allCloudOrders || []).find(o => o.id === orderId);
+            if (!order) { window.showToast('找不到這張訂單，請重新整理後再試'); return; }
+
+            if (order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') {
+                window.showToast('這張訂單已經派過車了');
+                return;
+            }
+            if (!workerUrl) {
+                window.showToast('尚未設定派車伺服器：請在「即時物流派車」填入網址（或由總部統一設定）');
+                return;
+            }
+
+            const provider = getDispatchProvider();
+            const providerLabel = provider === 'uberdirect' ? 'Uber Direct' : 'Lalamove';
+            window.showToast(`正在向 ${providerLabel} 詢價並派車…`);
+            try {
+                const res = await fetch(workerUrl + '/dispatch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        storeId: window.STORE_ID || STORE_ID,
+                        orderId,
+                        provider,
+                        pickup: { name: p.storeName || '', phone: p.phone || '', address: p.address || '' },
+                        dropoff: { name: order.customerName || '', phone: order.customerPhone || '', address: order.deliveryAddress || '' },
+                        note: order.note || '',
+                        total: order.totalPrice || 0
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!data.ok) {
+                    if (data.code === 'NO_KEY') {
+                        window.showToast(`⚠️ ${data.error}（可請總部在後台填入 ${providerLabel} 金鑰）`);
+                    } else {
+                        window.showToast('派車失敗：' + (data.error || ('HTTP ' + res.status)));
+                    }
                     return;
                 }
                 const priceText = data.price ? `｜運費 $${data.price}` : '';
-                const courierInfo = `Lalamove 已派車（單號 ${data.orderRef || '-'}${priceText}）`;
+                const courierInfo = `${providerLabel} 已派車（單號 ${data.orderRef || '-'}${priceText}）`;
 
                 if (!isFirebaseConfigured || !db || !currentUser) {
                     order.courierStatus = 'dispatched';
@@ -2043,13 +2100,41 @@
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), {
                         courierStatus: 'dispatched',
                         courierInfo,
-                        courierRef: data.orderRef || ''
+                        courierRef: data.orderRef || '',
+                        courierProvider: provider
                     });
                 }
-                window.showToast('🚚 已成功派車' + (data.price ? `，運費 $${data.price}` : ''));
+                window.showToast(`🚚 已成功派車${data.price ? `，運費 $${data.price}` : ''}${data.trackingUrl ? '（可即時追蹤）' : ''}`);
             } catch (e) {
                 console.error(e);
                 window.showToast('派車請求失敗，請檢查網路或派車伺服器網址');
+            }
+        };
+
+        window.trackCourierForOrder = async function(orderId) {
+            const workerUrl = getDispatchWorkerUrl();
+            const order = (allCloudOrders || []).find(o => o.id === orderId);
+            if (!order || !order.courierRef) {
+                window.showToast('這張訂單還沒有派車單號');
+                return;
+            }
+            if (!workerUrl) {
+                window.showToast('尚未設定派車伺服器');
+                return;
+            }
+            try {
+                const provider = order.courierProvider || getDispatchProvider();
+                const url = `${workerUrl}/track?provider=${encodeURIComponent(provider)}&ref=${encodeURIComponent(order.courierRef)}&storeId=${encodeURIComponent(window.STORE_ID || STORE_ID)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data.ok) {
+                    window.showToast('查詢失敗：' + (data.error || res.status));
+                    return;
+                }
+                const driver = data.driver && data.driver.name ? `｜司機 ${data.driver.name} ${data.driver.phone || ''}` : '';
+                window.showToast(`🚚 ${data.status || '狀態未知'}${driver}`);
+            } catch (e) {
+                window.showToast('查詢失敗：' + e.message);
             }
         };
 
@@ -5236,7 +5321,7 @@
                                 <span class="${isKitchenLargeMode ? 'text-sm' : 'text-xs'} text-stone-500">總金額</span>
                                 <span class="font-serif ${isKitchenLargeMode ? 'text-2xl sm:text-3xl' : 'text-xl'} font-black text-wine-800">$${order.totalPrice}</span>
                             </div>
-                            ${order.diningType === '外送' && !isCancelled && order.courierStatus !== 'dispatched' ? `<button onclick="window.dispatchCourierForOrder('${order.id}')" class="w-full py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-xs transition">📣 一鍵派車</button>` : ''}
+                            ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-xs font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-xs transition">📣 一鍵派車</button>`}</div>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-xs font-bold">接單開始製作</button></div>`
                                 : isPreparing ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="col-span-2 py-2 rounded-xl bg-emerald-500 text-wine-950 text-xs font-bold">✓ 標記已完成</button></div>`
                                 : isCancelled ? `<div class="text-center text-xs text-rose-700 font-bold">原因：${order.cancelReason}</div>` : `<div class="text-center text-xs text-emerald-700 font-bold">已結案</div>`}

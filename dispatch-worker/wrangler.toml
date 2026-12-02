@@ -3,20 +3,37 @@ main = "worker.js"
 compatibility_date = "2024-11-01"
 
 # 店家專屬金鑰儲存空間（前端拿不到）
-# 建立指令： wrangler kv namespace create STORE_KEYS
+# 一鍵部署腳本會自動建立並填入 id；也可手動：
+#   wrangler kv namespace create STORE_KEYS
 [[kv_namespaces]]
 binding = "STORE_KEYS"
-id = "貼上 wrangler kv namespace create STORE_KEYS 產生的 id"
+id = "KV_ID_PLACEHOLDER"
 
 [vars]
 # 允許叫用這個 Worker 的網站（你的 GitHub Pages）
 ALLOWED_ORIGIN = "https://et8308202009-rgb.github.io"
 # 派車車型：MOTORCYCLE 機車 / CAR 汽車 / VAN 廂型車
 SERVICE_TYPE = "MOTORCYCLE"
+STORE_ID = "xinyue-brunch"
+APP_ID = "xinyue-brunch-prod"
+PROJECT_ID = "xinyue-brunch"
 
-# ───────── 以下三組用 secret 設定，不要寫在檔案裡 ─────────
-# wrangler secret put ADMIN_TOKEN       總部管理密鑰（自訂長字串）
-# wrangler secret put LALAMOVE_KEY      全域預設 Lalamove API Key（所有店共用）
-# wrangler secret put LALAMOVE_SECRET   全域預設 Lalamove API Secret
-# wrangler secret put LALAMOVE_MARKET   市場代碼，台灣請填 TW
-# wrangler secret put GOOGLE_MAPS_KEY   （選填）有就用 Google 定位，沒有則自動用免費 Nominatim
+# ───────── 以下全部用 secret 設定（wrangler secret put 名稱），不要寫在檔案裡 ─────────
+#
+# 必要：總部管理密鑰（自訂長字串，HQ 後台要用同一組）
+#   ADMIN_TOKEN
+#
+# Lalamove（台灣機車快遞，免統編可申請）
+#   LALAMOVE_KEY
+#   LALAMOVE_SECRET
+#   LALAMOVE_MARKET          TW
+#   LALAMOVE_WEBHOOK_SECRET  （選填）貨態推播驗簽用；設定後要帶 x-signature 或 x-webhook-token
+#
+# Uber Direct（需統編簽約）
+#   UBER_CUSTOMER_ID
+#   UBER_CLIENT_ID
+#   UBER_CLIENT_SECRET
+#
+# 選填
+#   GOOGLE_MAPS_KEY          有就用 Google 定位（較準），沒有自動用免費 Nominatim
+#   FIREBASE_API_KEY         設定後貨態推播會自動回寫訂單（courierStatus）
