@@ -1,0 +1,51 @@
+name = "xinyue-integration"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# 這個 Worker 只用環境變數（Secrets），不需要 KV / D1
+# 設定方式：Cloudflare → Compute → Workers → xinyue-integration → Settings → Variables and Secrets
+# 全部設為「Secret（加密）」即可，改完按 Deploy 生效。
+
+[vars]
+ALLOWED_ORIGIN = "https://et8308202009-rgb.github.io"
+SHOP_URL = "https://et8308202009-rgb.github.io/xinyue-brunch"
+STORE_ID = "xinyue-brunch"
+APP_ID = "xinyue-brunch-prod"
+PROJECT_ID = "xinyue-brunch"
+ECPAY_ENV = "production"
+NEWEBPAY_ENV = "production"
+LINEPAY_ENV = "production"
+
+# ───────────────────────── 以下全部用 Secrets 設定（不要寫在檔案裡） ─────────────────────────
+# [secrets] 以指令設定：wrangler secret put <名稱>
+#
+# 資料庫（必填，否則回拋無法寫回訂單）
+#   FIREBASE_API_KEY         Firebase 網頁 API Key（可公開，貼在專案設定裡那組）
+#
+# 綠界 ECPay（信用卡 / ATM / 超商）
+#   ECPAY_MERCHANT_ID        商店代號（測試帳號為 2000132）
+#   ECPAY_HASH_KEY           HashKey
+#   ECPAY_HASH_IV            HashIV
+#
+# 藍新 NewebPay
+#   NEWEBPAY_MERCHANT_ID     商店代號
+#   NEWEBPAY_HASH_KEY        HashKey（32 碼）
+#   NEWEBPAY_HASH_IV         HashIV（16 碼）
+#
+# LINE Pay
+#   LINEPAY_CHANNEL_ID       Channel ID
+#   LINEPAY_CHANNEL_SECRET   Channel Secret
+#
+# UberEats（需平台審核通過）
+#   UBEREATS_STORE_ID        Store ID
+#   UBEREATS_ACCESS_TOKEN    OAuth Access Token
+#   UBEREATS_WEBHOOK_SECRET  自訂推播密鑰（貼到 UberEats 後台 webhook 設定）
+#
+# foodpanda（需平台審核通過）
+#   FOODPANDA_VENDOR_ID      Vendor ID
+#   FOODPANDA_ACCESS_TOKEN   Access Token
+#   FOODPANDA_WEBHOOK_SECRET 自訂推播密鑰
+#
+# 管理
+#   ADMIN_TOKEN              總部管理用權杖（呼叫 /admin/*、/store/status 用）
+#   STORE_KEY                店家端呼叫平台開關用的金鑰（可留空＝僅 ADMIN_TOKEN 可用）

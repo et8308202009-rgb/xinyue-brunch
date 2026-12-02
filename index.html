@@ -1001,7 +1001,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.5.1</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.0</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1445,6 +1445,7 @@
         };
 
         const STORE_ID = "xinyue-brunch";
+        window.STORE_ID = STORE_ID;
 
         // 【網域白名單】防止原始碼被複製到未授權網域盜用
         const ALLOWED_DOMAINS = ["localhost", "127.0.0.1", "github.io", "usercontent.goog"];
@@ -1551,7 +1552,10 @@
             }, () => {});
 
             onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'hq_config', 'config'), (snap) => {
-                window.globalDispatchWorkerUrl = snap.exists() ? (snap.data().dispatchWorkerUrl || '') : '';
+                const d = snap.exists() ? snap.data() : {};
+                window.globalDispatchWorkerUrl = d.dispatchWorkerUrl || '';
+                window.globalIntegrationWorkerUrl = d.integrationWorkerUrl || '';
+                if (typeof window.refreshIntegrationUrlUi === 'function') window.refreshIntegrationUrlUi();
             }, () => {});
         }
 
@@ -1900,6 +1904,17 @@
                 return;
             }
 
+            // 先在「使用者手勢」內開好付款視窗；等訂單建立後再導轉，避免被瀏覽器攔截彈窗
+            let payWindowHandle = null;
+            if (isThirdPartyPay && typeof window.startGatewayPayment === 'function' && typeof getIntegrationWorkerUrl === 'function' && getIntegrationWorkerUrl()) {
+                try {
+                    payWindowHandle = window.open('', '_blank');
+                    if (payWindowHandle && payWindowHandle.document) {
+                        payWindowHandle.document.write('<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><title>前往付款…</title></head><body style="font-family:sans-serif;padding:32px;text-align:center;color:#33060a">正在建立訂單，請稍候…</body></html>');
+                    }
+                } catch (e) { payWindowHandle = null; }
+            }
+
             const btn = document.getElementById('submit-order-btn');
             btn.disabled = true;
             btn.innerHTML = '<span>訂單傳送中...</span>';
@@ -1918,8 +1933,21 @@
                     printedOrderIdsSet.add(docRef.id);
                     window.printOrderReceipt(createdOrder, true);
                 }
-                window.showToast(isThirdPartyPay ? '訂單已送出！請完成付款，店家確認入帳後即安排製作' : '訂單已成功送出！店家已收到通知');
+                if (isThirdPartyPay && typeof window.startGatewayPayment === 'function') {
+                    const payResult = await window.startGatewayPayment(createdOrder, paymentMethod, payWindowHandle);
+                    payWindowHandle = null;
+                    if (payResult && payResult.ok) {
+                        window.showToast('訂單已送出！已開啟付款頁，付款完成會自動標記「已收款」');
+                    } else if (payResult && payResult.reason === 'not_configured') {
+                        window.showToast('訂單已送出（金流尚未接通）：請依店家指示付款，店家確認入帳後會標記已收款');
+                    } else {
+                        window.showToast(`訂單已送出，但付款頁開啟失敗（${(payResult && (payResult.message || payResult.reason)) || '未知原因'}），可改用轉帳或到店付款`);
+                    }
+                } else {
+                    window.showToast('訂單已成功送出！店家已收到通知');
+                }
             } catch (error) {
+                if (payWindowHandle) { try { payWindowHandle.close(); } catch (e) {} }
                 console.error("送出訂單失敗:", error);
                 window.showToast('訂單傳送失敗，請檢查網路或直接致電店舖');
             } finally {
@@ -2319,6 +2347,7 @@
             deliverySubsidyThreshold: 400,
             deliverySubsidyAmount: 30,
             dispatchWorkerUrl: '',
+            integrationWorkerUrl: '',
             linepayEnabled: false,
             linepayChannelId: '',
             linepayChannelSecret: '',
@@ -2505,9 +2534,8 @@
                             </div>
                         </div>
 
-                        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 leading-relaxed">
-                            ⚠️ <strong>重要：目前尚未串接真實金流。</strong>這些欄位只是先把資料存起來，<strong>不會真的向客人收款</strong>。
-                            客人選用後，訂單會標記為「待確認入帳」，請您自行核對 LINE Pay / 銀行 App 的入帳紀錄，再按訂單上的「✓ 標記已收款」。
+                        <div id="payment-integration-note" class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 leading-relaxed">
+                            ⚠️ 尚未接整合伺服器：目前開通第三方支付後，<strong>訂單會標記「待確認入帳」</strong>，請自行核對入帳再按「✓ 標記已收款」。
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -2696,9 +2724,27 @@
                             </div>
                         </div>
 
-                        <div class="pt-1">
-                            <label class="block text-stone-600 mb-1 text-xs">派車伺服器網址（由總部提供，填好後「一鍵派車」才會真的叫車）</label>
-                            <input type="text" id="cfg-dispatch-url" oninput="markOwnerHasUnsavedChanges()" placeholder="https://xinyue-dispatch.xxxx.workers.dev" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono text-[11px]">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-stone-600 mb-1 text-xs">派車伺服器網址（由總部提供，填好後「一鍵派車」才會真的叫車）</label>
+                                <input type="text" id="cfg-dispatch-url" oninput="markOwnerHasUnsavedChanges()" placeholder="https://xinyue-dispatch.xxxx.workers.dev" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono text-[11px]">
+                            </div>
+                            <div>
+                                <label class="block text-stone-600 mb-1 text-xs">金流／外送整合伺服器網址（填好後金流導轉、外送收單、平台開關才會啟用）</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="cfg-integration-url" oninput="markOwnerHasUnsavedChanges()" placeholder="https://xinyue-integration.xxxx.workers.dev" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono text-[11px]">
+                                    <button type="button" onclick="testIntegrationHealth()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold whitespace-nowrap transition">🔌 測試</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="integration-health-panel" class="hidden mt-2 p-3 rounded-2xl bg-sky-50 border border-sky-300 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-sky-950">🔌 整合伺服器連線狀態</span>
+                                <span id="integration-health-summary" class="text-[11px] font-bold text-sky-800"></span>
+                            </div>
+                            <div id="integration-health-chips" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+                            <p class="text-[11px] text-sky-900/80 leading-relaxed">⚪ 未設定＝伺服器上還沒有那把金鑰；貼上後重新部署即會變 ✅。</p>
                         </div>
 
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs pt-1">
@@ -2883,6 +2929,7 @@
 
             renderDynamicPaymentOptions();
             renderDynamicDiningOptions();
+            updatePaymentIntegrationNote();
             const invBox = document.getElementById('invoice-carrier-checkout-box');
             if (invBox) invBox.classList.toggle('hidden', p.invoiceCarrierEnabled === false);
             updateCartUI();
@@ -2894,7 +2941,7 @@
                 const fp = document.getElementById('cfg-fp-enabled');
                 if (ue) ue.checked = isChecked;
                 if (fp) fp.checked = isChecked;
-                showToast(isChecked ? '🛵 已同步開啟 Uber Eats 與 Foodpanda 接單' : '🛵 已同步暫停所有外送平台接單');
+                syncPlatformStoreStatus(isChecked);
             } else if (group === 'logistics') {
                 const llm = document.getElementById('cfg-llm-enabled');
                 const ud = document.getElementById('cfg-ud-enabled');
@@ -3029,6 +3076,26 @@
             }
         }
 
+        function updatePaymentIntegrationNote() {
+            const el = document.getElementById('payment-integration-note');
+            if (!el) return;
+            const gateway = (typeof getLicensedPayments === 'function') ? getLicensedPayments() : [];
+            const workerUrl = (typeof getIntegrationWorkerUrl === 'function') ? getIntegrationWorkerUrl() : '';
+            if (!gateway.length) {
+                el.className = 'p-3 rounded-2xl bg-stone-100 border border-stone-300 text-[11px] text-stone-600 leading-relaxed';
+                el.innerHTML = '⚪ 目前沒有任何第三方支付被總部開通，前台只會顯示「櫃檯付款」與「線上轉帳」。開通後會自動出現，不需要改程式。';
+                return;
+            }
+            if (workerUrl) {
+                el.className = 'p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-900 leading-relaxed';
+                el.innerHTML = `✅ 已接整合伺服器：客人選第三方支付時會<strong>自動開啟付款頁</strong>，付款完成由金流回拋<strong>自動標記「已收款」</strong>。已開通：${gateway.map(k => PAYMENT_METHOD_META[k].label).join('、')}`;
+                return;
+            }
+            el.className = 'p-3 rounded-2xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 leading-relaxed';
+            el.innerHTML = `⚠️ 已開通 ${gateway.map(k => PAYMENT_METHOD_META[k].label).join('、')}，但<strong>尚未接整合伺服器</strong>：訂單會標記「待確認入帳」，請自行核對入帳再按「✓ 標記已收款」。`;
+        }
+        window.updatePaymentIntegrationNote = updatePaymentIntegrationNote;
+
         function testPaymentGateway(gatewayName, idInputId) {
             const merchantVal = document.getElementById(idInputId)?.value.trim();
             if (!merchantVal) {
@@ -3046,6 +3113,162 @@
             }
             showToast(`🚚 ${gatewayName}（${keyVal}）物流金鑰格式已驗證並可儲存！`);
         }
+
+        // ================= 🔌 整合伺服器（金流／外送平台） =================
+        function getIntegrationWorkerUrl() {
+            const p = window.storeProfileState || {};
+            return String(p.integrationWorkerUrl || window.globalIntegrationWorkerUrl || '').trim().replace(/\/+$/, '');
+        }
+        window.getIntegrationWorkerUrl = getIntegrationWorkerUrl;
+
+        window.refreshIntegrationUrlUi = function() {
+            const el = document.getElementById('cfg-integration-url');
+            if (!el) return;
+            const fromHq = String(window.globalIntegrationWorkerUrl || '').trim();
+            if (!el.value && fromHq) el.placeholder = `（總部預設：${fromHq}）`;
+        };
+
+        window.testIntegrationHealth = async function() {
+            const input = document.getElementById('cfg-integration-url');
+            const url = ((input && input.value) || '').trim().replace(/\/+$/, '') || getIntegrationWorkerUrl();
+            const panel = document.getElementById('integration-health-panel');
+            const chips = document.getElementById('integration-health-chips');
+            const summary = document.getElementById('integration-health-summary');
+            if (panel) panel.classList.remove('hidden');
+            if (!url) {
+                if (chips) chips.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900">尚未填入整合伺服器網址</span>';
+                if (summary) summary.textContent = '未設定';
+                showToast('請先填入整合伺服器網址（Cloudflare Worker 網址），或由總部統一設定');
+                return;
+            }
+            if (chips) chips.innerHTML = '<span class="text-sky-800">連線中…</span>';
+            try {
+                const res = await fetch(url + '/health');
+                const data = await res.json();
+                const labels = {
+                    ecpay: '綠界 ECPay', newebpay: '藍新 NewebPay', linepay: 'LINE Pay',
+                    ubereats: 'UberEats 商家', ubereatsWebhook: 'UberEats 收單',
+                    foodpanda: 'foodpanda 商家', foodpandaWebhook: 'foodpanda 收單',
+                    firestore: '資料庫寫入'
+                };
+                const keys = Object.keys(labels);
+                if (chips) {
+                    chips.innerHTML = keys.map(k => {
+                        const on = data.integrations && data.integrations[k];
+                        return `<span class="px-2 py-0.5 rounded-full border ${on ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-white border-stone-300 text-stone-500'}">${on ? '✅' : '⚪'} ${labels[k]}</span>`;
+                    }).join('');
+                }
+                const ready = (typeof data.readyCount === 'number') ? data.readyCount : keys.filter(k => data.integrations && data.integrations[k]).length;
+                if (summary) summary.textContent = `${ready} / ${keys.length} 已設定`;
+                showToast(ready > 0 ? `🔌 整合伺服器正常，已設定 ${ready} 項` : '🔌 伺服器連到了，但還沒有任何金鑰（貼上後重新部署即生效）');
+                return data;
+            } catch (e) {
+                if (chips) chips.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-700">❌ 連不上：${e.message}</span>`;
+                if (summary) summary.textContent = '連線失敗';
+                showToast('🔌 連不上整合伺服器，請確認網址正確、Worker 已部署');
+            }
+        };
+
+        window.syncPlatformStoreStatus = async function(open) {
+            const url = getIntegrationWorkerUrl();
+            if (!url) {
+                showToast(open
+                    ? '已在「本機」恢復顯示外送平台訂單；平台端接單狀態未變更（尚未接整合伺服器）'
+                    : '已在「本機」暫停顯示；平台端仍會繼續派單（尚未接整合伺服器）');
+                return { ok: false, reason: 'not_configured' };
+            }
+            try {
+                const res = await fetch(url + '/store/status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ open: !!open, storeKey: window.storeProfileState?.integrationStoreKey || '' })
+                });
+                const data = await res.json();
+                if (res.status === 401) {
+                    showToast('⚠️ 平台開關需要驗證：請由總部在整合伺服器設定 STORE_KEY，並填入店家金鑰');
+                    return data;
+                }
+                const results = Array.isArray(data.results) ? data.results : [];
+                const okList = results.filter(r => r.ok).map(r => r.platform === 'ubereats' ? 'UberEats' : 'foodpanda');
+                const badList = results.filter(r => !r.ok);
+                if (okList.length) {
+                    showToast(`${open ? '🛵 已恢復' : '🛵 已暫停'}平台接單：${okList.join('、')}${badList.length ? `；未設定：${badList.map(b => b.platform).join('、')}` : ''}`);
+                } else {
+                    showToast(`⚠️ 平台端未變更（${badList.map(b => b.message || b.error).join('｜') || '尚未設定平台權限'}）`);
+                }
+                return data;
+            } catch (e) {
+                showToast('⚠️ 呼叫整合伺服器失敗，平台接單狀態未變更：' + e.message);
+                return { ok: false, reason: 'network' };
+            }
+        };
+
+        window.startGatewayPayment = async function(order, gateway, presetWindow) {
+            const url = getIntegrationWorkerUrl();
+            if (!url) {
+                if (presetWindow) { try { presetWindow.close(); } catch (e) {} }
+                return { ok: false, reason: 'not_configured' };
+            }
+
+            let payWin = presetWindow || null;
+            if (!payWin) { try { payWin = window.open('', '_blank'); } catch (e) {} }
+            if (payWin && payWin.document) {
+                try {
+                    payWin.document.write('<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><title>前往付款…</title></head><body style="font-family:sans-serif;padding:32px;text-align:center;color:#33060a">正在連線金流，請稍候…</body></html>');
+                } catch (e) {}
+            }
+
+            try {
+                const res = await fetch(url + '/payment/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        storeId: window.STORE_ID || 'xinyue-brunch',
+                        orderId: order.id,
+                        gateway,
+                        amount: order.totalPrice,
+                        items: order.items,
+                        backUrl: window.location.href.split('?')[0]
+                    })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    if (payWin) { try { payWin.close(); } catch (e) {} }
+                    const notConfigured = /NOT_CONFIGURED/.test(data.error || '');
+                    return { ok: false, reason: notConfigured ? 'not_configured' : 'gateway_error', message: data.message || data.error };
+                }
+                if (data.mode === 'form') {
+                    if (!payWin) return { ok: false, reason: 'popup_blocked' };
+                    const doc = payWin.document;
+                    doc.open();
+                    doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>前往付款…</title></head><body></body></html>');
+                    doc.close();
+                    const form = doc.createElement('form');
+                    form.method = 'POST';
+                    form.action = data.action;
+                    Object.keys(data.fields || {}).forEach(k => {
+                        const input = doc.createElement('input');
+                        input.type = 'hidden';
+                        input.name = k;
+                        input.value = data.fields[k];
+                        form.appendChild(input);
+                    });
+                    doc.body.appendChild(form);
+                    form.submit();
+                    return { ok: true, mode: 'form', gateway };
+                }
+                if (data.mode === 'redirect' && data.redirectUrl) {
+                    if (payWin) payWin.location.href = data.redirectUrl;
+                    else window.open(data.redirectUrl, '_blank');
+                    return { ok: true, mode: 'redirect', gateway };
+                }
+                if (payWin) { try { payWin.close(); } catch (e) {} }
+                return { ok: false, reason: 'unexpected_response' };
+            } catch (e) {
+                if (payWin) { try { payWin.close(); } catch (e2) {} }
+                return { ok: false, reason: 'network', message: e.message };
+            }
+        };
 
         // ================= 💳 手機 NFC 感應刷卡 =================
         let activeTapToPayOrder = null;
@@ -3238,6 +3461,7 @@
                 deliverySubsidyThreshold: Number(document.getElementById('cfg-deliv-sub-min')?.value || 400),
                 deliverySubsidyAmount: Number(document.getElementById('cfg-deliv-sub-amt')?.value || 30),
                 dispatchWorkerUrl: document.getElementById('cfg-dispatch-url')?.value.trim() || window.storeProfileState.dispatchWorkerUrl || '',
+                integrationWorkerUrl: document.getElementById('cfg-integration-url')?.value.trim() || '',
                 linepayChannelId: document.getElementById('cfg-lp-channel-id')?.value.trim() || '',
                 linepayChannelSecret: document.getElementById('cfg-lp-channel-secret')?.value.trim() || '',
                 jkopayMerchantId: document.getElementById('cfg-jko-merchant-id')?.value.trim() || '',
@@ -3365,6 +3589,8 @@
             setVal('cfg-deliv-sub-min', p.deliverySubsidyThreshold ?? 400);
             setVal('cfg-deliv-sub-amt', p.deliverySubsidyAmount ?? 30);
             setVal('cfg-dispatch-url', p.dispatchWorkerUrl || '');
+            setVal('cfg-integration-url', p.integrationWorkerUrl || '');
+            if (typeof window.refreshIntegrationUrlUi === 'function') window.refreshIntegrationUrlUi();
             setVal('cfg-tax-id', p.taxId);
             setVal('cfg-invoice-prefix', p.invoicePrefix);
             setChk('cfg-invoice-carrier-enabled', p.invoiceCarrierEnabled !== false);
@@ -3747,23 +3973,30 @@
             markOwnerHasUnsavedChanges();
         }
 
-        function testUberEatsConnection() {
-            const storeId = document.getElementById('cfg-ue-store-id')?.value.trim();
-            if (!storeId) {
-                showToast('請先輸入 UberEats Store ID 再測試連線喔！');
+        // 誠實版測試：沒有整合伺服器或沒有金鑰時，直接說清楚，不再假裝成功
+        async function testPlatformConnection(platform) {
+            const url = (typeof getIntegrationWorkerUrl === 'function') ? getIntegrationWorkerUrl() : '';
+            const label = platform === 'ubereats' ? '🛵 UberEats' : '🐼 foodpanda';
+            if (!url) {
+                showToast(`${label} 尚未接通：請先在「即時物流派車」填入整合伺服器網址，並在伺服器貼上平台金鑰。`);
                 return;
             }
-            showToast(`🛵 UberEats Store (${storeId}) Webhook 端點驗證成功！`);
-        }
-
-        function testFoodpandaConnection() {
-            const vendorId = document.getElementById('cfg-fp-vendor-id')?.value.trim();
-            if (!vendorId) {
-                showToast('請先輸入 Foodpanda Vendor ID 再測試連線喔！');
-                return;
+            try {
+                const res = await fetch(url + '/health');
+                const data = await res.json();
+                const key = platform === 'ubereats' ? 'ubereats' : 'foodpanda';
+                const webhookKey = platform === 'ubereats' ? 'ubereatsWebhook' : 'foodpandaWebhook';
+                if (data.integrations && data.integrations[key]) {
+                    showToast(`${label} 已接通 ✅ 商家權限與 webhook 都已設定，平台訂單會自動進看板。`);
+                } else {
+                    showToast(`${label} 尚未設定：伺服器上還缺 ${platform === 'ubereats' ? 'UBEREATS_STORE_ID / UBEREATS_ACCESS_TOKEN' : 'FOODPANDA_VENDOR_ID / FOODPANDA_ACCESS_TOKEN'}${data.integrations && data.integrations[webhookKey] ? '' : ' 及 webhook 密鑰'}。`);
+                }
+            } catch (e) {
+                showToast(`${label} 連線失敗：${e.message}`);
             }
-            showToast(`🐼 Foodpanda Vendor (${vendorId}) API 端點驗證成功！`);
         }
+        function testUberEatsConnection() { testPlatformConnection('ubereats'); }
+        function testFoodpandaConnection() { testPlatformConnection('foodpanda'); }
 
         function renderCategoryTabs() {
             const container = document.getElementById('category-tabs');
