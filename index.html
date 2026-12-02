@@ -1001,7 +1001,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.1</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.2</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1104,7 +1104,7 @@
 
                     <div id="delivery-address-box" class="hidden p-3 rounded-xl bg-amber-50/90 border border-amber-300 space-y-2 text-xs">
                         <div class="flex items-center justify-between">
-                            <span class="font-bold text-wine-900">🛵 專人外送（餐點原價＋物流配送費）</span>
+                            <span class="font-bold text-wine-900">🛵 專人外送（餐點原價＋店家訂定外送費）</span>
                             <span id="delivery-fee-badge" class="px-2 py-0.5 rounded-full bg-wine-800 text-gold-400 font-bold text-[10px]">預估運費 $75</span>
                         </div>
                         <div>
@@ -1112,7 +1112,8 @@
                             <input type="text" id="delivery-address" placeholder="例如：新竹市北區北大路168號5樓" class="w-full px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-xs focus:outline-none focus:border-wine-800">
                         </div>
                         <p id="delivery-rule-hint" class="text-[11px] text-amber-900/85">
-                            • 最低外送門檻 $200｜滿 $400 享運費折抵 $30（物流司機不代收現金，請選線上付款）
+                            • 最低外送門檻 $200｜滿 $400 享運費折抵 $30（物流司機不代收現金，請選線上付款）<br>
+                            • 外送費由店家訂定，於結帳時一併計算
                         </p>
                     </div>
 
@@ -1208,7 +1209,7 @@
 
             <div class="px-4 py-3.5 bg-white border-t border-cream-200 space-y-2.5 shrink-0">
                 <div id="cart-delivery-fee-row" class="hidden flex items-center justify-between text-xs text-amber-800 font-medium">
-                    <span>🛵 專人外送物流費</span>
+                    <span>🛵 外送費（店家訂定）</span>
                     <span id="cart-delivery-fee-val" class="font-bold">+$75</span>
                 </div>
                 <div class="flex items-center justify-between">
@@ -2040,7 +2041,10 @@
                     window.showToast('試算失敗：' + (data.error || ('HTTP ' + res.status)));
                     return null;
                 }
-                window.showToast(`🚚 預估運費 $${data.price || '-'}${data.distance ? `｜約 ${data.distance} 公里` : ''}（尚未派車）`);
+                const storeFee = Number((window.storeProfileState || {}).deliveryBaseFee ?? 75);
+                const diff = (data.price !== undefined && data.price !== null) ? (storeFee - Number(data.price)) : null;
+                const diffText = diff === null ? '' : (diff >= 0 ? `｜差額 +$${diff}` : `｜差額 -$${Math.abs(diff)}`);
+                window.showToast(`🚚 平台成本 $${data.price || '-'}${data.distance ? `（約 ${data.distance} 公里）` : ''}${diffText}｜客人看到的是你設定的 $${storeFee}（尚未派車）`);
                 return data;
             } catch (e) {
                 window.showToast('試算失敗：' + e.message);
@@ -2089,19 +2093,23 @@
                     }
                     return;
                 }
-                const priceText = data.price ? `｜運費 $${data.price}` : '';
+                const platformCost = (data.price !== undefined && data.price !== null && data.price !== '') ? Number(data.price) : null;
+                const priceText = platformCost !== null ? `｜平台成本 $${platformCost}` : '';
                 const courierInfo = `${providerLabel} 已派車（單號 ${data.orderRef || '-'}${priceText}）`;
 
                 if (!isFirebaseConfigured || !db || !currentUser) {
                     order.courierStatus = 'dispatched';
                     order.courierInfo = courierInfo;
+                    order.courierFee = platformCost;
+                    order.courierProvider = provider;
                     if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
                 } else {
                     await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), {
                         courierStatus: 'dispatched',
                         courierInfo,
                         courierRef: data.orderRef || '',
-                        courierProvider: provider
+                        courierProvider: provider,
+                        courierFee: platformCost
                     });
                 }
                 window.showToast(`🚚 已成功派車${data.price ? `，運費 $${data.price}` : ''}${data.trackingUrl ? '（可即時追蹤）' : ''}`);
@@ -2838,7 +2846,7 @@
                                 <input type="number" id="cfg-deliv-min" oninput="markOwnerHasUnsavedChanges()" value="200" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
                             </div>
                             <div>
-                                <label class="block text-stone-600 mb-1">基礎運費 ($)</label>
+                                <label class="block text-stone-600 mb-1">基礎外送費（客人看到的金額，$）</label>
                                 <input type="number" id="cfg-deliv-fee" oninput="markOwnerHasUnsavedChanges()" value="75" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
                             </div>
                             <div>
@@ -3076,7 +3084,7 @@
             }
             const hintEl = document.getElementById('delivery-rule-hint');
             if (hintEl) {
-                hintEl.textContent = `• 最低外送門檻 $${p.deliveryMinOrder ?? 200}｜滿 $${p.deliverySubsidyThreshold ?? 400} 享運費折抵 $${p.deliverySubsidyAmount ?? 30}（物流司機不代收現金，請選線上付款）`;
+                hintEl.innerHTML = `• 最低外送門檻 $${p.deliveryMinOrder ?? 200}｜滿 $${p.deliverySubsidyThreshold ?? 400} 享運費折抵 $${p.deliverySubsidyAmount ?? 30}（物流司機不代收現金，請選線上付款）<br>• 外送費由店家訂定（目前 $${p.deliveryBaseFee ?? 75}），於結帳時一併計算`;
             }
         }
 
@@ -5301,6 +5309,18 @@
                                 ${order.invoiceType === 'company' && order.invoiceBuyerTaxId ? `<div class="flex justify-between"><span>買受人統編：</span><strong class="font-mono text-indigo-800">${order.invoiceBuyerTaxId}</strong></div>` : ''}
                                 ${order.deliveryAddress ? `<div class="pt-1 border-t border-cream-300 text-amber-900"><span>📍 外送地址：</span><strong>${order.deliveryAddress}</strong>${order.deliveryFee ? ` (含運費 $${order.deliveryFee})` : ''}</div>` : ''}
                                 ${order.courierInfo ? `<div class="p-2 rounded-lg bg-orange-100 text-orange-900 font-bold text-[11px]">🚚 ${order.courierInfo}</div>` : ''}
+                                ${(order.courierFee !== undefined && order.courierFee !== null && order.courierFee !== '') ? (() => {
+                                    const cost = Number(order.courierFee);
+                                    const charged = Number(order.deliveryFee || 0);
+                                    const gap = charged - cost;
+                                    const gapCls = gap >= 0 ? 'text-emerald-800 bg-emerald-50 border-emerald-300' : 'text-rose-800 bg-rose-50 border-rose-300';
+                                    const gapText = gap >= 0 ? `賺 $${gap}` : `貼 $${Math.abs(gap)}`;
+                                    return `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border ${gapCls} text-[11px] font-bold">
+                                        <span>平台成本 $${cost}</span>
+                                        <span>向客人收 $${charged}</span>
+                                        <span>${gapText}</span>
+                                    </div>`;
+                                })() : ''}
                                 <div class="flex justify-between"><span>預計取餐：</span><strong>${order.pickupTime}</strong></div>
                                 ${order.note ? `<div class="mt-1.5 p-2.5 rounded-xl bg-amber-100 border-2 border-rose-500 text-rose-900 font-black ${isKitchenLargeMode ? 'text-base' : 'text-sm'}">⚠️ 備註：${order.note}</div>` : ''}
                             </div>
@@ -5674,6 +5694,8 @@
                 const cashRev = validOrders.filter(o => o.paymentMethod === 'counter' || !o.paymentMethod).reduce((s, o) => s + (o.totalPrice || 0), 0);
                 const transRev = validOrders.filter(o => o.paymentMethod === 'transfer').reduce((s, o) => s + (o.totalPrice || 0), 0);
                 const thirdRev = validOrders.filter(o => THIRD_PARTY_PAY_METHODS.includes(o.paymentMethod)).reduce((s, o) => s + (o.totalPrice || 0), 0);
+                const deliveryRev = validOrders.reduce((s, o) => s + Number(o.deliveryFee || 0), 0);
+                const courierCost = validOrders.reduce((s, o) => s + Number(o.courierFee || 0), 0);
                 const ueRev = validOrders.filter(o => o.source === 'ubereats').reduce((s, o) => s + (o.totalPrice || 0), 0);
                 const fpRev = validOrders.filter(o => o.source === 'foodpanda').reduce((s, o) => s + (o.totalPrice || 0), 0);
                 const cancelledCount = orders.filter(o => o.status === 'cancelled').length;
@@ -5686,6 +5708,9 @@
                         ['💵 到店櫃檯現金收款總額', `$${cashRev}`],
                         ['🏦 銀行帳號線上轉帳總額', `$${transRev}`],
                         ['💳 第三方行動支付總額', `$${thirdRev}`],
+                        ['🛵 外送費收入（向客人收，店家訂定）', `$${deliveryRev}`],
+                        ['💸 外送平台實際成本（Lalamove／Uber Direct）', `$${courierCost}`],
+                        ['📊 外送費淨額（收入－成本）', `$${deliveryRev - courierCost}`],
                         ['🛵 UberEats 外送平台營業額', `$${ueRev}`],
                         ['🐼 Foodpanda 外送平台營業額', `$${fpRev}`],
                         ['全通路營業總收入合計', `$${totalRev}`]
