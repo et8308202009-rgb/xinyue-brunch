@@ -56,7 +56,8 @@
     <style>
         html, body {
             max-width: 100%;
-            overflow-x: hidden;
+            /* 用 clip 而不是 hidden：hidden 會讓 position:sticky 失效（分類側欄／點餐車要黏住） */
+            overflow-x: clip;
         }
         body {
             background-color: #fbf7f2;
@@ -874,7 +875,7 @@
         </section>
 
         <!-- 完整互動式菜單區塊 -->
-        <section id="menu" class="py-14 sm:py-20 bg-gradient-to-b from-wine-950 via-wine-900 to-wine-950 relative overflow-hidden border-y-4 border-gold-500/50">
+        <section id="menu" class="py-10 sm:py-14 bg-gradient-to-b from-wine-950 via-wine-900 to-wine-950 relative border-y-4 border-gold-500/50">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
                 <div class="bg-[#fffcf7] rounded-3xl p-6 sm:p-8 mb-8 border-2 border-gold-400 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
@@ -896,11 +897,27 @@
                     </div>
                 </div>
 
-                <div id="category-tabs" class="flex md:flex-wrap items-center gap-2.5 overflow-x-auto md:overflow-visible no-scrollbar pb-4 mb-6"></div>
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div id="menu-container" class="lg:col-span-8 space-y-10"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
 
-                    <aside class="hidden lg:block lg:col-span-4 sticky top-24 z-20">
+                    <!-- 左側：餐點分類（平板橫放／桌機固定） -->
+                    <aside class="self-stretch z-20 lg:col-span-2">
+                        <div class="sticky top-16 sm:top-20 lg:top-24">
+                        <div class="rounded-2xl bg-[#fffcf7] border border-gold-400/60 shadow-lg p-2 lg:p-2.5">
+                            <div class="hidden lg:flex items-center gap-1 px-1.5 pb-2 mb-1.5 border-b border-cream-200">
+                                <span class="text-[11px] font-black text-wine-900 tracking-wider">✦ 餐點分類</span>
+                            </div>
+                            <div id="category-tabs" class="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar pb-1 lg:pb-0 lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto"></div>
+                        </div>
+                        </div>
+                    </aside>
+
+                    <!-- 中間：菜單 -->
+                    <div class="lg:col-span-6 min-w-0">
+                        <div id="menu-container" class="space-y-4"></div>
+                    </div>
+
+                    <aside class="hidden lg:block lg:col-span-4 self-stretch z-20">
+                        <div class="sticky top-24">
                         <div class="rounded-3xl bg-[#fffcf7] text-wine-950 border-2 border-gold-400 shadow-2xl overflow-hidden flex flex-col max-h-[calc(100vh-7rem)]">
                             <div class="px-5 py-4 bg-gradient-to-r from-wine-950 to-wine-800 text-cream-50 flex items-center justify-between border-b border-gold-400/40 shrink-0">
                                 <div class="flex items-center gap-2">
@@ -932,6 +949,7 @@
                                     <button type="button" onclick="copyOrderSummary()" class="flex-1 py-1.5 px-2.5 rounded-xl bg-white hover:bg-cream-200 text-wine-900 border border-cream-300 text-xs font-medium transition">📋 複製明細</button>
                                 </div>
                             </div>
+                        </div>
                         </div>
                     </aside>
                 </div>
@@ -1001,7 +1019,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.6.2</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.7.0</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2489,6 +2507,14 @@
         window.storeProfileState = JSON.parse(JSON.stringify(INITIAL_DEFAULT_STORE_PROFILE));
         window.cart = [];
         let activeCategory = 'all';
+        // 記住上次選的分類；第一次進入預設第一個分類（頁面才不會太長）
+        function initActiveCategory() {
+            try {
+                const saved = localStorage.getItem('xinyue_active_category');
+                if (saved && (saved === 'all' || menuData.some(c => c.id === saved))) { activeCategory = saved; return; }
+            } catch (e) {}
+            if (Array.isArray(menuData) && menuData.length > 0) activeCategory = menuData[0].id;
+        }
         window.diningType = '內用';
         window.paymentMethod = 'counter';
         window.needUtensils = false;
@@ -2880,9 +2906,9 @@
                 setTimeout(() => window.showToast(`🏷️ 已自動為您帶入「${tableParam}」點餐`), 500);
             }
 
+            initActiveCategory();
             window.applyDynamicStoreProfile(window.storeProfileState);
             populateStoreSettingsForm();
-            updateMenuOrientationUi();
             updateOwnerOrientationUi();
             renderCategoryTabs();
             renderMenu();
@@ -4094,24 +4120,36 @@
         function renderCategoryTabs() {
             const container = document.getElementById('category-tabs');
             if (!container) return;
-            const allBtnClass = activeCategory === 'all'
-                ? 'px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition'
-                : 'px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-wine-900/90 hover:bg-wine-800 text-cream-100 border border-gold-400/35 whitespace-nowrap transition';
-            let html = `<button onclick="selectCategory('all')" class="${allBtnClass}">✦ 全部餐點</button>`;
+
+            const base = 'w-auto lg:w-full shrink-0 lg:shrink flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs lg:text-[12px] whitespace-nowrap text-left transition border';
+            const on = 'font-black bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 border-gold-300 shadow-sm';
+            const off = 'font-medium bg-wine-900/90 hover:bg-wine-800 text-cream-100 border-gold-400/35';
+            const countCls = (isOn) => `text-[10px] px-1.5 py-0.5 rounded-full ${isOn ? 'bg-wine-950/20 text-wine-950' : 'bg-white/10 text-cream-200'}`;
+
+            const totalCount = menuData.reduce((s, c) => s + (c.items ? c.items.length : 0), 0);
+            let html = `<button type="button" onclick="selectCategory('all')" class="${base} ${activeCategory === 'all' ? on : off}">
+                <span>✦ 全部餐點</span><span class="${countCls(activeCategory === 'all')}">${totalCount}</span>
+            </button>`;
+
             menuData.forEach(cat => {
                 const isAct = activeCategory === cat.id;
-                const cls = isAct
-                    ? 'px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition'
-                    : 'px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-wine-900/90 hover:bg-wine-800 text-cream-100 border border-gold-400/35 whitespace-nowrap transition';
-                html += `<button onclick="selectCategory('${cat.id}')" class="${cls}">${cat.title}</button>`;
+                const n = (cat.items || []).length;
+                html += `<button type="button" onclick="selectCategory('${cat.id}')" class="${base} ${isAct ? on : off}">
+                    <span class="truncate">${cat.title}</span><span class="${countCls(isAct)}">${n}</span>
+                </button>`;
             });
             container.innerHTML = html;
         }
 
         function selectCategory(categoryId) {
             activeCategory = categoryId;
+            try { localStorage.setItem('xinyue_active_category', categoryId); } catch (e) {}
             renderCategoryTabs();
             renderMenu(document.getElementById('menu-search')?.value.trim() || '');
+            const menuEl = document.getElementById('menu');
+            if (menuEl && window.scrollY > menuEl.offsetTop + 120) {
+                window.scrollTo({ top: menuEl.offsetTop - 80, behavior: 'smooth' });
+            }
         }
 
         function openFactoryResetModal() {
@@ -4151,9 +4189,10 @@
         }
 
         function getMenuItemsGridClass() {
-            if (menuOrientationLayout === 'portrait') return 'grid grid-cols-1 max-w-2xl mx-auto gap-4';
-            if (menuOrientationLayout === 'landscape') return 'grid grid-cols-2 gap-3.5 sm:gap-4';
-            return 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4';
+            // 中間菜單欄（lg 6/12）→ 每列 2 張卡；手機 1 張
+            if (menuOrientationLayout === 'portrait') return 'grid grid-cols-1 gap-2.5';
+            if (menuOrientationLayout === 'landscape') return 'grid grid-cols-2 gap-2.5 sm:gap-3';
+            return 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3';
         }
 
         function updateMenuOrientationUi() {
@@ -4197,18 +4236,18 @@
                 if (filteredItems.length === 0) return;
 
                 html += `
-                    <div class="rounded-3xl p-5 sm:p-8 royal-frame-card relative overflow-hidden">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-6 border-b border-wine-800/15">
-                            <div class="flex items-center gap-3">
-                                <span class="px-5 py-1.5 rounded-full bg-gradient-to-r from-wine-900 to-wine-800 text-cream-50 font-serif font-bold text-base sm:text-xl tracking-wider shadow-sm border border-gold-400/40">${cat.title}</span>
-                                <span class="text-gold-600 text-sm">✦</span>
+                    <section class="rounded-2xl p-3.5 sm:p-4 royal-frame-card relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-wine-800/15">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-serif font-bold text-wine-900 text-sm sm:text-base tracking-wider truncate">${cat.title}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-wine-900/10 text-wine-800 font-bold shrink-0">${filteredItems.length}</span>
                             </div>
-                            <p class="text-xs sm:text-sm text-stone-500">${cat.subtitle || ''}</p>
+                            <p class="text-[11px] text-stone-500 truncate hidden sm:block">${cat.subtitle || ''}</p>
                         </div>
                         <div class="${gridCls}">
                             ${filteredItems.map(item => renderMenuItemCard(cat, item)).join('')}
                         </div>
-                    </div>
+                    </section>
                 `;
             });
 
@@ -4264,7 +4303,7 @@
                 return `
                     <div class="relative flex items-center justify-between gap-3 p-3 rounded-2xl ${cardCls} transition">
                         ${!isSoldOut && qty > 0 ? `<span class="absolute -top-2.5 -right-2 px-2.5 py-0.5 rounded-full bg-wine-800 text-gold-400 border-2 border-gold-400 font-black text-xs shadow-md z-10">已點 ${qty}</span>` : ''}
-                        <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-14 h-14 rounded-xl object-cover border border-cream-300 shrink-0">
+                        <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-11 h-11 rounded-xl object-cover border border-cream-300 shrink-0">
                         <div class="flex-1 min-w-0 space-y-1">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-medium text-sm sm:text-base truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
@@ -4291,7 +4330,7 @@
                 return `
                     <div class="p-3 rounded-2xl ${isSoldOut ? 'bg-stone-100/80 border-stone-200 opacity-70' : 'bg-cream-50/70 border-cream-200'} border flex flex-col justify-between gap-2.5">
                         <div class="flex items-center gap-3">
-                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-cream-300 shrink-0">
+                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-10 h-10 rounded-xl object-cover border border-cream-300 shrink-0">
                             <div class="min-w-0 flex-1">
                                 <span class="font-medium text-sm block truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
                                 <div class="mt-0.5 flex flex-wrap gap-1">${soldOutBadge}${limitedStockBadge}${popularBadge}</div>
@@ -4311,7 +4350,7 @@
                 return `
                     <div class="p-3 rounded-2xl ${isSoldOut ? 'bg-stone-100/80 border-stone-200 opacity-70' : 'bg-cream-50/70 border-cream-200'} border flex flex-col justify-between gap-2.5">
                         <div class="flex items-center gap-3">
-                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-cream-300 shrink-0">
+                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-10 h-10 rounded-xl object-cover border border-cream-300 shrink-0">
                             <div class="min-w-0 flex-1">
                                 <span class="font-medium text-sm block truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
                                 <div class="mt-0.5 flex flex-wrap gap-1">${soldOutBadge}${limitedStockBadge}${popularBadge}</div>
@@ -4330,7 +4369,7 @@
                 if (item.singlePrice) {
                     return `
                         <div class="flex items-center justify-between gap-3 p-3 rounded-2xl ${isSoldOut ? 'bg-stone-100/80 border-stone-200 opacity-70' : 'bg-cream-50/70 hover:bg-wine-50/50 border-cream-200'} border transition">
-                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-cream-300 shrink-0">
+                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-10 h-10 rounded-xl object-cover border border-cream-300 shrink-0">
                             <div class="flex-1 min-w-0">
                                 <span class="font-medium text-sm block truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name} (熱)</span>
                                 <span class="font-serif font-bold text-wine-800 text-base">$${item.singlePrice}</span>
@@ -4347,7 +4386,7 @@
                 return `
                     <div class="p-3 rounded-2xl ${isSoldOut ? 'bg-stone-100/80 border-stone-200 opacity-70' : 'bg-cream-50/70 border-cream-200'} border flex flex-col justify-between gap-2.5">
                         <div class="flex items-center gap-3">
-                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover border border-cream-300 shrink-0">
+                            <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-10 h-10 rounded-xl object-cover border border-cream-300 shrink-0">
                             <div class="min-w-0 flex-1">
                                 <span class="font-medium text-sm block truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
                                 <div class="mt-0.5 flex flex-wrap gap-1">${soldOutBadge}${limitedStockBadge}${popularBadge}</div>
