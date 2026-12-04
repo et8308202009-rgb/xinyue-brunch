@@ -1019,7 +1019,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.7.0</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.7.1</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -4301,27 +4301,29 @@
                     ? 'bg-amber-50/90 border-2 border-wine-800 shadow-md ring-2 ring-gold-400/50'
                     : (isSoldOut ? 'bg-stone-100/80 border border-stone-200 opacity-70' : 'bg-cream-50/70 hover:bg-wine-50/50 border border-cream-200');
                 return `
-                    <div class="relative flex items-center justify-between gap-3 p-3 rounded-2xl ${cardCls} transition">
-                        ${!isSoldOut && qty > 0 ? `<span class="absolute -top-2.5 -right-2 px-2.5 py-0.5 rounded-full bg-wine-800 text-gold-400 border-2 border-gold-400 font-black text-xs shadow-md z-10">已點 ${qty}</span>` : ''}
+                    <div class="relative flex items-center gap-2.5 p-2.5 rounded-2xl ${cardCls} transition">
+                        ${!isSoldOut && qty > 0 ? `<span class="absolute -top-2.5 -right-2 px-2 py-0.5 rounded-full bg-wine-800 text-gold-400 border-2 border-gold-400 font-black text-[10px] shadow-md z-10">已點 ${qty}</span>` : ''}
                         <img src="${imgSrc}" onerror="this.src='${fallbackImg}'" alt="${item.name}" class="w-11 h-11 rounded-xl object-cover border border-cream-300 shrink-0">
-                        <div class="flex-1 min-w-0 space-y-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-medium text-sm sm:text-base truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1 flex-wrap min-w-0">
+                                <span class="font-medium text-[13px] sm:text-sm truncate ${isSoldOut ? 'line-through text-stone-400' : 'text-stone-800'}">${item.name}</span>
                                 ${soldOutBadge}
                                 ${limitedStockBadge}
                                 ${popularBadge}
                             </div>
-                            <span class="font-serif font-bold ${isSoldOut ? 'text-stone-400' : 'text-wine-800'} text-base block">$${item.price}</span>
+                            <div class="flex items-center justify-between gap-2 mt-0.5">
+                                <span class="font-serif font-bold ${isSoldOut ? 'text-stone-400' : 'text-wine-800'} text-base leading-tight">$${item.price}</span>
+                                ${isSoldOut
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-stone-200 text-stone-500 text-[11px] font-bold shrink-0">售完</span>`
+                                    : (qty > 0
+                                        ? `<div class="flex items-center gap-1 bg-white px-1.5 py-0.5 rounded-full border-2 border-wine-800 shadow-xs shrink-0">
+                                                <button type="button" onclick="adjustCartByName('${safeName}', -1)" class="w-6 h-6 rounded-full bg-cream-100 hover:bg-rose-100 text-wine-900 font-black text-xs flex items-center justify-center transition">-</button>
+                                                <span class="font-serif font-black text-wine-900 text-xs min-w-[1rem] text-center">${qty}</span>
+                                                <button type="button" onclick="addToCart('${safeName}', ${item.price})" class="w-6 h-6 rounded-full bg-wine-800 hover:bg-wine-900 text-cream-50 font-black text-xs flex items-center justify-center transition">+</button>
+                                           </div>`
+                                        : `<button type="button" onclick="addToCart('${safeName}', ${item.price})" class="w-8 h-8 rounded-full bg-white hover:bg-wine-800 text-wine-800 hover:text-cream-50 border border-wine-200 flex items-center justify-center transition shadow-2xs shrink-0 font-bold text-base">+</button>`)}
+                            </div>
                         </div>
-                        ${isSoldOut
-                            ? `<span class="px-2.5 py-1 rounded-full bg-stone-200 text-stone-500 text-xs font-bold shrink-0">售完</span>`
-                            : (qty > 0
-                                ? `<div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border-2 border-wine-800 shadow-xs shrink-0">
-                                        <button type="button" onclick="adjustCartByName('${safeName}', -1)" class="w-7 h-7 rounded-full bg-cream-100 hover:bg-rose-100 text-wine-900 font-black text-sm flex items-center justify-center transition">-</button>
-                                        <span class="font-serif font-black text-wine-900 text-sm min-w-[1.25rem] text-center">${qty}</span>
-                                        <button type="button" onclick="addToCart('${safeName}', ${item.price})" class="w-7 h-7 rounded-full bg-wine-800 hover:bg-wine-900 text-cream-50 font-black text-sm flex items-center justify-center transition">+</button>
-                                   </div>`
-                                : `<button type="button" onclick="addToCart('${safeName}', ${item.price})" class="w-9 h-9 rounded-full bg-white hover:bg-wine-800 text-wine-800 hover:text-cream-50 border border-wine-200 flex items-center justify-center transition shadow-2xs shrink-0 font-bold text-lg">+</button>`)}
                     </div>
                 `;
             }
