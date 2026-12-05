@@ -277,6 +277,12 @@
                             <span id="table-board-summary" class="text-[13px] text-cream-200/70"></span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+                            <span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-wine-900 border border-gold-400/35">
+                                <span class="text-cream-200/70 font-bold">桌數</span>
+                                <button type="button" onclick="window.changeTableCount(-1)" class="w-6 h-6 rounded-full bg-wine-800 hover:bg-wine-700 text-cream-50 font-black leading-none">−</button>
+                                <input type="number" id="table-count-input" min="1" max="60" onchange="window.applyTableCount(this.value)" class="w-12 px-1 py-0.5 rounded-md bg-wine-950 border border-gold-400/40 text-cream-50 text-center font-mono font-bold focus:outline-none focus:border-gold-400">
+                                <button type="button" onclick="window.changeTableCount(1)" class="w-6 h-6 rounded-full bg-wine-800 hover:bg-wine-700 text-cream-50 font-black leading-none">＋</button>
+                            </span>
                             <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">空桌</span>
                             <span class="px-2 py-0.5 rounded-full bg-stone-500/30 text-stone-200 border border-stone-400/40 font-bold">使用中</span>
                             <span class="px-2 py-0.5 rounded-full bg-orange-500/25 text-orange-200 border border-orange-400/40 font-bold">待補結帳</span>
@@ -445,8 +451,20 @@
                                 </label>
                                 <div>
                                     <label class="block text-[13px] font-bold text-wine-900 mb-1">內用桌數</label>
-                                    <input type="number" id="cfg-dinein-table-count" min="1" max="60" oninput="markOwnerHasUnsavedChanges()" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[13px]">
-                                    <p class="text-[12px] text-stone-500 mt-1">桌況看板會顯示 1～這個數字的桌號。</p>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="window.changeTableCount(-1)" class="w-9 h-9 rounded-xl bg-cream-200 hover:bg-cream-300 text-wine-900 font-black shrink-0">−</button>
+                                        <input type="number" id="cfg-dinein-table-count" min="1" max="60" oninput="markOwnerHasUnsavedChanges()" onchange="window.applyTableCount(this.value)" class="flex-1 px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[13px] text-center font-mono font-bold">
+                                        <button type="button" onclick="window.changeTableCount(1)" class="w-9 h-9 rounded-xl bg-cream-200 hover:bg-cream-300 text-wine-900 font-black shrink-0">＋</button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                        <button type="button" onclick="window.applyTableCount(6)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">6 桌</button>
+                                        <button type="button" onclick="window.applyTableCount(8)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">8 桌</button>
+                                        <button type="button" onclick="window.applyTableCount(10)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">10 桌</button>
+                                        <button type="button" onclick="window.applyTableCount(12)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">12 桌</button>
+                                        <button type="button" onclick="window.applyTableCount(16)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">16 桌</button>
+                                        <button type="button" onclick="window.applyTableCount(20)" class="px-2 py-0.5 rounded-lg bg-cream-100 border border-cream-300 text-[12px] font-bold text-stone-700 hover:bg-cream-200">20 桌</button>
+                                    </div>
+                                    <p class="text-[12px] text-stone-500 mt-1">按 −／＋ 立即生效並同步雲端；桌況看板會顯示 1～這個數字。</p>
                                 </div>
                                 <button type="button" onclick="switchSettingsSubTab('basic'); setTimeout(()=>{ const el=document.getElementById('cfg-card-table-qr'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="w-full py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">🖨️ 產生桌牌 QR →</button>
                             </div>
@@ -1138,7 +1156,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.0</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.1</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -5341,12 +5359,33 @@
             refreshOwnerOrdersView();
         };
 
+        window.applyTableCount = function(value) {
+            const raw = Number(value);
+            const n = Number.isFinite(raw) ? Math.max(1, Math.min(60, Math.round(raw))) : 12;
+            window.storeProfileState = Object.assign({}, window.storeProfileState, { tableCount: n });
+            const input = document.getElementById('table-count-input');
+            if (input) input.value = n;
+            const cfgInput = document.getElementById('cfg-dinein-table-count');
+            if (cfgInput) cfgInput.value = n;
+            try { localStorage.setItem('xinyue_store_profile', JSON.stringify(window.storeProfileState)); } catch (e) {}
+            try { if (window.saveDynamicStoreProfileToCloud) window.saveDynamicStoreProfileToCloud(window.storeProfileState); } catch (e) {}
+            refreshOwnerOrdersView();
+            showToast(`🪑 內用桌數已設為 ${n} 桌`);
+        };
+
+        window.changeTableCount = function(delta) {
+            const cur = Number((window.storeProfileState || {}).tableCount || 12);
+            window.applyTableCount(cur + Number(delta || 0));
+        };
+
         function renderTableBoard(orders) {
             const board = document.getElementById('owner-table-board');
             const summaryEl = document.getElementById('table-board-summary');
             if (!board) return;
             const prof = window.storeProfileState || {};
             const count = Math.max(1, Math.min(60, Number(prof.tableCount || 12)));
+            const countInput = document.getElementById('table-count-input');
+            if (countInput && Number(countInput.value) !== count) countInput.value = count;
             const activeStatuses = ['pending', 'preparing', 'unsettled'];
             const dineInOrders = (orders || []).filter(o => o.diningType === '內用');
 
