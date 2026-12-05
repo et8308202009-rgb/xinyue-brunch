@@ -1156,7 +1156,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.1</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.2</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -5738,7 +5738,7 @@
                                 </span>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     ${!isPaid && !isCancelled && window.storeProfileState?.tapToPayEnabled ? `<button type="button" onclick="window.openTapToPayModal('${order.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white ${isKitchenLargeMode ? 'text-[15px]' : 'text-[13px]'} font-black shadow-xs transition">💳 感應刷卡</button>` : ''}
-                                    ${!isCancelled && order.paymentMethod !== 'platform_paid' ? `<button onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="px-3 py-1.5 rounded-xl ${isPaid ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-wine-900 hover:bg-wine-950 text-cream-50'} ${isKitchenLargeMode ? 'text-[15px]' : 'text-[13px]'} font-black shrink-0 transition">${isPaid ? '改回未付' : '✓ 確認收款'}</button>` : ''}
+                                    ${!isCancelled && order.paymentMethod !== 'platform_paid' && order.diningType !== '內用' ? `<button onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="px-3 py-1.5 rounded-xl ${isPaid ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-wine-900 hover:bg-wine-950 text-cream-50'} ${isKitchenLargeMode ? 'text-[15px]' : 'text-[13px]'} font-black shrink-0 transition">${isPaid ? '改回未付' : '✓ 確認收款'}</button>` : ''}
                                 </div>
                             </div>
                             <div class="bg-cream-100 rounded-xl p-3 mb-3 ${isKitchenLargeMode ? 'text-base' : 'text-[13px]'} space-y-1.5 border border-cream-200">
@@ -5803,7 +5803,11 @@
                                     </div>`;
                                     })()
                                 : isPreparing ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="col-span-2 py-2 rounded-xl bg-emerald-500 text-wine-950 text-[13px] font-bold">✓ 標記已完成</button></div>`
-                                : isCancelled ? `<div class="text-center text-[13px] text-rose-700 font-bold">原因：${order.cancelReason}</div>` : `<div class="text-center text-[13px] text-emerald-700 font-bold">已結案</div>`}
+                                : isCancelled ? `<div class="text-center text-[13px] text-rose-700 font-bold">原因：${order.cancelReason}</div>`
+                                : `<div class="flex items-center justify-center gap-3 text-[13px]">
+                                        <span class="text-emerald-700 font-bold">已結案</span>
+                                        ${(order.diningType === '內用' && isPaid) ? `<button onclick="window.togglePaymentStatus('${order.id}', 'paid')" class="text-stone-500 hover:text-rose-700 underline">按錯了？改回未付</button>` : ''}
+                                   </div>`}
                         </div>
                     </div>
                 `;
