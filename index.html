@@ -1115,7 +1115,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.3</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.4</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -5266,6 +5266,17 @@
             refreshOwnerOrdersView();
         }
 
+        // 訂單卡片顯示「日期 + 時間」，方便搭配日期篩選辨識
+        function getOrderDateTimeLabel(order) {
+            const d = new Date(order.createdAt || Date.now());
+            const pad = n => String(n).padStart(2, '0');
+            const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            const timeStr = order.timeString || `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            const today = new Date();
+            const isToday = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+            return { full: `${dateStr} ${timeStr}`, short: `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${timeStr}`, isToday, dateStr };
+        }
+
         function filterOrdersByDateTime(orders, startDateId, endDateId, startTimeId, endTimeId) {
             const sDate = document.getElementById(startDateId)?.value || '';
             const eDate = document.getElementById(endDateId)?.value || '';
@@ -5529,7 +5540,13 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-serif text-xl sm:text-2xl font-black text-wine-900">#${order.orderNumber}</span>
                                     ${sourceBadge}
-                                    <span class="text-[13px] text-stone-500">${order.timeString || ''}</span>
+                                    <span class="text-[13px] text-stone-600 font-bold whitespace-nowrap" title="${getOrderDateTimeLabel(order).full}">📅 ${(() => {
+                                        const l = getOrderDateTimeLabel(order);
+                                        if (l.isToday) return `今天 ${l.short.split(' ')[1]}`;
+                                        const y = new Date(order.createdAt || Date.now()).getFullYear();
+                                        if (y !== new Date().getFullYear()) return l.dateStr.replace(/-/g, '/') + ' ' + (l.short.split(' ')[1] || '');
+                                        return l.short;
+                                    })()}</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     ${badgeHtml}
