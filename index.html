@@ -1115,7 +1115,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.4</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.5</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1880,7 +1880,7 @@
             const lic = window.systemLicense || {};
             if (lic.isActive === false) return true;
             if (lic.autoLockOnExpire && lic.expireDate) {
-                const todayStr = new Date().toISOString().split('T')[0];
+                const todayStr = localDateStr();
                 if (todayStr > lic.expireDate) return true;
             }
             return false;
@@ -3290,7 +3290,7 @@
             const lic = window.systemLicense || {};
             const list = Array.isArray(lic.enabledPayments) ? lic.enabledPayments : [];
             const expire = lic.paymentExpireDate || '';
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             const expired = !!expire && today > expire;
             const valid = expired ? [] : list;
             return { list, expire, expired, valid };
@@ -5254,17 +5254,25 @@
         function setOrderDatePreset(preset) {
             const startEl = document.getElementById('orders-date-start');
             const endEl = document.getElementById('orders-date-end');
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             if (preset === 'today') {
                 startEl.value = today; endEl.value = today;
             } else if (preset === 'week') {
                 const d = new Date(); d.setDate(d.getDate() - 7);
-                startEl.value = d.toISOString().split('T')[0]; endEl.value = today;
+                startEl.value = localDateStr(d); endEl.value = today;
             } else {
                 startEl.value = ''; endEl.value = '';
             }
             refreshOwnerOrdersView();
         }
+
+        // 取得「本地時區」的 YYYY-MM-DD（不可用 toISOString，UTC 會在凌晨跨日）
+        function localDateStr(d) {
+            const dt = d ? new Date(d) : new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+        }
+        window.localDateStr = localDateStr;
 
         // 訂單卡片顯示「日期 + 時間」，方便搭配日期篩選辨識
         function getOrderDateTimeLabel(order) {
@@ -5904,11 +5912,11 @@
         function setReportDatePreset(preset) {
             const s = document.getElementById('report-date-start');
             const e = document.getElementById('report-date-end');
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             if (preset === 'today') { s.value = today; e.value = today; }
             else if (preset === 'month') {
                 const d = new Date(); d.setDate(1);
-                s.value = d.toISOString().split('T')[0]; e.value = today;
+                s.value = localDateStr(d); e.value = today;
             } else { s.value = ''; e.value = ''; }
             renderActiveReportTable();
         }
@@ -6072,7 +6080,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${window.storeProfileState.storeName}_${title}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.download = `${window.storeProfileState.storeName}_${title}_${localDateStr()}.csv`;
             a.click();
             URL.revokeObjectURL(url);
             showToast(`📥 已成功導出「${title}」CSV 檔案！`);
