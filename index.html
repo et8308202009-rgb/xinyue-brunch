@@ -1041,7 +1041,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.1</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.2</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1137,8 +1137,9 @@
                             </div>
                         </div>
                         <div id="table-number-box">
-                            <label for="table-number" class="block text-[13px] text-stone-500 mb-1">桌號 (內用填寫)</label>
-                            <input type="text" id="table-number" placeholder="例如：3號桌" class="w-full px-3 py-1.5 rounded-lg bg-white border border-cream-300 focus:outline-none focus:border-wine-800">
+                            <label for="table-number" id="table-number-label" class="block text-[13px] text-wine-800 font-bold mb-1">桌號 (內用必填) <span class="text-rose-600">*</span></label>
+                            <input type="text" id="table-number" inputmode="text" autocomplete="off" aria-required="true" aria-describedby="table-number-hint" placeholder="例如：3 號桌 / A5" class="w-full px-3 py-1.5 rounded-lg bg-white border border-cream-300 focus:outline-none focus:border-wine-800">
+                            <p id="table-number-hint" class="hidden text-[12px] text-rose-600 mt-1">請填寫桌號，廚房才知道要送到哪一桌</p>
                         </div>
                     </div>
 
@@ -1861,6 +1862,22 @@
             if (invoiceType === 'company' && !/^\d{8}$/.test(invoiceBuyerTaxId)) {
                 window.showToast('請輸入正確的 8 碼統一編號喔！');
                 document.getElementById('invoice-buyer-taxid')?.focus();
+                return;
+            }
+
+            // 內用必須填桌號（廚房出單與送餐依據）
+            if (window.diningType === '內用' && !tableNum) {
+                const box = document.getElementById('table-number-box');
+                const input = document.getElementById('table-number');
+                const hint = document.getElementById('table-number-hint');
+                if (hint) hint.classList.remove('hidden');
+                if (input) {
+                    input.classList.add('border-rose-500', 'ring-2', 'ring-rose-300');
+                    input.classList.remove('border-cream-300');
+                    input.focus();
+                    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+                window.showToast('請先填寫桌號，才能送出內用訂單喔！');
                 return;
             }
 
@@ -4621,6 +4638,17 @@
 
         window.clearCart = function() { window.cart = []; updateCartUI(); };
 
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.id === 'table-number') {
+                const hint = document.getElementById('table-number-hint');
+                if (e.target.value.trim()) {
+                    e.target.classList.remove('border-rose-500', 'ring-2', 'ring-rose-300');
+                    e.target.classList.add('border-cream-300');
+                    if (hint) hint.classList.add('hidden');
+                }
+            }
+        });
+
         function setDiningType(type) {
             window.diningType = type;
             const btnIn = document.getElementById('btn-dine-in');
@@ -4639,6 +4667,8 @@
             if (type === '內用') {
                 tableBox.classList.remove('opacity-40', 'pointer-events-none');
                 if (delivBox) delivBox.classList.add('hidden');
+                const tnl = document.getElementById('table-number-label');
+                if (tnl) tnl.innerHTML = '桌號 (內用必填) <span class="text-rose-600">*</span>';
                 phoneLabel.textContent = '聯絡電話 (內用選填)';
                 phoneLabel.className = 'block text-[13px] text-stone-500 mb-1';
                 setNeedUtensils(false);
