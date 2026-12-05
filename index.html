@@ -436,7 +436,7 @@
                     <button type="button" onclick="switchSettingsSubTab('modes')" id="cfg-subtab-modes" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🎯 內用／外帶／外送</button>
                     <button type="button" onclick="switchSettingsSubTab('basic')" id="cfg-subtab-basic" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-bold bg-cream-100 text-wine-950 shadow-sm whitespace-nowrap transition">🏪 店舖基本與出單</button>
                     <button type="button" onclick="switchSettingsSubTab('payment')" id="cfg-subtab-payment" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">💳 行動支付與金流</button>
-                    <button type="button" onclick="switchSettingsSubTab('logistics')" id="cfg-subtab-logistics" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🚚 即時物流派車</button>
+                    <button type="button" onclick="switchSettingsSubTab('logistics')" id="cfg-subtab-logistics" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">即時物流叫司機</button>
                     <button type="button" onclick="switchSettingsSubTab('delivery')" id="cfg-subtab-delivery" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🛵 外送平台與發票</button>
                 </div>
 
@@ -515,7 +515,7 @@
                             <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 border-2 border-orange-400/60 shadow-lg space-y-3.5">
                                 <div class="flex items-center justify-between pb-2.5 border-b border-orange-200">
                                     <h4 class="font-serif text-lg font-black text-wine-900">🛵 外送</h4>
-                                    <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[12px] font-bold">含平台與派車</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[12px] font-bold">含平台與叫司機</span>
                                 </div>
                                 <p class="text-[13px] text-stone-600 leading-relaxed">官網外送收運費；外送平台訂單會集中在「外送平台／物流」欄。</p>
                                 <div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-[13px] space-y-1">
@@ -525,7 +525,7 @@
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
                                     <button type="button" onclick="switchSettingsSubTab('delivery'); setTimeout(()=>{ const el=document.getElementById('cfg-card-delivery'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">💰 改運費</button>
-                                    <button type="button" onclick="switchSettingsSubTab('logistics')" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold transition">🚚 派車設定</button>
+                                    <button type="button" onclick="switchSettingsSubTab('logistics')" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold transition">叫司機設定</button>
                                 </div>
                             </div>
                         </div>
@@ -1175,7 +1175,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.6</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.7</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2246,7 +2246,7 @@
             const order = (allCloudOrders || []).find(o => o.id === orderId);
             if (!order) { window.showToast('找不到這張訂單，請重新整理後再試'); return null; }
             if (!workerUrl) {
-                window.showToast('尚未設定派車伺服器：請在「即時物流派車」填入網址（或由總部統一設定）');
+                window.showToast('尚未設定叫司機伺服器：請在「即時物流叫司機」填入網址（或由總部統一設定）');
                 return null;
             }
             const p = window.storeProfileState || {};
@@ -2272,7 +2272,7 @@
                 const storeFee = Number((window.storeProfileState || {}).deliveryBaseFee ?? 75);
                 const diff = (data.price !== undefined && data.price !== null) ? (storeFee - Number(data.price)) : null;
                 const diffText = diff === null ? '' : (diff >= 0 ? `｜差額 +$${diff}` : `｜差額 -$${Math.abs(diff)}`);
-                window.showToast(`🚚 平台成本 $${data.price || '-'}${data.distance ? `（約 ${data.distance} 公里）` : ''}${diffText}｜客人看到的是你設定的 $${storeFee}（尚未派車）`);
+                window.showToast(`🚚 平台成本 $${data.price || '-'}${data.distance ? `（約 ${data.distance} 公里）` : ''}${diffText}｜客人看到的是你設定的 $${storeFee}（尚未叫司機）`);
                 return data;
             } catch (e) {
                 window.showToast('試算失敗：' + e.message);
@@ -2291,13 +2291,13 @@
                 return;
             }
             if (!workerUrl) {
-                window.showToast('尚未設定派車伺服器：請在「即時物流派車」填入網址（或由總部統一設定）');
+                window.showToast('尚未設定叫司機伺服器：請在「即時物流叫司機」填入網址（或由總部統一設定）');
                 return;
             }
 
             const provider = getDispatchProvider();
             const providerLabel = provider === 'uberdirect' ? 'Uber Direct' : 'Lalamove';
-            window.showToast(`正在向 ${providerLabel} 詢價並派車…`);
+            window.showToast(`正在向 ${providerLabel} 詢價並叫司機…`);
             try {
                 const res = await fetch(workerUrl + '/dispatch', {
                     method: 'POST',
@@ -2317,13 +2317,13 @@
                     if (data.code === 'NO_KEY') {
                         window.showToast(`⚠️ ${data.error}（可請總部在後台填入 ${providerLabel} 金鑰）`);
                     } else {
-                        window.showToast('派車失敗：' + (data.error || ('HTTP ' + res.status)));
+                        window.showToast('叫司機失敗：' + (data.error || ('HTTP ' + res.status)));
                     }
                     return;
                 }
                 const platformCost = (data.price !== undefined && data.price !== null && data.price !== '') ? Number(data.price) : null;
                 const priceText = platformCost !== null ? `｜平台成本 $${platformCost}` : '';
-                const courierInfo = `${providerLabel} 已派車（單號 ${data.orderRef || '-'}${priceText}）`;
+                const courierInfo = `${providerLabel} 已叫司機（單號 ${data.orderRef || '-'}${priceText}）`;
 
                 if (!isFirebaseConfigured || !db || !currentUser) {
                     order.courierStatus = 'dispatched';
@@ -2340,10 +2340,10 @@
                         courierFee: platformCost
                     });
                 }
-                window.showToast(`🚚 已成功派車${data.price ? `，運費 $${data.price}` : ''}${data.trackingUrl ? '（可即時追蹤）' : ''}`);
+                window.showToast(`🚚 已成功叫司機${data.price ? `，運費 $${data.price}` : ''}${data.trackingUrl ? '（可即時追蹤）' : ''}`);
             } catch (e) {
                 console.error(e);
-                window.showToast('派車請求失敗，請檢查網路或派車伺服器網址');
+                window.showToast('叫司機請求失敗，請檢查網路或伺服器網址');
             }
         };
 
@@ -2351,11 +2351,11 @@
             const workerUrl = getDispatchWorkerUrl();
             const order = (allCloudOrders || []).find(o => o.id === orderId);
             if (!order || !order.courierRef) {
-                window.showToast('這張訂單還沒有派車單號');
+                window.showToast('這張訂單還沒有叫司機單號');
                 return;
             }
             if (!workerUrl) {
-                window.showToast('尚未設定派車伺服器');
+                window.showToast('尚未設定叫司機伺服器');
                 return;
             }
             try {
@@ -3013,8 +3013,8 @@
                     <div id="logistics-dispatch-settings-card" data-cfgsub="logistics" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
                             <div>
-                                <h3 class="font-serif text-lg font-bold text-wine-900">🚚 即時物流派車（Lalamove & Uber Direct）</h3>
-                                <p class="text-[13px] text-stone-500 mt-0.5">開啟後，客人結帳可選「外送」，訂單會多一個「一鍵派車」按鈕</p>
+                                <h3 class="font-serif text-lg font-bold text-wine-900">即時物流叫司機（Lalamove & Uber Direct）</h3>
+                                <p class="text-[13px] text-stone-500 mt-0.5">開啟後，客人結帳可選「外送」，訂單會多一個「一鍵叫司機」按鈕</p>
                             </div>
                             <label class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-wine-900 text-gold-400 text-[13px] font-black cursor-pointer shadow-xs shrink-0">
                                 <span>🔄 即時物流一鍵總開關</span>
@@ -3060,7 +3060,7 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                             <div>
-                                <label class="block text-stone-600 mb-1 text-[13px]">派車伺服器網址（由總部提供，填好後「一鍵派車」才會真的叫車）</label>
+                                <label class="block text-stone-600 mb-1 text-[13px]">叫司機伺服器網址（由總部提供，填好後「一鍵叫司機」才會真的叫車）</label>
                                 <input type="text" id="cfg-dispatch-url" oninput="markOwnerHasUnsavedChanges()" placeholder="https://xinyue-dispatch.xxxx.workers.dev" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono text-[13px]">
                             </div>
                             <div>
@@ -3281,7 +3281,7 @@
                 const ud = document.getElementById('cfg-ud-enabled');
                 if (llm) llm.checked = isChecked;
                 if (ud) ud.checked = isChecked;
-                showToast(isChecked ? '🚚 已同步開啟即時物流派車服務' : '🚚 已同步關閉即時物流派車服務');
+                showToast(isChecked ? '🚚 已同步開啟即時物流叫司機服務' : '🚚 已同步關閉即時物流叫司機服務');
             } else if (group === 'payment') {
                 window.storeProfileState.paymentMasterEnabled = isChecked;
                 renderDynamicPaymentOptions();
@@ -4328,7 +4328,7 @@
             const url = (typeof getIntegrationWorkerUrl === 'function') ? getIntegrationWorkerUrl() : '';
             const label = platform === 'ubereats' ? '🛵 UberEats' : '🐼 foodpanda';
             if (!url) {
-                showToast(`${label} 尚未接通：請先在「即時物流派車」填入整合伺服器網址，並在伺服器貼上平台金鑰。`);
+                showToast(`${label} 尚未接通：請先在「即時物流叫司機」填入整合伺服器網址，並在伺服器貼上平台金鑰。`);
                 return;
             }
             try {
@@ -5876,7 +5876,7 @@
                                 <span class="${isKitchenLargeMode ? 'text-[15px]' : 'text-[13px]'} text-stone-500">總金額</span>
                                 <span class="font-serif ${isKitchenLargeMode ? 'text-2xl sm:text-3xl' : 'text-xl'} font-black text-wine-800">$${order.totalPrice}</span>
                             </div>
-                            ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵派車</button>`}</div>` : ''}
+                            ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵叫司機</button>`}</div>` : ''}
                             ${(!isCancelled && order.diningType !== '內用' && order.paymentMethod !== 'platform_paid') ? `<button type="button" onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="w-full py-2 rounded-xl ${isPaid ? 'bg-cream-200 hover:bg-cream-300 text-stone-700 border border-stone-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[13px] font-bold transition">${isPaid ? '✓ 已收款（點一下改回未付）' : '💰 標記已收款'}</button>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-bold">接單開始製作</button></div>`
                                 : isUnsettled ? `<div class="space-y-2">
