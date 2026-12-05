@@ -1175,7 +1175,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.5</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.6</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2057,7 +2057,7 @@
                 customerName,
                 customerPhone,
                 diningType: window.diningType || '內用',
-                tableNumber: tableNum,
+                tableNumber: (window.diningType === '內用') ? tableNum : '',
                 deliveryAddress: window.diningType === '外送' ? deliveryAddress : '',
                 deliveryFee,
                 courierStatus: window.diningType === '外送' ? 'unassigned' : '',
@@ -4865,12 +4865,16 @@
                 setNeedUtensils(false);
             } else if (type === '外帶') {
                 tableBox.classList.add('opacity-40', 'pointer-events-none');
+                const tInput = document.getElementById('table-number');
+                if (tInput) tInput.value = '';
                 if (delivBox) delivBox.classList.add('hidden');
                 phoneLabel.textContent = '聯絡電話 (外帶必填) *';
                 phoneLabel.className = 'block text-[13px] text-wine-800 font-bold mb-1';
                 setNeedUtensils(true);
             } else {
                 tableBox.classList.add('opacity-40', 'pointer-events-none');
+                const tInput2 = document.getElementById('table-number');
+                if (tInput2) tInput2.value = '';
                 if (delivBox) delivBox.classList.remove('hidden');
                 phoneLabel.textContent = '聯絡電話 (外送必填) *';
                 phoneLabel.className = 'block text-[13px] text-wine-800 font-bold mb-1';
@@ -5428,7 +5432,10 @@
             const countInput = document.getElementById('table-count-input');
             if (countInput && Number(countInput.value) !== count) countInput.value = count;
             const activeStatuses = ['pending', 'preparing', 'unsettled'];
-            const dineInOrders = (orders || []).filter(o => o.diningType === '內用');
+            const dineInOrders = (orders || []).filter(o => {
+                const src = String(o.source || '');
+                return o.diningType === '內用' && src !== 'ubereats' && src !== 'foodpanda';
+            });
 
             const keys = [];
             for (let i = 1; i <= count; i++) keys.push(String(i));
@@ -5764,7 +5771,7 @@
             }
 
             if (window.ownerTableFilter) {
-                filtered = filtered.filter(o => extractTableKey(o.tableNumber) === window.ownerTableFilter);
+                filtered = filtered.filter(o => o.diningType === '內用' && extractTableKey(o.tableNumber) === window.ownerTableFilter);
             }
             updateTableFilterChip();
 
@@ -5830,7 +5837,7 @@
                                 </div>
                             </div>
                             <div class="bg-cream-100 rounded-xl p-3 mb-3 ${isKitchenLargeMode ? 'text-base' : 'text-[13px]'} space-y-1.5 border border-cream-200">
-                                <div class="flex justify-between items-center"><span>取餐人：</span><strong class="${isKitchenLargeMode ? 'text-base' : ''}">${order.customerName} (${order.diningType}${order.tableNumber ? ' ' + order.tableNumber : ''})</strong></div>
+                                <div class="flex justify-between items-center"><span>取餐人：</span><strong class="${isKitchenLargeMode ? 'text-base' : ''}">${order.customerName} (${order.diningType}${(order.diningType === '內用' && order.tableNumber) ? ' ' + order.tableNumber : ''})</strong></div>
                                 ${order.customerPhone ? `<div class="flex justify-between"><span>電話：</span><a href="tel:${order.customerPhone}" class="text-sky-700 underline font-bold">${order.customerPhone}</a></div>` : ''}
                                 <div class="flex justify-between items-center"><span>環保餐具：</span><strong class="${order.needUtensils ? 'text-amber-800' : 'text-emerald-700'}">${order.needUtensils ? '🥢 需要免洗碗筷' : '🌱 不需要免洗碗筷'}</strong></div>
                                 ${order.invoiceType === 'carrier' && order.invoiceCarrier ? `<div class="flex justify-between"><span>手機載具：</span><strong class="font-mono text-indigo-800">${order.invoiceCarrier}</strong></div>` : ''}
