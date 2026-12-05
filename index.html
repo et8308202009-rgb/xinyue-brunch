@@ -1019,7 +1019,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.7.2</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[10px]">v3.7.3</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -5423,7 +5423,7 @@
                         <div class="divide-y divide-cream-200 max-h-80 overflow-y-auto pr-1">
                             ${matched.map(({ it, itemIdx }) => {
                                 const stockVal = (window.itemStockLimits && window.itemStockLimits[it.name] !== undefined) ? window.itemStockLimits[it.name] : '';
-                                const isSoldOut = !!(window.soldOutItems && window.soldOutItems[it.name]) || Number(stockVal) === 0;
+                                const isSoldOut = !!(window.soldOutItems && window.soldOutItems[it.name]) || (stockVal !== '' && Number(stockVal) === 0);
                                 const priceDisplay = it.price || it.basePrice || (it.prices ? `${it.prices[0]}/${it.prices[1]}` : `${it.small}/${it.large}`);
                                 return `
                                     <div class="py-2.5 flex items-center justify-between gap-2">
