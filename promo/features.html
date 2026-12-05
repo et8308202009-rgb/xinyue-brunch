@@ -225,7 +225,78 @@
 
     
 
-<!-- 金流與物流架構 -->
+<!-- 內用現場管理（桌況、結帳流程、營運模式） -->
+    <section id="floor" class="py-20 sm:py-24 bg-obsidian-900/70 border-y border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="text-center max-w-3xl mx-auto mb-14 space-y-3">
+                <span class="text-champagne-400 text-sm font-bold tracking-[0.28em] uppercase">FLOOR OPERATIONS</span>
+                <h2 class="font-serif text-2xl sm:text-4xl font-black text-white">內用現場：哪桌有人、哪桌要結帳，一眼看完</h2>
+                <p class="text-[15px] text-zinc-400">這幾項是專為「有內用座位」的早餐店、早午餐與小吃店做的，不是把外帶系統硬套上去。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🪑</div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-[12px] font-bold">即時</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">桌況看板：空桌／使用中／待結</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">後台一張表看完全店桌況：有單就是「使用中」（灰底），先吃後結是「待結」（橘標），收完錢自動變回「空桌」。沒有訂單的桌也能手動「開桌」給現場候位。</p>
+                </div>
+
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🧾</div>
+                        <span class="px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-300 border border-orange-400/30 text-[12px] font-bold">先吃後結</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">先畫單、吃飽再結帳</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">製作中可選「已結帳」或「未結帳（先畫單）」；未結帳會停在「待補結帳」，離場前按一下就能補結帳，流程完整保留紀錄，不會漏收。</p>
+                </div>
+
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🎯</div>
+                        <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[12px] font-bold">分區設定</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">內用／外帶／外送各自設定</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">三種營運型態分成三塊：內用設結帳方式與桌數、外帶設電話必填與取餐時間、外送設運費與派車。不用在一堆設定裡找，點你要調的那一塊就好。</p>
+                </div>
+
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">📋</div>
+                        <span class="px-2.5 py-1 rounded-full bg-champagne-400/15 text-champagne-300 border border-champagne-400/30 text-[12px] font-bold">三欄</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">訂單三欄並排</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">內用、外帶、外送平台／物流各自一欄，每欄顯示筆數、新單數與待結數；也可以切「只看某一類型」，卡片會改成大張並排更好點。</p>
+                </div>
+
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🔍</div>
+                        <span class="px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-400/30 text-[12px] font-bold">四層</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">日期／狀態／類型／桌號 四層篩選</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">點桌況看板的 1 號桌，下方就只留 1 號桌的單；再切「進行中」只看還沒做完的。日期、狀態、類型、桌號可以任意疊加。</p>
+                </div>
+
+                <div class="cf-glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🔠</div>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 text-[12px] font-bold">友善</span>
+                    </div>
+                    <h3 class="font-serif text-lg font-bold text-white">大字模式與手機後台</h3>
+                    <p class="text-[15px] text-zinc-400 leading-relaxed">客人可一鍵切「大字」點餐；老闆用手機就能改菜單、設售完、看桌況與對帳，不用守在櫃檯電腦前。</p>
+                </div>
+            </div>
+
+            <div class="mt-10 text-center">
+                <a href="start.html" class="inline-block px-7 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-champagne-400/40 text-white font-bold text-[15px] transition">看實際操作畫面 →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 金流與物流架構 -->
     <section id="architecture" class="py-20 max-w-6xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-2xl mx-auto mb-14 space-y-2">
             <span class="text-champagne-400 text-sm font-bold tracking-[0.25em] uppercase">COMPLIANCE & ARCHITECTURE</span>
