@@ -269,6 +269,24 @@
                     <span class="text-cream-200/60">點擊訂單上的「標記已收款」即可完成對帳</span>
                 </div>
 
+                <!-- 🪑 內用桌況看板 -->
+                <div class="rounded-3xl bg-wine-950/60 border border-gold-400/30 p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="font-serif font-black text-cream-50 text-base sm:text-lg">🪑 內用桌況</h3>
+                            <span id="table-board-summary" class="text-[13px] text-cream-200/70"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold">空桌</span>
+                            <span class="px-2 py-0.5 rounded-full bg-stone-500/30 text-stone-200 border border-stone-400/40 font-bold">使用中</span>
+                            <span class="px-2 py-0.5 rounded-full bg-orange-500/25 text-orange-200 border border-orange-400/40 font-bold">待補結帳</span>
+                            <button type="button" onclick="window.resetAllTableManualStates()" class="px-2.5 py-1 rounded-full bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 font-bold transition">↺ 全部清桌</button>
+                        </div>
+                    </div>
+                    <div id="owner-table-board" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+                    <p class="text-[12px] text-cream-200/45">點桌號可只看那一桌的訂單；沒有訂單的桌可手動標記「使用中」（例如現場候位先坐）。</p>
+                </div>
+
                 <div class="space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
                         <div class="relative flex-1">
@@ -425,6 +443,11 @@
                                     <input type="checkbox" id="cfg-dinein-table-required" checked disabled class="w-4 h-4 accent-wine-800">
                                     <span>桌號必填（系統固定開啟）</span>
                                 </label>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-wine-900 mb-1">內用桌數</label>
+                                    <input type="number" id="cfg-dinein-table-count" min="1" max="60" oninput="markOwnerHasUnsavedChanges()" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[13px]">
+                                    <p class="text-[12px] text-stone-500 mt-1">桌況看板會顯示 1～這個數字的桌號。</p>
+                                </div>
                                 <button type="button" onclick="switchSettingsSubTab('basic'); setTimeout(()=>{ const el=document.getElementById('cfg-card-table-qr'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="w-full py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">🖨️ 產生桌牌 QR →</button>
                             </div>
 
@@ -1115,7 +1138,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.5</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.0</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2654,6 +2677,7 @@
             printTiming: 'dinein_immediate_takeout_confirm',
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
+            tableCount: 12,
             takeoutDefaultPickup: '30'
         };
 
@@ -3776,6 +3800,7 @@
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
                 takeoutPhoneRequired: document.getElementById('cfg-takeout-phone-required') ? !!document.getElementById('cfg-takeout-phone-required').checked : true,
+                tableCount: Number(document.getElementById('cfg-dinein-table-count')?.value || 12),
                 takeoutDefaultPickup: document.getElementById('cfg-takeout-default-pickup')?.value || '30'
             });
 
@@ -3893,6 +3918,7 @@
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
             setVal('cfg-dinein-pay-mode', p.dineInPayMode || 'postpay');
             setChk('cfg-takeout-phone-required', p.takeoutPhoneRequired !== false);
+            setVal('cfg-dinein-table-count', p.tableCount || 12);
             setVal('cfg-takeout-default-pickup', p.takeoutDefaultPickup || '30');
             const delivMin = p.deliveryMinOrder ?? 200;
             const delivFee = p.deliveryBaseFee ?? 75;
@@ -5274,6 +5300,108 @@
         }
         window.localDateStr = localDateStr;
 
+        // ===== 內用桌況看板 =====
+        const TABLE_MANUAL_KEY = 'xinyue_table_manual_state';
+        window.tableManualState = (() => {
+            try { return JSON.parse(localStorage.getItem(TABLE_MANUAL_KEY) || '{}') || {}; } catch (e) { return {}; }
+        })();
+
+        function extractTableKey(tableNumber) {
+            const raw = String(tableNumber || '').trim();
+            if (!raw) return '';
+            const digits = raw.match(/\d+/);
+            if (digits) return String(Number(digits[0]));
+            return raw.replace(/[\s桌位號]/g, '').toUpperCase();
+        }
+
+        function saveTableManualState() {
+            try { localStorage.setItem(TABLE_MANUAL_KEY, JSON.stringify(window.tableManualState || {})); } catch (e) {}
+        }
+
+        window.toggleTableManualState = function(key) {
+            const st = window.tableManualState || {};
+            if (st[key] === 'occupied') delete st[key];
+            else st[key] = 'occupied';
+            window.tableManualState = st;
+            saveTableManualState();
+            refreshOwnerOrdersView();
+            showToast(st[key] === 'occupied' ? `🪑 ${key} 桌已標記使用中` : `✅ ${key} 桌已清空`);
+        };
+
+        window.resetAllTableManualStates = function() {
+            window.tableManualState = {};
+            saveTableManualState();
+            refreshOwnerOrdersView();
+            showToast('↺ 已清除所有手動開桌標記');
+        };
+
+        window.focusTableOrders = function(key) {
+            const input = document.getElementById('owner-order-search');
+            if (input) input.value = key;
+            refreshOwnerOrdersView();
+        };
+
+        function renderTableBoard(orders) {
+            const board = document.getElementById('owner-table-board');
+            const summaryEl = document.getElementById('table-board-summary');
+            if (!board) return;
+            const prof = window.storeProfileState || {};
+            const count = Math.max(1, Math.min(60, Number(prof.tableCount || 12)));
+            const activeStatuses = ['pending', 'preparing', 'unsettled'];
+            const dineInOrders = (orders || []).filter(o => o.diningType === '內用');
+
+            const keys = [];
+            for (let i = 1; i <= count; i++) keys.push(String(i));
+            dineInOrders.forEach(o => {
+                const k = extractTableKey(o.tableNumber);
+                if (k && !keys.includes(k)) keys.push(k);
+            });
+
+            let occupiedCount = 0, unsettledCount = 0;
+            board.innerHTML = keys.map(key => {
+                const list = dineInOrders.filter(o => extractTableKey(o.tableNumber) === key);
+                const active = list.filter(o => activeStatuses.includes(o.status));
+                const manual = (window.tableManualState || {})[key] === 'occupied';
+                const occupied = active.length > 0 || manual;
+                const unsettled = active.some(o => o.status === 'unsettled');
+                const preparing = active.some(o => o.status === 'preparing');
+                const pending = active.some(o => o.status === 'pending');
+                const total = active.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+                const earliest = active.length ? Math.min(...active.map(o => Number(o.createdAt || Date.now()))) : null;
+                const openTime = earliest ? new Date(earliest).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) : '';
+                if (occupied) occupiedCount++;
+                if (unsettled) unsettledCount++;
+
+                const base = 'relative rounded-2xl border-2 p-2.5 text-left transition select-none';
+                const cls = occupied
+                    ? 'bg-stone-400/25 border-stone-400/70 text-stone-100 shadow-inner'
+                    : 'bg-[#fffcf7] border-emerald-300/80 text-wine-950 shadow-sm';
+                const badge = unsettled
+                    ? `<span class="px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[11px] font-black">待結</span>`
+                    : occupied
+                        ? `<span class="px-1.5 py-0.5 rounded-full bg-stone-600 text-white text-[11px] font-black">使用中</span>`
+                        : `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black">空桌</span>`;
+                const stage = pending ? '待接單' : preparing ? '製作中' : unsettled ? '用餐中' : (manual ? '現場使用' : '');
+
+                return `<div class="${base} ${cls}" onclick="window.focusTableOrders('${key}')" role="button" tabindex="0">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="font-serif font-black text-lg leading-none">${key}</span>
+                        ${badge}
+                    </div>
+                    <div class="mt-1.5 text-[12px] ${occupied ? 'text-stone-200/85' : 'text-stone-600'} truncate">
+                        ${active.length ? `$${total} · ${active.length} 筆` : (manual ? '手動開桌' : '可帶位')}
+                    </div>
+                    <div class="text-[11px] ${occupied ? 'text-stone-300/70' : 'text-stone-400'} truncate">
+                        ${active.length ? `${stage}${openTime ? ' · ' + openTime : ''}` : '&nbsp;'}
+                    </div>
+                    <button type="button" onclick="event.stopPropagation(); window.toggleTableManualState('${key}')"
+                            class="mt-1.5 w-full py-1 rounded-lg text-[11px] font-bold transition ${occupied ? 'bg-stone-700/70 hover:bg-stone-700 text-stone-100' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">${occupied ? '清桌' : '開桌'}</button>
+                </div>`;
+            }).join('');
+
+            if (summaryEl) summaryEl.textContent = `使用中 ${occupiedCount} 桌 · 空桌 ${keys.length - occupiedCount} 桌${unsettledCount ? ` · 待結 ${unsettledCount} 桌` : ''}`;
+        }
+
         // 訂單卡片顯示「日期 + 時間」，方便搭配日期篩選辨識
         function getOrderDateTimeLabel(order) {
             const d = new Date(order.createdAt || Date.now());
@@ -5487,6 +5615,7 @@
             });
             const orders = filterOrdersByDateTime(dedupedRaw, 'orders-date-start', 'orders-date-end', 'orders-time-start', 'orders-time-end');
             renderKitchenBatchSummary(orders);
+            renderTableBoard(orders);
             const validOrders = orders.filter(o => o.status !== 'cancelled');
             document.getElementById('stat-pending').textContent = orders.filter(o => o.status === 'pending').length;
             document.getElementById('stat-preparing').textContent = orders.filter(o => o.status === 'preparing' || o.status === 'unsettled').length;
