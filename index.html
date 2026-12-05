@@ -58,6 +58,21 @@
         @media (max-width: 767px) {
             input, select, textarea { font-size: 16px !important; }
         }
+
+        /* ===== 大字模式（前台客人可自行切換，設定存在裝置） ===== */
+        body.text-large [class*="text-[12px]"] { font-size: 14px !important; }
+        body.text-large [class*="text-[13px]"] { font-size: 15.5px !important; }
+        body.text-large [class*="text-[15px]"] { font-size: 17.5px !important; }
+        body.text-large [class*="text-lg"]     { font-size: 1.32rem !important; }
+        body.text-large [class*="text-xl"]     { font-size: 1.55rem !important; }
+        body.text-large [class*="text-2xl"]    { font-size: 1.85rem !important; }
+        /* 手機版頁首不跟著放大，避免品牌名稱被截斷（桌機空間足夠，照常放大） */
+        @media (max-width: 639px) {
+            body.text-large header [class*="text-[12px]"] { font-size: 12px !important; }
+            body.text-large header [class*="text-[13px]"] { font-size: 13px !important; }
+            body.text-large header [class*="text-[15px]"] { font-size: 15px !important; }
+            body.text-large #header-store-name { font-size: 16px !important; }
+        }
         html, body {
             max-width: 100%;
             /* 用 clip 而不是 hidden：hidden 會讓 position:sticky 失效（分類側欄／點餐車要黏住） */
@@ -898,6 +913,9 @@
                         <button type="button" onclick="cycleMenuOrientationLayout()" id="btn-menu-orientation" class="px-4 py-2.5 rounded-full bg-wine-900 hover:bg-wine-800 text-gold-400 border border-gold-400/50 text-[13px] font-bold whitespace-nowrap transition shadow-xs flex items-center justify-center gap-1.5">
                             <span>📐 菜單版面：自動</span>
                         </button>
+                        <button type="button" onclick="toggleTextLarge()" id="btn-text-large" aria-pressed="false" class="px-4 py-2.5 rounded-full bg-white hover:bg-cream-100 text-wine-900 border border-wine-800/30 text-[13px] font-bold whitespace-nowrap transition shadow-xs flex items-center justify-center gap-1.5">
+                            <span>🔠 大字：關</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1023,7 +1041,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.0</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.1</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2549,6 +2567,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            try { applyTextLarge(localStorage.getItem('xinyue_text_large') === '1'); } catch (e) {}
             try {
                 const savedMenu = JSON.parse(localStorage.getItem('xinyue_custom_menu_data') || 'null');
                 if (Array.isArray(savedMenu) && savedMenu.length > 0) {
@@ -4212,6 +4231,29 @@
                 ? 'px-4 py-2.5 rounded-full bg-wine-900 hover:bg-wine-800 text-gold-400 border border-gold-400/50 text-[13px] font-bold whitespace-nowrap transition shadow-xs flex items-center justify-center gap-1.5'
                 : 'px-4 py-2.5 rounded-full bg-gold-500 hover:bg-gold-400 text-wine-950 border border-gold-300 text-[13px] font-black whitespace-nowrap transition shadow-md flex items-center justify-center gap-1.5';
         }
+
+        // ===== 大字模式（客人可切換，存 localStorage） =====
+        function applyTextLarge(on) {
+            document.body.classList.toggle('text-large', !!on);
+            const btn = document.getElementById('btn-text-large');
+            if (btn) {
+                btn.innerHTML = on ? '<span>🔠 大字：開</span>' : '<span>🔠 大字：關</span>';
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                btn.classList.toggle('bg-wine-900', !!on);
+                btn.classList.toggle('text-gold-400', !!on);
+                btn.classList.toggle('border-gold-400/50', !!on);
+                btn.classList.toggle('bg-white', !on);
+                btn.classList.toggle('text-wine-900', !on);
+            }
+        }
+        function toggleTextLarge() {
+            const on = !document.body.classList.contains('text-large');
+            applyTextLarge(on);
+            try { localStorage.setItem('xinyue_text_large', on ? '1' : '0'); } catch (e) {}
+            if (typeof showToast === 'function') showToast(on ? '已開啟大字模式' : '已恢復標準字級');
+        }
+        window.toggleTextLarge = toggleTextLarge;
+        window.applyTextLarge = applyTextLarge;
 
         window.cycleMenuOrientationLayout = function() {
             const order = ['auto', 'landscape', 'portrait'];

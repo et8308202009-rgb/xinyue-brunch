@@ -83,7 +83,19 @@
         section[id], div[id] { scroll-margin-top: 130px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @media (max-width: 767px) {
+        /* ===== 大字模式（訪客可自行切換，設定存在裝置） ===== */
+        body.text-large [class*="text-sm"]     { font-size: 16px !important; }
+        body.text-large [class*="text-[13px]"] { font-size: 15px !important; }
+        body.text-large [class*="text-[15px]"] { font-size: 17px !important; }
+        body.text-large [class*="text-lg"]     { font-size: 1.32rem !important; }
+        body.text-large [class*="text-xl"]     { font-size: 1.6rem !important; }
+        body.text-large [class*="text-2xl"]    { font-size: 1.9rem !important; }
+        @media (max-width: 639px) {
+            /* 手機版頁首不跟著放大，避免品牌名稱被截斷 */
+            body.text-large header [class*="text-sm"]     { font-size: 14px !important; }
+            body.text-large header [class*="text-[13px]"] { font-size: 13px !important; }
+            body.text-large header [class*="text-[15px]"] { font-size: 15px !important; }
+        }        @media (max-width: 767px) {
             body { padding-bottom: 74px; }
         }
     </style>
@@ -109,6 +121,8 @@
             </nav>
 
             <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleTextLarge()" id="btn-text-large" aria-pressed="false"
+                        class="hidden md:inline-flex px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 text-[13px] font-bold tracking-wider transition whitespace-nowrap">🔠 大字</button>
                 <a href="https://et8308202009-rgb.github.io/xinyue-brunch/" target="_blank" rel="noopener" class="hidden md:inline-flex px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 text-sm font-bold tracking-wider transition whitespace-nowrap">
                     👀 DEMO
                 </a>
@@ -125,6 +139,7 @@
                     <a href="start.html" class="shrink-0 px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">怎麼開始</a>
                     <a href="faq.html" class="shrink-0 px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">常見問題</a>
                     <a href="contact.html" class="shrink-0 px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">聯絡我們</a>
+                    <button type="button" onclick="toggleTextLarge()" id="btn-text-large-m" aria-pressed="false" class="shrink-0 px-3 py-1.5 rounded-full border text-sm font-bold whitespace-nowrap bg-white/5 border-white/10 text-zinc-300">🔠 大字</button>
             </div>
         </div>
     </header>
@@ -461,6 +476,32 @@
             }, 2800);
         }
 
+        // ===== 大字模式 =====
+        function applyTextLarge(on) {
+            document.body.classList.toggle('text-large', !!on);
+            const d = document.getElementById('btn-text-large');
+            const m = document.getElementById('btn-text-large-m');
+            if (d) {
+                d.textContent = on ? '🔠 大字：開' : '🔠 大字';
+                d.setAttribute('aria-pressed', on ? 'true' : 'false');
+                d.classList.toggle('bg-champagne-400/20', !!on);
+                d.classList.toggle('text-champagne-300', !!on);
+                d.classList.toggle('border-champagne-400/60', !!on);
+            }
+            if (m) {
+                m.textContent = on ? '🔠 開' : '🔠 大字';
+                m.setAttribute('aria-pressed', on ? 'true' : 'false');
+                m.classList.toggle('bg-champagne-400/20', !!on);
+                m.classList.toggle('text-champagne-300', !!on);
+                m.classList.toggle('border-champagne-400/50', !!on);
+            }
+        }
+        function toggleTextLarge() {
+            const on = !document.body.classList.contains('text-large');
+            applyTextLarge(on);
+            try { localStorage.setItem('cf_text_large', on ? '1' : '0'); } catch (e) {}
+            if (typeof showPromoToast === 'function') showPromoToast(on ? '已開啟大字模式' : '已恢復標準字級');
+        }
         function recalcQuote() {
             const hasPay = document.getElementById('calc-payment')?.checked;
             const hasDelivPlat = document.getElementById('calc-delivery-platforms')?.checked;
@@ -540,6 +581,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            try { applyTextLarge(localStorage.getItem('cf_text_large') === '1'); } catch (e) {}
             recalcQuote();
             try {
                 const saved = localStorage.getItem('cf_plan_note');
