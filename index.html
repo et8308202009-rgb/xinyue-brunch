@@ -348,6 +348,14 @@
                     </div>
                 </div>
 
+                <!-- 🪑 目前只看某一桌 -->
+                <div id="owner-table-filter-chip" class="hidden">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-400/25 border border-stone-300/50 text-cream-50 text-[13px] font-bold">
+                        <span>🪑 只看 <span id="owner-table-filter-label">—</span> 桌的訂單</span>
+                        <button type="button" onclick="window.clearTableFilter()" class="px-2 py-0.5 rounded-full bg-wine-950/60 hover:bg-wine-900 text-cream-100 text-[12px] font-bold">✕ 取消</button>
+                    </div>
+                </div>
+
                 <!-- 🍽️ 訂單類型篩選 -->
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                     <span class="text-[13px] font-bold text-gold-400 whitespace-nowrap">🍽️ 只看類型</span>
@@ -1167,7 +1175,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.4</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.5</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -5364,11 +5372,33 @@
             showToast('↺ 已清除所有手動開桌標記');
         };
 
+        window.ownerTableFilter = '';
+
         window.focusTableOrders = function(key) {
+            const k = String(key || '').trim();
+            if (!k) return;
+            window.ownerTableFilter = (window.ownerTableFilter === k) ? '' : k;
+            // 只保留桌號篩選，清掉文字搜尋避免兩個條件打架
             const input = document.getElementById('owner-order-search');
-            if (input) input.value = key;
+            if (input && input.value) input.value = '';
             refreshOwnerOrdersView();
+            if (window.ownerTableFilter) showToast(`🪑 只看 ${k} 桌的訂單`);
         };
+
+        window.clearTableFilter = function() {
+            window.ownerTableFilter = '';
+            refreshOwnerOrdersView();
+            showToast('已取消桌號篩選');
+        };
+
+        function updateTableFilterChip() {
+            const wrap = document.getElementById('owner-table-filter-chip');
+            const label = document.getElementById('owner-table-filter-label');
+            if (!wrap) return;
+            const on = !!window.ownerTableFilter;
+            wrap.classList.toggle('hidden', !on);
+            if (label && on) label.textContent = window.ownerTableFilter;
+        }
 
         window.applyTableCount = function(value) {
             const raw = Number(value);
@@ -5423,9 +5453,10 @@
                 if (unsettled) unsettledCount++;
 
                 const base = 'relative rounded-2xl border-2 p-2.5 text-left transition select-none';
-                const cls = occupied
+                let cls = occupied
                     ? 'bg-stone-400/25 border-stone-400/70 text-stone-100 shadow-inner'
                     : 'bg-[#fffcf7] border-emerald-300/80 text-wine-950 shadow-sm';
+                if (window.ownerTableFilter === key) cls += ' ring-4 ring-gold-400 ring-offset-2 ring-offset-wine-950';
                 const badge = unsettled
                     ? `<span class="px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[11px] font-black">待結</span>`
                     : occupied
@@ -5732,12 +5763,18 @@
                 );
             }
 
+            if (window.ownerTableFilter) {
+                filtered = filtered.filter(o => extractTableKey(o.tableNumber) === window.ownerTableFilter);
+            }
+            updateTableFilterChip();
+
             const grid = document.getElementById('owner-orders-grid');
             if (!grid) return;
             if (filtered.length === 0) {
                 const totalCount = orders.length;
                 grid.innerHTML = `<div class="col-span-full text-center py-14 px-4 rounded-3xl bg-wine-900/40 border border-gold-400/20 space-y-3">
-                    <p class="font-serif text-lg text-cream-200/85">目前篩選條件下沒有訂單紀錄</p>
+                    <p class="font-serif text-lg text-cream-200/85">${window.ownerTableFilter ? `${window.ownerTableFilter} 桌目前沒有符合條件的訂單` : '目前篩選條件下沒有訂單紀錄'}</p>
+                    ${window.ownerTableFilter ? `<button type="button" onclick="window.clearTableFilter()" class="px-5 py-2.5 rounded-full bg-stone-300 text-wine-950 text-[13px] font-black shadow-md transition">看全部桌的訂單 →</button>` : ''}
                     ${totalCount > 0 && ownerFilter !== 'all' ? `<button type="button" onclick="setOwnerFilter('all')" class="px-5 py-2.5 rounded-full bg-gold-500 hover:bg-gold-400 text-wine-950 text-[13px] font-black shadow-md transition">檢視全部 ${totalCount} 筆歷史訂單 →</button>` : ''}
                 </div>`;
                 return;
