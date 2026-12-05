@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>創峰智慧餐飲系統 | 零抽成．雲端點餐與即時接單，9,800 起</title>
-    <meta name="description" content="專為台灣早午餐、小吃與職人名店打造的雲端點餐接單系統。桌牌掃碼點餐、KDS 廚房看板、出單機自動列印、限量庫存、六大營運報表。0% 交易抽成、一次性建置 NT$9,800 起，金流與外送自由選配。">
-    <meta name="keywords" content="點餐系統,雲端POS,掃碼點餐,早午餐系統,小吃店系統,出單機,KDS廚房看板,Lalamove派車,UberEats整合,Foodpanda整合">
+    <meta name="description" content="專為台灣早午餐、小吃與職人名店打造的雲端點餐接單系統。掃碼點餐、KDS 廚房看板、出單機列印、限量庫存、六大報表。0% 抽成，一次性建置 NT$9,800 起。">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="創峰智慧餐飲系統 | 零抽成．雲端點餐與即時接單">
-    <meta property="og:description" content="0% 抽成、一次性建置 NT$9,800 起。桌牌掃碼、KDS 看板、出單機列印、限量庫存、六大報表一次到位。">
+    <meta property="og:title" content="創峰智慧餐飲系統 | 零抽成．雲端點餐與即時接單，9,800 起">
+    <meta property="og:description" content="專為台灣早午餐、小吃與職人名店打造的雲端點餐接單系統。掃碼點餐、KDS 廚房看板、出單機列印、限量庫存、六大報表。0% 抽成，一次性建置 NT$9,800 起。">
     <meta property="og:locale" content="zh_TW">
+    <link rel="canonical" href="https://et8308202009-rgb.github.io/xinyue-brunch/promo/index.html">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070709'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' fill='%23e2c06d' text-anchor='middle'%3E創%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
     <style>
         html, body {
             max-width: 100%;
-            overflow-x: clip; /* 用 clip 而不是 hidden：hidden 會讓 sticky 失效 */
+            overflow-x: clip;
             background-color: #070709;
             color: #f3f4f6;
         }
@@ -80,44 +80,55 @@
         details[open] .faq-plus { transform: rotate(45deg); }
         .faq-plus { transition: transform .25s; }
         .compare-table th, .compare-table td { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        section[id], div[id] { scroll-margin-top: 130px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @media (max-width: 767px) {
-            body { padding-bottom: 74px; } /* 手機底部固定 CTA 預留空間 */
+            body { padding-bottom: 74px; }
         }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-champagne-400 selection:text-obsidian-950">
 
-    <!-- 頂部導覽 -->
     <header class="sticky top-0 z-40 bg-obsidian-950/85 backdrop-blur-xl border-b border-white/10">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
-            <a href="#top" class="flex items-center gap-3 group">
+            <a href="index.html" class="flex items-center gap-3 group shrink-0">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-champagne-300 to-champagne-600 text-obsidian-950 flex items-center justify-center font-serif font-black text-xl shadow-lg shadow-champagne-500/20">創</div>
-                <div>
+                <div class="hidden sm:block">
                     <span class="font-serif font-bold text-base sm:text-lg tracking-wider text-white block leading-none">創峰智慧餐飲系統</span>
                     <span class="text-[10px] text-champagne-400 tracking-[0.22em] uppercase block mt-1">CHUANGFENG SMART POS</span>
                 </div>
             </a>
 
-            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-300">
-                <a href="#advantages" class="hover:text-champagne-300 transition">核心優勢</a>
-                <a href="#start" class="hover:text-champagne-300 transition">怎麼開始</a>
-                <a href="#pricing" class="hover:text-champagne-300 transition">服務方案</a>
-                <a href="#setup" class="hover:text-champagne-300 transition">代辦費用</a>
-                <a href="#calculator" class="hover:text-champagne-300 transition">費用試算</a>
-                <a href="#faq" class="hover:text-champagne-300 transition">常見問題</a>
-                <a href="#contact" class="hover:text-champagne-300 transition">聯絡我們</a>
+            <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-zinc-300">
+                <a href="features.html" class="transition hover:text-champagne-300">功能介紹</a>
+                <a href="pricing.html" class="transition hover:text-champagne-300">價格</a>
+                <a href="start.html" class="transition hover:text-champagne-300">怎麼開始</a>
+                <a href="faq.html" class="transition hover:text-champagne-300">常見問題</a>
+                <a href="contact.html" class="transition hover:text-champagne-300">聯絡我們</a>
             </nav>
 
-            <div class="flex items-center gap-2.5">
-                <a href="https://et8308202009-rgb.github.io/xinyue-brunch/" target="_blank" rel="noopener" class="hidden sm:inline-flex px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 text-xs sm:text-sm font-bold tracking-wider transition whitespace-nowrap">
-                    👀 實機 DEMO
+            <div class="flex items-center gap-2">
+                <a href="https://et8308202009-rgb.github.io/xinyue-brunch/" target="_blank" rel="noopener" class="hidden md:inline-flex px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 text-xs font-bold tracking-wider transition whitespace-nowrap">
+                    👀 DEMO
                 </a>
-                <a href="#pricing" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full gold-btn-gradient font-bold text-xs sm:text-sm tracking-wider transition active:scale-95 whitespace-nowrap">
-                    ✦ 即刻預約
+                <a href="contact.html" class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full gold-btn-gradient font-bold text-xs sm:text-sm tracking-wider transition active:scale-95 whitespace-nowrap">
+                    ✦ 免費諮詢
                 </a>
             </div>
         </div>
+        <!-- 手機／平板第二列選單 -->
+        <div class="lg:hidden border-t border-white/5 bg-obsidian-950/70">
+            <div class="max-w-6xl mx-auto px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <a href="features.html" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">功能介紹</a>
+                    <a href="pricing.html" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">價格</a>
+                    <a href="start.html" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">怎麼開始</a>
+                    <a href="faq.html" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">常見問題</a>
+                    <a href="contact.html" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition bg-white/5 border-white/10 text-zinc-300">聯絡我們</a>
+            </div>
+        </div>
     </header>
+
 
     <!-- Hero -->
     <section id="top" class="luxury-grid-bg relative overflow-hidden border-b border-white/10">
@@ -138,10 +149,10 @@
                     </p>
 
                     <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                        <a href="#pricing" class="w-full sm:w-auto px-8 py-4 rounded-full gold-btn-gradient font-black text-sm sm:text-base tracking-widest transition text-center">
+                        <a href="pricing.html" class="w-full sm:w-auto px-8 py-4 rounded-full gold-btn-gradient font-black text-sm sm:text-base tracking-widest transition text-center">
                             查看服務方案 →
                         </a>
-                        <a href="#calculator" class="w-full sm:w-auto px-7 py-4 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 font-bold text-sm sm:text-base tracking-wider transition text-center">
+                        <a href="pricing.html#calculator" class="w-full sm:w-auto px-7 py-4 rounded-full bg-white/5 hover:bg-white/10 text-white border border-white/15 font-bold text-sm sm:text-base tracking-wider transition text-center">
                             🧮 試算專屬組合報價
                         </a>
                     </div>
@@ -208,778 +219,172 @@
         </div>
     </section>
 
-    <!-- 核心優勢 -->
-    <section id="advantages" class="py-20 sm:py-28 max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">CORE ADVANTAGES</span>
-            <h2 class="font-serif text-2xl sm:text-4xl font-black text-white">為何選擇創峰智慧餐飲系統？</h2>
-            <p class="text-zinc-400 text-sm sm:text-base">拒絕傳統 POS 機的層層抽成與高昂硬體綁約，用現有手機與平板就能啟動數位營運。</p>
+    
+
+    <!-- 精選優勢（摘要 6 格 → 詳細在功能頁） -->
+    <section class="py-20 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-12">
+            <div class="space-y-2">
+                <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">WHY CHUANGFENG</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">一套系統，把點餐到對帳全部接起來</h2>
+            </div>
+            <a href="features.html" class="text-xs font-bold text-champagne-300 hover:text-champagne-200 transition whitespace-nowrap">看全部功能 →</a>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">📱</div>
-                <h3 class="font-serif text-xl font-bold text-white">桌牌專屬 QR Code 點餐</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">後台一鍵生成各桌專屬 QR Code 並支援列印桌牌。客人掃碼自動鎖定桌號、免下載 App，尖峰時段大幅節省點餐人力。</p>
-            </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <a href="features.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">📱</div>
+                <h3 class="font-serif text-lg font-bold text-white">桌牌掃碼點餐</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">客人掃碼自動鎖定桌號，免安裝 App，尖峰時段少一個人力。</p>
+            </a>
+            <a href="features.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">🍳</div>
+                <h3 class="font-serif text-lg font-bold text-white">KDS 廚房看板</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">大字模式＋待出總量統計，煎台師傅一眼知道還差幾份。</p>
+            </a>
+            <a href="features.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">🖨️</div>
+                <h3 class="font-serif text-lg font-bold text-white">出單機零亂碼</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">中文點陣圖引擎，58／80mm、1～3 聯、舊手機雲端中繼。</p>
+            </a>
+            <a href="features.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">🍽️</div>
+                <h3 class="font-serif text-lg font-bold text-white">限量庫存不超賣</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">設幾份就賣幾份，售完自動下架，不用盯手機改菜單。</p>
+            </a>
+            <a href="pricing.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">💳</div>
+                <h3 class="font-serif text-lg font-bold text-white">金流選配、不綁約</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">綠界／藍新／LINE Pay，貨款直進店家帳戶，系統不經手。</p>
+            </a>
+            <a href="pricing.html" class="cf-glass-card rounded-3xl p-6 space-y-2.5 block">
+                <div class="text-2xl">📊</div>
+                <h3 class="font-serif text-lg font-bold text-white">六大營運報表</h3>
+                <p class="text-sm text-zinc-400 leading-relaxed">銷售排行、時段、明細、庫存、收款、發票，一鍵 CSV。</p>
+            </a>
+        </div>
+    </section>
 
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🍳</div>
-                <h3 class="font-serif text-xl font-bold text-white">KDS 廚房看板與總量統計</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">內建「廚房大字模式」與「待出餐點總量統計」，煎台師傅一眼掌握所有待做份數，點擊品項即可劃記出餐。</p>
+    <!-- 五步摘要 -->
+    <section class="py-16 sm:py-20 bg-obsidian-900/70 border-y border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
+                <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">HOW TO START</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">五步開始接單，3～5 個工作天</h2>
+                <p class="text-zinc-400 text-sm">不用先付錢、不用先買設備，先看實機再決定。</p>
             </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🖨️</div>
-                <h3 class="font-serif text-xl font-bold text-white">雙機雲端自動出單中繼</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">採中文點陣圖渲染引擎，繁體中文出單零亂碼。可用櫃檯 iPad 點餐搭配舊安卓手機連出單機，新單進來立即無聲自動吐紙。</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                
+                <div class="cf-glass-card rounded-2xl p-5 space-y-1.5">
+                    <span class="w-8 h-8 rounded-lg gold-btn-gradient text-obsidian-950 font-serif font-black text-sm flex items-center justify-center">1</span>
+                    <h3 class="font-bold text-white text-sm pt-1">免費諮詢</h3>
+                    <p class="text-xs text-zinc-400">看實機、聊流程</p>
+                </div>
+                <div class="cf-glass-card rounded-2xl p-5 space-y-1.5">
+                    <span class="w-8 h-8 rounded-lg gold-btn-gradient text-obsidian-950 font-serif font-black text-sm flex items-center justify-center">2</span>
+                    <h3 class="font-bold text-white text-sm pt-1">確認方案</h3>
+                    <p class="text-xs text-zinc-400">拿到報價單</p>
+                </div>
+                <div class="cf-glass-card rounded-2xl p-5 space-y-1.5">
+                    <span class="w-8 h-8 rounded-lg gold-btn-gradient text-obsidian-950 font-serif font-black text-sm flex items-center justify-center">3</span>
+                    <h3 class="font-bold text-white text-sm pt-1">建菜單</h3>
+                    <p class="text-xs text-zinc-400">價格、照片、庫存</p>
+                </div>
+                <div class="cf-glass-card rounded-2xl p-5 space-y-1.5">
+                    <span class="w-8 h-8 rounded-lg gold-btn-gradient text-obsidian-950 font-serif font-black text-sm flex items-center justify-center">4</span>
+                    <h3 class="font-bold text-white text-sm pt-1">接出單機</h3>
+                    <p class="text-xs text-zinc-400">列印桌牌 QR</p>
+                </div>
+                <div class="cf-glass-card rounded-2xl p-5 space-y-1.5">
+                    <span class="w-8 h-8 rounded-lg gold-btn-gradient text-obsidian-950 font-serif font-black text-sm flex items-center justify-center">5</span>
+                    <h3 class="font-bold text-white text-sm pt-1">上線開賣</h3>
+                    <p class="text-xs text-zinc-400">教學＋30 天諮詢</p>
+                </div>
             </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🍽️</div>
-                <h3 class="font-serif text-xl font-bold text-white">菜單自主管理與限量庫存</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">老闆手機隨時改價格、換實拍照片、一鍵切換「今日售完」或設定「限量份數」，下單自動倒數扣庫存不超賣。</p>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">⭐</div>
-                <h3 class="font-serif text-xl font-bold text-white">Google 五星好評自動導流</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">餐點完成後，顧客追蹤畫面自動跳出好評範本，點擊一鍵複製文字並開啟店家 Google 地圖評論頁，輕鬆累積在地口碑。</p>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">📊</div>
-                <h3 class="font-serif text-xl font-bold text-white">六大營運財務報表</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">商品銷售排行、時段分析、交易明細、庫存狀態、收款匯總與發票明細，全部一鍵導出 Excel（CSV）。</p>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🧾</div>
-                <h3 class="font-serif text-xl font-bold text-white">餐具需求與發票載具</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">結帳可選「需要／不需要免洗碗筷」，並記錄手機載具或公司統編，工作單與櫃檯聯同步印出，備料與開票一次到位。</p>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">📲</div>
-                <h3 class="font-serif text-xl font-bold text-white">可安裝成手機 App</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">接單後台可「加入主畫面」，像 App 一樣全螢幕開啟，櫃檯平板與老闆手機都能即時收到新單通知。</p>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-3.5">
-                <div class="w-12 h-12 rounded-2xl bg-champagne-400/10 border border-champagne-400/35 text-champagne-300 flex items-center justify-center text-2xl">🔒</div>
-                <h3 class="font-serif text-xl font-bold text-white">資料是自己的，可隨時帶走</h3>
-                <p class="text-sm text-zinc-400 leading-relaxed">菜單、訂單、會員與報表都存放在店家自己的雲端帳戶，可隨時匯出 CSV；不綁硬體、不綁刷卡機、不綁金流商。</p>
+            <div class="text-center mt-8">
+                <a href="start.html" class="inline-block px-7 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-champagne-400/40 text-white font-bold text-sm transition">看每一步的實際畫面 →</a>
             </div>
         </div>
     </section>
 
-    <!-- 怎麼開始：五步上線（每步都有實機截圖與卡住時的解法） -->
-    <section id="start" class="py-20 sm:py-28 max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">GET STARTED IN 5 STEPS</span>
-            <h2 class="font-serif text-2xl sm:text-4xl font-black text-white">五步開始接單，每一步都有人陪</h2>
-            <p class="text-zinc-400 text-sm sm:text-base">
-                從諮詢到第一張單，平均 3～5 個工作天。你不必懂技術，也不用先買設備；卡住的地方，這一頁直接告訴你找誰、怎麼解。
-            </p>
+    <!-- 方案摘要 -->
+    <section class="py-20 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
+            <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">PRICING</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">一次性建置，0% 抽成、無月租</h2>
+            <p class="text-zinc-400 text-sm">基礎版 NT$9,800 就能開賣；要接外送平台選旗艦版 NT$15,800。</p>
         </div>
-
-        <div class="space-y-6">
-
-            <!-- STEP 1 -->
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                <div class="lg:col-span-5 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="w-11 h-11 rounded-2xl gold-btn-gradient text-obsidian-950 font-serif font-black text-lg flex items-center justify-center shrink-0">1</span>
-                        <h3 class="font-serif text-xl sm:text-2xl font-black text-white">免費諮詢，先看實機</h3>
-                    </div>
-                    <p class="text-sm text-zinc-300 leading-relaxed">
-                        打電話或用下面的表單告訴我們店型、出餐流程與目前用的設備。不用先付錢、不用簽約，我們會開實機網址給你，你自己點過一次再決定。
-                    </p>
-                    <p class="text-xs text-champagne-300/90 leading-relaxed">
-                        💡 卡住了？直接看<a href="https://et8308202009-rgb.github.io/xinyue-brunch/" target="_blank" rel="noopener" class="underline hover:text-champagne-200">實機 DEMO</a>，或打電話 <a href="tel:0909494143" class="underline hover:text-champagne-200">0909-494-143</a>。
-                    </p>
-                    <a href="#contact" class="inline-flex items-center gap-1.5 text-xs font-bold text-champagne-300 hover:text-champagne-200 transition">預約諮詢 →</a>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <div class="cf-glass-card rounded-3xl p-7 space-y-3">
+                <span class="px-3 py-1 rounded-full bg-white/10 text-champagne-300 text-xs font-bold inline-block">入門首選</span>
+                <h3 class="font-serif text-xl font-black text-white">基礎版點餐接單系統</h3>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-sm text-champagne-400 font-bold">NT$</span>
+                    <span class="font-serif text-4xl font-black gold-text-gradient">9,800</span>
                 </div>
-                <div class="lg:col-span-7">
-                    <img src="img/step-menu.jpg" alt="客人掃碼後看到的分類與菜單畫面，左側分類、中間菜單、右側即時點餐明細" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-2xl">
-                    <p class="text-[11px] text-zinc-500 mt-2 text-center">客人實際看到的畫面：左分類、中菜單、右邊即時明細</p>
-                </div>
+                <p class="text-xs text-zinc-400 leading-relaxed">現場櫃檯結帳模式，掃碼送單、廚房出單、報表對帳全都有。</p>
+                <a href="pricing.html" class="block text-center w-full py-3 rounded-full bg-white/10 hover:bg-white/15 border border-champagne-400/40 text-white font-bold text-sm transition">看方案細節</a>
             </div>
-
-            <!-- STEP 2 -->
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                <div class="lg:col-span-7 lg:order-2">
-                    <div class="space-y-3">
-                        <div class="flex items-center gap-3">
-                            <span class="w-11 h-11 rounded-2xl gold-btn-gradient text-obsidian-950 font-serif font-black text-lg flex items-center justify-center shrink-0">2</span>
-                            <h3 class="font-serif text-xl sm:text-2xl font-black text-white">確認方案，拿到報價單</h3>
-                        </div>
-                        <p class="text-sm text-zinc-300 leading-relaxed">
-                            依你的需求選基礎版或旗艦版，需要金流或外送再加購。報價單會把所有費用列清楚：<strong class="text-champagne-300">一次性建置費、無月租、無抽成</strong>。
-                        </p>
-                        <ul class="text-xs text-zinc-400 space-y-1.5 pt-1">
-                            <li>・基礎版 NT$9,800：現場櫃檯結帳就能開賣</li>
-                            <li>・旗艦版 NT$15,800：加上兩大外送平台訂單匯入</li>
-                            <li>・加購：金流 1,800／外送 3,000／派車 1,500</li>
-                        </ul>
-                        <p class="text-xs text-champagne-300/90 leading-relaxed">
-                            💡 不確定要哪個？用 <a href="#calculator" class="underline hover:text-champagne-200">費用試算</a> 勾一勾就知道總價。
-                        </p>
-                    </div>
+            <div class="cf-featured-card rounded-3xl p-7 space-y-3 relative">
+                <span class="absolute -top-3 right-6 px-3 py-1 rounded-full gold-btn-gradient text-[11px] font-black">🔥 熱門</span>
+                <span class="px-3 py-1 rounded-full bg-champagne-400/15 text-champagne-300 border border-champagne-400/35 text-xs font-bold inline-block">含外送平台</span>
+                <h3 class="font-serif text-xl font-black text-white">全通路旗艦版系統</h3>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-sm text-champagne-400 font-bold">NT$</span>
+                    <span class="font-serif text-4xl font-black gold-text-gradient">15,800</span>
                 </div>
-                <div class="lg:col-span-5 lg:order-1 space-y-3">
-                    <div class="p-5 rounded-2xl bg-obsidian-950/80 border border-champagne-400/40 space-y-3">
-                        <span class="text-[11px] text-champagne-400 font-bold tracking-widest uppercase block">QUOTATION</span>
-                        <div class="flex justify-between text-xs text-zinc-300"><span>基礎版建置</span><span class="font-mono font-bold text-champagne-300">9,800</span></div>
-                        <div class="flex justify-between text-xs text-zinc-300"><span>線上金流代辦</span><span class="font-mono font-bold text-champagne-300">1,800</span></div>
-                        <div class="flex justify-between text-xs text-zinc-300"><span>車隊派車串接</span><span class="font-mono font-bold text-champagne-300">1,500</span></div>
-                        <div class="flex justify-between text-xs text-zinc-500"><span>月租費</span><span class="font-bold">0</span></div>
-                        <div class="flex justify-between text-xs text-zinc-500"><span>交易抽成</span><span class="font-bold">0%</span></div>
-                        <div class="pt-3 border-t border-white/10 flex justify-between items-baseline">
-                            <span class="text-xs text-zinc-400">預估總額</span>
-                            <span class="font-serif text-2xl font-black gold-text-gradient">NT$ 13,100</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- STEP 3 -->
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                <div class="lg:col-span-5 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="w-11 h-11 rounded-2xl gold-btn-gradient text-obsidian-950 font-serif font-black text-lg flex items-center justify-center shrink-0">3</span>
-                        <h3 class="font-serif text-xl sm:text-2xl font-black text-white">建菜單、設價格與庫存</h3>
-                    </div>
-                    <p class="text-sm text-zinc-300 leading-relaxed">
-                        我們幫你把現有菜單（照片或紙本都可以）建成分類與品項，包含雙價（薄片／厚片）、加購、飲料大小與冰熱。你也可以自己在後台改價格、換照片、設限量。
-                    </p>
-                    <p class="text-xs text-champagne-300/90 leading-relaxed">
-                        💡 品項太多不想自己打？<a href="#setup" class="underline hover:text-champagne-200">代辦菜單建置</a> 80 項內 NT$1,000，我們幫你建到好。
-                    </p>
-                </div>
-                <div class="lg:col-span-7">
-                    <img src="img/step-stock.jpg" alt="後台菜單與售完管理畫面，可設定每項的限量庫存並一鍵切換售完" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-2xl">
-                    <p class="text-[11px] text-zinc-500 mt-2 text-center">後台菜單管理：改價、換圖、設限量、一鍵售完</p>
-                </div>
-            </div>
-
-            <!-- STEP 4 -->
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                <div class="lg:col-span-7 lg:order-2">
-                    <div class="space-y-3">
-                        <div class="flex items-center gap-3">
-                            <span class="w-11 h-11 rounded-2xl gold-btn-gradient text-obsidian-950 font-serif font-black text-lg flex items-center justify-center shrink-0">4</span>
-                            <h3 class="font-serif text-xl sm:text-2xl font-black text-white">接出單機、列印桌牌</h3>
-                        </div>
-                        <p class="text-sm text-zinc-300 leading-relaxed">
-                            出單機是選配。想讓廚房自動吐紙，只要一台支援的 58mm／80mm 熱感應機，加上一台舊安卓手機當「雲端中繼」，新單進來就會自動印。桌牌 QR 在後台一鍵產生、直接列印。
-                        </p>
-                        <p class="text-xs text-champagne-300/90 leading-relaxed">
-                            💡 不確定你的機器能不能用？把型號與照片傳給我們，我們回覆能不能接、該選哪一種。
-                        </p>
-                    </div>
-                </div>
-                <div class="lg:col-span-5 lg:order-1 grid grid-cols-1 gap-3">
-                    <img src="img/step-printer.jpg" alt="出單機設定畫面，可選列印引擎、紙寬、聯數與出單時機" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-xl">
-                    <img src="img/step-qr.jpg" alt="桌號 QR Code 產生器，可選桌號並一鍵列印桌牌" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-xl">
-                    <p class="text-[11px] text-zinc-500 text-center">出單機設定（上）／桌牌 QR 產生器（下）</p>
-                </div>
-            </div>
-
-            <!-- STEP 5 -->
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-                <div class="lg:col-span-5 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <span class="w-11 h-11 rounded-2xl gold-btn-gradient text-obsidian-950 font-serif font-black text-lg flex items-center justify-center shrink-0">5</span>
-                        <h3 class="font-serif text-xl sm:text-2xl font-black text-white">教學、上線、開始接單</h3>
-                    </div>
-                    <p class="text-sm text-zinc-300 leading-relaxed">
-                        我們會線上帶你跑一次流程：客人掃碼點餐、櫃檯點餐、接單、出餐、收款對帳。當天就能開賣，之後每天的營收與品項排行都在報表裡。
-                    </p>
-                    <p class="text-xs text-champagne-300/90 leading-relaxed">
-                        💡 之後想加金流、外送平台、派車，都不用重做菜單；到<a href="#setup" class="underline hover:text-champagne-200">代辦費用</a>看要加多少。
-                    </p>
-                </div>
-                <div class="lg:col-span-7 grid grid-cols-1 gap-3">
-                    <img src="img/step-orders.jpg" alt="接單看板畫面，顯示待處理、製作中、已完成與營收統計" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-xl">
-                    <img src="img/step-reports.jpg" alt="營運財務報表畫面，可選報表類型與區間並匯出 CSV" loading="lazy"
-                         class="w-full rounded-2xl border border-champagne-400/30 shadow-xl">
-                    <p class="text-[11px] text-zinc-500 text-center">接單看板（上）／營運報表（下）</p>
-                </div>
+                <p class="text-xs text-zinc-400 leading-relaxed">加上 Uber Eats／Foodpanda 訂單匯入，全通路營收一起看。</p>
+                <a href="pricing.html" class="block text-center w-full py-3 rounded-full gold-btn-gradient font-black text-sm transition">看方案細節</a>
             </div>
         </div>
-
-        <div class="mt-10 text-center space-y-3">
-            <a href="#contact" class="inline-block px-8 py-4 rounded-full gold-btn-gradient font-black text-sm tracking-widest transition">✦ 從第一步開始：預約免費諮詢 ✦</a>
-            <p class="text-[11px] text-zinc-500">不用先付錢、不用先買設備，先看實機再決定。</p>
+        <div class="text-center mt-8">
+            <a href="pricing.html#calculator" class="text-xs font-bold text-champagne-300 hover:text-champagne-200 transition">🧮 用試算器算你要花多少 →</a>
         </div>
     </section>
 
-    <!-- 付費協助設定（代辦價目表） -->
-    <section id="setup" class="py-20 sm:py-24 bg-obsidian-900/70 border-y border-white/10">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-3xl mx-auto mb-10 space-y-2">
-                <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">PAID SETUP (OPTIONAL)</span>
-                <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">付費協助設定：不想自己來也可以</h2>
-                <p class="text-xs sm:text-sm text-zinc-400">
-                    自己照著做不用錢。要我們代勞的部分，價目如下；全部都是一次性費用，沒有月租、不抽成。
-                </p>
-            </div>
-
-            <div class="overflow-x-auto rounded-3xl border border-white/10 cf-glass-card">
-                <table class="w-full text-xs sm:text-sm compare-table">
-                    <thead>
-                        <tr class="bg-white/[0.04] text-champagne-300">
-                            <th class="text-left py-3.5 px-4 font-bold">項目</th>
-                            <th class="py-3.5 px-4 font-bold whitespace-nowrap">基礎版 9,800</th>
-                            <th class="py-3.5 px-4 font-bold whitespace-nowrap">旗艦版 15,800</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-zinc-300">
-                        <tr><td class="py-3 px-4">菜單資料建置（80 品項內）</td><td class="text-center text-emerald-400">含</td><td class="text-center text-emerald-400">含</td></tr>
-                        <tr><td class="py-3 px-4">菜單圖片代處理（每張）</td><td class="text-center text-champagne-300">NT$ 50</td><td class="text-center text-champagne-300">NT$ 50</td></tr>
-                        <tr><td class="py-3 px-4">線上金流開通代辦（綠界／藍新／LINE Pay）</td><td class="text-center text-champagne-300">NT$ 1,800</td><td class="text-center text-champagne-300">NT$ 1,800</td></tr>
-                        <tr><td class="py-3 px-4">Uber Eats 訂單匯入對接</td><td class="text-center text-zinc-500">不提供（可加購）</td><td class="text-center text-emerald-400">含</td></tr>
-                        <tr><td class="py-3 px-4">Foodpanda 訂單匯入對接</td><td class="text-center text-zinc-500">不提供（可加購）</td><td class="text-center text-emerald-400">含</td></tr>
-                        <tr><td class="py-3 px-4">外送平台加購（兩平台）</td><td class="text-center text-champagne-300">NT$ 3,000</td><td class="text-center text-zinc-500">—</td></tr>
-                        <tr><td class="py-3 px-4">車隊派車串接（Lalamove／Uber Direct）</td><td class="text-center text-champagne-300">NT$ 1,500</td><td class="text-center text-champagne-300">NT$ 1,500</td></tr>
-                        <tr><td class="py-3 px-4">電子發票加值中心介接</td><td class="text-center text-champagne-300">洽詢</td><td class="text-center text-champagne-300">洽詢</td></tr>
-                        <tr><td class="py-3 px-4">線上教學（1 次，約 60 分鐘）</td><td class="text-center text-emerald-400">含</td><td class="text-center text-emerald-400">含</td></tr>
-                        <tr><td class="py-3 px-4">上線後 30 天設定諮詢</td><td class="text-center text-emerald-400">含</td><td class="text-center text-emerald-400">含</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div class="cf-glass-card rounded-2xl p-5 space-y-2">
-                    <h3 class="font-serif text-base font-bold text-white">付款方式</h3>
-                    <p class="text-xs text-zinc-400 leading-relaxed">
-                        建置費為一次性費用，簽約時開立報價單；可選擇一次付清，或分兩期（簽約 50%、上線 50%）。實際開立發票與付款細節依報價單為準。
-                    </p>
-                </div>
-                <div class="cf-glass-card rounded-2xl p-5 space-y-2">
-                    <h3 class="font-serif text-base font-bold text-white">哪些情況不用付代辦費</h3>
-                    <p class="text-xs text-zinc-400 leading-relaxed">
-                        菜單建置、線上教學、30 天諮詢都含在建置費裡。只有「要送件給第三方審核」或「需要我們代為設定第三方系統」的項目才另收代辦費。
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!-- 服務方案 -->
-    <section id="pricing" class="py-20 sm:py-28 max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">TRANSPARENT PRICING</span>
-            <h2 class="font-serif text-2xl sm:text-4xl font-black text-white">透明定價，一次性建置、0% 抽成</h2>
-            <p class="text-zinc-400 text-sm sm:text-base">
-                系統介面已內建完整金流與物流欄位。先用零抽成的「現場櫃檯結帳模式」快速上線，之後再依需求加購金流與外送整合。
-            </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto mb-16">
-            <!-- 基礎版 -->
-            <div class="cf-glass-card rounded-3xl p-7 sm:p-9 flex flex-col justify-between">
-                <div class="space-y-6">
-                    <div class="flex items-center justify-between">
-                        <span class="px-3.5 py-1 rounded-full bg-white/10 text-champagne-300 text-xs font-bold tracking-wider">入門首選 · 快速上線</span>
-                        <span class="text-xs text-zinc-400">現場櫃檯結帳模式</span>
-                    </div>
-
-                    <div>
-                        <h3 class="font-serif text-2xl sm:text-3xl font-black text-white">基礎版點餐接單系統</h3>
-                        <div class="mt-3 flex items-baseline gap-2">
-                            <span class="text-sm text-champagne-400 font-bold">NT$</span>
-                            <span class="font-serif text-4xl sm:text-5xl font-black gold-text-gradient">9,800</span>
-                            <span class="text-xs text-zinc-400">/ 一次性建置費（0% 交易抽成）</span>
-                        </div>
-                    </div>
-
-                    <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed p-4 rounded-2xl bg-white/[0.04] border border-white/10">
-                        <strong class="text-champagne-300">預設結帳架構：</strong>顧客手機掃碼送單 ➔ 廚房同步出單 ➔ 用餐後至櫃檯付現金或掃店家既有靜態收款碼，免申請金流審核即可開賣。
-                    </p>
-
-                    <ul class="space-y-3 text-sm text-zinc-300">
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>專屬品牌官網點餐系統（內用桌號／外帶預約／外送）</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>桌牌專屬 QR Code 產生器與一鍵列印桌牌</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>KDS 廚房即時看板、大字模式與待出總量統計</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>支援 58mm／80mm 出單機、1～3 聯與舊手機雲端中繼</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>菜單自主上下架、限量庫存倒數、Google 五星好評導流</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>餐具需求、發票載具／統編記錄</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>六大營運財務報表與 Excel（CSV）一鍵匯出</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>接單後台可「加入主畫面」當 App 使用</span></li>
-                    </ul>
-                </div>
-
-                <div class="pt-8 mt-8 border-t border-white/10 space-y-2.5">
-                    <button type="button" onclick="selectPlanForInquiry('基礎版點餐接單系統 (NT$ 9,800)')" class="w-full py-4 rounded-full bg-white/10 hover:bg-white/15 text-white border border-champagne-400/50 font-bold text-sm tracking-widest transition">
-                        ✦ 立即預約基礎版席位 ✦
-                    </button>
-                    <p class="text-center text-[11px] text-zinc-500">含 1 次線上教學與 30 天設定諮詢</p>
-                </div>
-            </div>
-
-            <!-- 旗艦版 -->
-            <div class="cf-featured-card rounded-3xl p-7 sm:p-9 relative flex flex-col justify-between">
-                <div class="absolute -top-3.5 right-6 px-4 py-1 rounded-full gold-btn-gradient text-xs font-black tracking-wider shadow-lg">
-                    🔥 熱門推薦 · 全通路整合
-                </div>
-
-                <div class="space-y-6">
-                    <div class="flex items-center justify-between">
-                        <span class="px-3.5 py-1 rounded-full bg-champagne-400/15 text-champagne-300 border border-champagne-400/35 text-xs font-bold tracking-wider">多平台統一出單</span>
-                        <span class="text-xs text-champagne-300/80">含外送平台對接協助</span>
-                    </div>
-
-                    <div>
-                        <h3 class="font-serif text-2xl sm:text-3xl font-black text-white">全通路旗艦版系統</h3>
-                        <div class="mt-3 flex items-baseline gap-2">
-                            <span class="text-sm text-champagne-400 font-bold">NT$</span>
-                            <span class="font-serif text-4xl sm:text-5xl font-black gold-text-gradient">15,800</span>
-                            <span class="text-xs text-zinc-400">/ 一次性建置費</span>
-                        </div>
-                    </div>
-
-                    <p class="text-xs sm:text-sm text-zinc-200 leading-relaxed p-4 rounded-2xl bg-champagne-400/10 border border-champagne-400/30">
-                        <strong class="text-champagne-300">旗艦核心價值：</strong>告別櫃檯擺滿三台平板。把 <strong>Uber Eats 與 Foodpanda</strong> 的訂單收進同一塊看板出單，並自動彙整全通路營收報表。
-                    </p>
-
-                    <ul class="space-y-3 text-sm text-zinc-200">
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span><strong>包含「基礎版（NT$ 9,800）」全部功能</strong></span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span><strong>🔥 Uber Eats 訂單匯入模組（協助對接平台權限）</strong></span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span><strong>🔥 Foodpanda 訂單匯入模組（協助對接平台權限）</strong></span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>全通路營收分帳統計（官網／UberEats／Foodpanda）</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>一鍵暫停／恢復平台接單（平台開通權限後可用）</span></li>
-                        <li class="flex items-start gap-2.5"><span class="text-champagne-400 font-bold">✦</span><span>創峰技術團隊 1 對 1 協助平台商戶權限與測試</span></li>
-                    </ul>
-                </div>
-
-                <div class="pt-8 mt-8 border-t border-champagne-400/25 space-y-2.5">
-                    <button type="button" onclick="selectPlanForInquiry('全通路旗艦版系統 (NT$ 15,800)')" class="w-full py-4 rounded-full gold-btn-gradient font-black text-sm tracking-widest transition">
-                        ✦ 立即預約旗艦版席位 ✦
-                    </button>
-                    <p class="text-center text-[11px] text-zinc-500">外送平台需店家自有商家帳號並通過平台審核</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 加值模組 -->
-        <div class="max-w-5xl mx-auto">
-            <div class="text-center mb-8 space-y-1.5">
-                <h3 class="font-serif text-xl sm:text-2xl font-bold text-champagne-300">➕ 彈性加值開通模組（可依需求隨時選配）</h3>
-                <p class="text-xs sm:text-sm text-zinc-400">系統介面已內建支援，僅針對需要專人協助「第三方證件送審、API 金鑰串接與測試」時收取一次性開通設定費</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div class="cf-glass-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">💳 線上支付</span>
-                            <span class="font-serif text-base font-black text-champagne-300">+NT$ 1,800</span>
-                        </div>
-                        <h4 class="font-serif text-lg font-bold text-white">線上金流開通代辦</h4>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            讓顧客手機點餐直接線上刷卡、LINE Pay 結帳。協助向藍新／綠界／LINE Pay 提交店家證件審核，完成金鑰串接與付款完成的訂單自動回寫。
-                        </p>
-                        <p class="text-[11px] text-champagne-300/80">已支援：綠界 ECPay、藍新 NewebPay、LINE Pay</p>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 pt-3 border-t border-white/10">
-                        * 貨款直進店家自有帳戶，手續費由金流商依合約扣除。
-                    </div>
-                </div>
-
-                <div class="cf-glass-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-300 border border-pink-400/30 text-[11px] font-bold">🛵 外送平台</span>
-                            <span class="font-serif text-base font-black text-champagne-300">+NT$ 3,000</span>
-                        </div>
-                        <h4 class="font-serif text-lg font-bold text-white">Uber Eats／Foodpanda 對接</h4>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            把兩大平台訂單匯入本系統統一出單與統計。需店家已有平台商家帳號並通過平台審核，我們協助設定推播與測試。
-                        </p>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 pt-3 border-t border-white/10">
-                        * 平台審核時程依平台規定，非本系統可控制。
-                    </div>
-                </div>
-
-                <div class="cf-glass-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-300 border border-orange-400/30 text-[11px] font-bold">🚚 車隊派送</span>
-                            <span class="font-serif text-base font-black text-champagne-300">+NT$ 1,500</span>
-                        </div>
-                        <h4 class="font-serif text-lg font-bold text-white">Lalamove／Uber Direct 派車</h4>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            官網接外送單（免被平台抽 30% 以上佣金），後台一鍵詢價與派車、查貨態。外送費由店家自訂，客人只看到你設定的金額。
-                        </p>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 pt-3 border-t border-white/10">
-                        * 實際運費由車隊依里程向店家或顧客收取。
-                    </div>
-                </div>
-
-                <div class="cf-glass-card rounded-3xl p-6 flex flex-col justify-between space-y-4">
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30 text-[11px] font-bold">🧾 電子發票</span>
-                            <span class="font-serif text-base font-black text-champagne-300">洽詢</span>
-                        </div>
-                        <h4 class="font-serif text-lg font-bold text-white">電子發票加值中心介接</h4>
-                        <p class="text-xs text-zinc-400 leading-relaxed">
-                            目前系統已能記錄手機載具與公司統編；若要「真的自動開立發票」，需另接財政部核准的加值中心（綠界／藍新等），依店家營業規模另行報價。
-                        </p>
-                    </div>
-                    <div class="text-[11px] text-zinc-500 pt-3 border-t border-white/10">
-                        * 需店家自有加值中心帳號與字軌。
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 方案比較 -->
-        <div class="max-w-5xl mx-auto mt-14">
-            <h3 class="font-serif text-xl sm:text-2xl font-bold text-champagne-300 text-center mb-6">📋 兩個方案差在哪裡？</h3>
-            <div class="overflow-x-auto rounded-3xl border border-white/10">
-                <table class="w-full text-xs sm:text-sm compare-table">
-                    <thead>
-                        <tr class="bg-white/[0.04] text-champagne-300">
-                            <th class="text-left py-3.5 px-4 font-bold">功能項目</th>
-                            <th class="py-3.5 px-4 font-bold whitespace-nowrap">基礎版 9,800</th>
-                            <th class="py-3.5 px-4 font-bold whitespace-nowrap">旗艦版 15,800</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-zinc-300">
-                        <tr><td class="py-3 px-4">品牌官網點餐（內用／外帶／外送）</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">桌牌 QR Code 產生與列印</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">KDS 廚房看板＋大字模式＋總量統計</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">出單機列印（58／80mm、1～3 聯、雙機中繼）</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">菜單／價格／照片／限量庫存</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">六大營運報表＋CSV 匯出</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">Google 五星好評導流</td><td class="text-center text-emerald-400">✅</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">Uber Eats 訂單匯入</td><td class="text-center text-zinc-600">—</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">Foodpanda 訂單匯入</td><td class="text-center text-zinc-600">—</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">全通路營收分帳報表</td><td class="text-center text-zinc-600">—</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">一鍵暫停／恢復平台接單</td><td class="text-center text-zinc-600">—</td><td class="text-center text-emerald-400">✅</td></tr>
-                        <tr><td class="py-3 px-4">線上金流開通代辦</td><td class="text-center text-champagne-300">加購 1,800</td><td class="text-center text-champagne-300">加購 1,800</td></tr>
-                        <tr><td class="py-3 px-4">車隊派車（Lalamove／Uber Direct）</td><td class="text-center text-champagne-300">加購 1,500</td><td class="text-center text-champagne-300">加購 1,500</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-center text-[11px] text-zinc-500 mt-3">※ 外送平台與金流項目皆需店家自有帳號，並依平台／金流商審核結果開通。</p>
-        </div>
-    </section>
-
-    <!-- 費用試算 -->
-    <section id="calculator" class="py-20 sm:py-28 bg-obsidian-900/70 border-y border-white/10">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6">
-            <div class="cf-glass-card rounded-3xl p-6 sm:p-10 border border-champagne-400/40">
-                <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
-                    <span class="text-champagne-400 text-xs font-bold tracking-[0.25em] uppercase">INTERACTIVE CALCULATOR</span>
-                    <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">🧮 專屬方案費用即時試算</h2>
-                    <p class="text-xs sm:text-sm text-zinc-400">勾選貴店實際需要的經營模組，系統自動計算建置報價明細</p>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    <div class="lg:col-span-7 space-y-3.5">
-                        <div class="p-4 rounded-2xl bg-white/[0.05] border border-champagne-400/30 flex items-center justify-between gap-3">
-                            <div>
-                                <span class="font-bold text-white text-sm block">1. 基礎版點餐與廚房接單系統（必選主架構）</span>
-                                <span class="text-xs text-zinc-400">含桌牌掃碼、外帶預約、KDS 看板、出單機列印、六大財務報表</span>
-                            </div>
-                            <span class="font-serif font-black text-champagne-300 text-lg shrink-0">$9,800</span>
-                        </div>
-
-                        <label class="p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3 cursor-pointer transition">
-                            <div class="flex items-start gap-3">
-                                <input type="checkbox" id="calc-payment" onchange="recalcQuote()" class="w-5 h-5 mt-0.5 accent-champagne-500 cursor-pointer">
-                                <div>
-                                    <span class="font-bold text-white text-sm block">2. 線上金流開通代辦（綠界／藍新／LINE Pay）</span>
-                                    <span class="text-xs text-zinc-400">協助證件送審並串接金鑰，付款完成自動回寫訂單</span>
-                                </div>
-                            </div>
-                            <span class="font-serif font-bold text-champagne-400 text-base shrink-0">+$1,800</span>
-                        </label>
-
-                        <label class="p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3 cursor-pointer transition">
-                            <div class="flex items-start gap-3">
-                                <input type="checkbox" id="calc-delivery-platforms" onchange="recalcQuote()" class="w-5 h-5 mt-0.5 accent-champagne-500 cursor-pointer">
-                                <div>
-                                    <span class="font-bold text-white text-sm block">3. 外送平台接單整合（Uber Eats + Foodpanda）</span>
-                                    <span class="text-xs text-zinc-400">兩大平台訂單直接進同一看板出單與統計報表</span>
-                                </div>
-                            </div>
-                            <span class="font-serif font-bold text-champagne-400 text-base shrink-0">+$3,000</span>
-                        </label>
-
-                        <label class="p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3 cursor-pointer transition">
-                            <div class="flex items-start gap-3">
-                                <input type="checkbox" id="calc-courier" onchange="recalcQuote()" class="w-5 h-5 mt-0.5 accent-champagne-500 cursor-pointer">
-                                <div>
-                                    <span class="font-bold text-white text-sm block">4. 官網外送車隊串接（Lalamove／Uber Direct 一鍵派車）</span>
-                                    <span class="text-xs text-zinc-400">官網外送免被抽成，後台詢價、派車、查貨態</span>
-                                </div>
-                            </div>
-                            <span class="font-serif font-bold text-champagne-400 text-base shrink-0">+$1,500</span>
-                        </label>
-
-                        <label class="p-4 rounded-2xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3 cursor-pointer transition">
-                            <div class="flex items-start gap-3">
-                                <input type="checkbox" id="calc-invoice" onchange="recalcQuote()" class="w-5 h-5 mt-0.5 accent-champagne-500 cursor-pointer">
-                                <div>
-                                    <span class="font-bold text-white text-sm block">5. 電子發票加值中心介接（自動開立發票）</span>
-                                    <span class="text-xs text-zinc-400">需店家自有加值中心帳號與字軌，依規模另行報價</span>
-                                </div>
-                            </div>
-                            <span class="font-serif font-bold text-champagne-400 text-base shrink-0">洽詢</span>
-                        </label>
-
-                        <p class="text-[11px] text-zinc-500 leading-relaxed pt-1">
-                            ※ 以上為一次性建置費，無月租、無交易抽成。網域（可選）與簡訊費用另計。
-                        </p>
-                    </div>
-
-                    <div class="lg:col-span-5 rounded-3xl bg-obsidian-950 p-6 sm:p-7 border border-champagne-400/50 space-y-5 shadow-2xl">
-                        <div class="border-b border-white/10 pb-4">
-                            <span class="text-[11px] text-champagne-400 font-bold tracking-[0.2em] uppercase block">ESTIMATED QUOTE</span>
-                            <h3 class="font-serif text-xl font-bold text-white mt-1">您的專屬建置報價明細</h3>
-                        </div>
-
-                        <div id="calc-breakdown" class="space-y-2 text-xs sm:text-sm text-zinc-300"></div>
-
-                        <div class="pt-4 border-t border-white/10 flex items-baseline justify-between">
-                            <span class="text-sm text-zinc-400">預估建置總金額</span>
-                            <span id="calc-total-price" class="font-serif text-4xl font-black gold-text-gradient">NT$ 9,800</span>
-                        </div>
-
-                        <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 text-xs text-zinc-300 leading-relaxed">
-                            🛡️ <strong class="text-champagne-300">合規資金承諾：</strong>所有線上付款貨款皆由金流商直接撥入<strong>店家自有銀行帳戶</strong>，本系統絕不經手代收代付任何餐費。
-                        </div>
-
-                        <button type="button" onclick="copyQuoteAndScrollToContact()" class="w-full py-4 rounded-full gold-btn-gradient font-black text-sm tracking-wider transition">
-                            📋 複製此組合並預約專員開通
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 金流與物流架構 -->
-    <section id="architecture" class="py-20 max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-2xl mx-auto mb-14 space-y-2">
-            <span class="text-champagne-400 text-xs font-bold tracking-[0.25em] uppercase">COMPLIANCE & ARCHITECTURE</span>
-            <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">金流與外送物流分帳架構</h2>
-            <p class="text-xs sm:text-sm text-zinc-400">透明合規的拆帳邏輯，保障店家的金流安全與稅務單純</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div class="cf-glass-card rounded-3xl p-7 space-y-4">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-2xl">💳</div>
-                    <div>
-                        <h3 class="font-serif text-xl font-bold text-white">金流直進店家帳戶，絕不經手</h3>
-                        <span class="text-xs text-emerald-400 font-bold">符合洗錢防制規範 · 帳務零混亂</span>
-                    </div>
-                </div>
-                <p class="text-sm text-zinc-300 leading-relaxed">
-                    顧客透過 LINE Pay 或信用卡支付的餐費，<strong>直接從顧客進入店家的金流特店帳戶</strong>，不會經過系統商帳戶（絕不代收代付，避免店家與系統商營業稅暴增）。
-                </p>
-                <div class="p-4 rounded-2xl bg-obsidian-950/80 border border-white/10 text-xs text-zinc-400 space-y-1.5">
-                    <div>• <strong class="text-white">NT$ 9,800 基礎方案：</strong>預設「現場櫃檯結帳」，顧客掃碼送單、吃完到櫃檯付現金或掃店家靜態碼，零金流手續費。</div>
-                    <div>• <strong class="text-champagne-300">加購線上金流開通（$1,800）：</strong>專人代辦綠界／藍新／LINE Pay 商戶證件審核並串接金鑰。</div>
-                </div>
-            </div>
-
-            <div class="cf-glass-card rounded-3xl p-7 space-y-4">
-                <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-400/30 text-orange-300 flex items-center justify-center text-2xl">🛵</div>
-                    <div>
-                        <h3 class="font-serif text-xl font-bold text-white">雙軌外送整合，運費透明</h3>
-                        <span class="text-xs text-orange-400 font-bold">平台接單整合 vs. 自有官網派車</span>
-                    </div>
-                </div>
-                <p class="text-sm text-zinc-300 leading-relaxed">
-                    系統完整支援兩種外送模式。外送費由<strong>店家自行訂定</strong>（客人只看到你設定的金額），實際物流成本由車隊依里程計費：
-                </p>
-                <div class="p-4 rounded-2xl bg-obsidian-950/80 border border-white/10 text-xs text-zinc-400 space-y-1.5">
-                    <div>• <strong class="text-white">1. 外送平台接單：</strong>Uber Eats／Foodpanda 訂單匯入統一出單（含於 $15,800 或加購 +$3,000）。</div>
-                    <div>• <strong class="text-champagne-300">2. 官網自行外送：</strong>Lalamove／Uber Direct 一鍵詢價派車，後台看得到「平台成本 vs 向客人收的運費」是賺還是貼（加購 +$1,500）。</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 常見問題 -->
-    <section id="faq" class="py-20 sm:py-24 bg-obsidian-900/70 border-y border-white/10">
+    <!-- FAQ 摘要 -->
+    <section class="py-16 sm:py-20 bg-obsidian-900/70 border-y border-white/10">
         <div class="max-w-4xl mx-auto px-4 sm:px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
-                <span class="text-champagne-400 text-xs font-bold tracking-[0.25em] uppercase">FAQ</span>
-                <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">常見問題</h2>
-                <p class="text-xs sm:text-sm text-zinc-400">店家最常問的 8 個問題，先看這裡</p>
+            <div class="text-center mb-8 space-y-2">
+                <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase">QUICK FAQ</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">先看這 4 題</h2>
             </div>
-
             <div class="space-y-3">
                 <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">需要買新的 POS 機或平板嗎？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">不用。系統跑在瀏覽器上，現有的手機、平板、電腦都能用。若要自動出單，只需要一台支援的熱感應出單機（58mm 或 80mm）與一台舊安卓手機就能做雲端中繼。</p>
+                    <summary class="flex items-center justify-between gap-4"><span class="font-bold text-white text-sm">需要買新的 POS 機或平板嗎？</span><span class="faq-plus text-champagne-300 text-xl leading-none">＋</span></summary>
+                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">不用。現有手機、平板、電腦都能用；要自動出單才需要一台熱感應出單機。</p>
                 </details>
-
                 <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">真的 0% 抽成嗎？有沒有月租？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">是。我們收的是<strong class="text-champagne-300">一次性建置費</strong>，不從你的營業額抽成、也不收月租。只有兩筆費用可能另計：金流商依合約收取的交易手續費（直接給金流商），以及外送車隊的實際運費。</p>
+                    <summary class="flex items-center justify-between gap-4"><span class="font-bold text-white text-sm">真的 0% 抽成、沒有月租嗎？</span><span class="faq-plus text-champagne-300 text-xl leading-none">＋</span></summary>
+                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">是。只收一次性建置費，不抽營業額。金流手續費由金流商收、運費由車隊收。</p>
                 </details>
-
                 <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">沒有線上刷卡也能開始賣嗎？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">可以。預設就是「現場櫃檯結帳」模式：客人掃碼送單、廚房立刻出單，吃完到櫃檯付現金或掃你既有的收款碼。之後想加線上金流再開通就好，訂單與菜單都不用重做。</p>
+                    <summary class="flex items-center justify-between gap-4"><span class="font-bold text-white text-sm">沒有線上刷卡也能開始賣嗎？</span><span class="faq-plus text-champagne-300 text-xl leading-none">＋</span></summary>
+                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">可以。預設就是現場櫃檯結帳，之後想加金流再開通，菜單與訂單都不用重做。</p>
                 </details>
-
                 <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">外送平台的訂單真的進得來嗎？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">技術上已具備接收能力（含驗簽與寫入看板）。<strong class="text-champagne-300">前提是店家要有自己的 Uber Eats／Foodpanda 商家帳號並通過平台審核</strong>，因為平台只會把訂單推給你自己的帳號。我們會協助設定與測試，但審核時程由平台決定。</p>
+                    <summary class="flex items-center justify-between gap-4"><span class="font-bold text-white text-sm">從簽約到開賣要多久？</span><span class="faq-plus text-champagne-300 text-xl leading-none">＋</span></summary>
+                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">基本版通常 3～5 個工作天；金流與外送平台要送件審核，時間依各服務商而定。</p>
                 </details>
-
-                <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">客人需要下載 App 嗎？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">客人不用。掃 QR Code 就進網頁點餐。反倒是<strong class="text-champagne-300">老闆與店員</strong>可以把接單後台「加入主畫面」，用起來就像一個 App，還會跳出新單通知。</p>
-                </details>
-
-                <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">我原本的菜單要一筆一筆重打嗎？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">匯入時我們會依你現有菜單（照片或紙本）建立分類與品項，包含雙價（薄片／厚片）、加購（加豬排）、飲料大／小與冰熱等規格。上線後你可以自己在後台改價格、換照片、設限量。</p>
-                </details>
-
-                <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">資料是我的還是你們的？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">是你的。訂單、菜單、報表都存在<strong class="text-champagne-300">你自己的雲端帳戶</strong>，可隨時匯出 CSV。就算哪天不續用，資料也能完整帶走，不會被鎖在我們的系統裡。</p>
-                </details>
-
-                <details class="cf-glass-card rounded-2xl p-5">
-                    <summary class="flex items-center justify-between gap-4">
-                        <span class="font-bold text-white text-sm sm:text-base">從簽約到可以開賣，要多久？</span>
-                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
-                    </summary>
-                    <p class="text-sm text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">基本版通常 <strong class="text-champagne-300">3～5 個工作天</strong>：Day 1 建菜單、Day 2 設定出單與 QR、Day 3 線上教學、之後就能開賣。金流與外送平台因為要送件審核，時間依各金流商與平台而定。</p>
-                </details>
+            </div>
+            <div class="text-center mt-8">
+                <a href="faq.html" class="text-xs font-bold text-champagne-300 hover:text-champagne-200 transition">看完整 8 題 →</a>
             </div>
         </div>
     </section>
 
-    <!-- 聯絡 -->
-    <section id="contact" class="py-20 sm:py-28 max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div class="lg:col-span-5 space-y-6">
-                <span class="text-champagne-400 text-xs font-bold tracking-[0.28em] uppercase block">START COLLABORATION</span>
-                <h2 class="font-serif text-3xl sm:text-4xl font-black text-white leading-tight">
-                    準備好讓店面營運<br>
-                    <span class="gold-text-gradient">全面升級自動化了嗎？</span>
-                </h2>
-                <p class="text-sm text-zinc-400 leading-relaxed">
-                    免費諮詢、無壓力了解。告訴我們你目前的出餐流程與需求，創峰專員會提供實機體驗網址，並幫你規劃最省成本的開通組合。
-                </p>
-
-                <div class="space-y-3 text-sm">
-                    <a href="tel:0909494143" class="cf-glass-card p-4 rounded-2xl flex items-center gap-4 transition">
-                        <div class="w-10 h-10 rounded-xl bg-champagne-400/15 text-champagne-300 flex items-center justify-center text-lg">📞</div>
-                        <div>
-                            <span class="text-xs text-zinc-400 block">電話諮詢（週一至週六 09:00–20:00）</span>
-                            <span class="font-bold text-white">0909-494-143</span>
-                        </div>
-                    </a>
-                    <a href="mailto:service@chuangfeng.live" class="cf-glass-card p-4 rounded-2xl flex items-center gap-4 transition">
-                        <div class="w-10 h-10 rounded-xl bg-champagne-400/15 text-champagne-300 flex items-center justify-center text-lg">✉️</div>
-                        <div>
-                            <span class="text-xs text-zinc-400 block">電子信箱 · 服務範圍：全台灣地區</span>
-                            <span class="font-bold text-white">service@chuangfeng.live</span>
-                        </div>
-                    </a>
-                    <a href="https://et8308202009-rgb.github.io/xinyue-brunch/" target="_blank" rel="noopener" class="cf-glass-card p-4 rounded-2xl flex items-center gap-4 transition">
-                        <div class="w-10 h-10 rounded-xl bg-champagne-400/15 text-champagne-300 flex items-center justify-center text-lg">👀</div>
-                        <div>
-                            <span class="text-xs text-zinc-400 block">先自己玩玩看（免註冊）</span>
-                            <span class="font-bold text-white">開啟實機 DEMO 點餐頁 →</span>
-                        </div>
-                    </a>
-                </div>
-            </div>
-
-            <div id="contact-form-box" class="lg:col-span-7 cf-glass-card rounded-3xl p-6 sm:p-9 border border-champagne-400/40">
-                <div class="mb-6">
-                    <span class="px-3 py-1 rounded-full bg-champagne-400/15 text-champagne-300 text-xs font-bold">通常在 2 小時內回覆，24 小時內提供完整報價</span>
-                    <h3 class="font-serif text-2xl font-black text-white mt-2.5">立即預約系統體驗與開通</h3>
-                </div>
-
-                <form onsubmit="submitLeadInquiry(event)" class="space-y-4 text-sm">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="lead-store" class="block text-xs font-bold text-zinc-300 mb-1.5">店舖 / 品牌名稱 *</label>
-                            <input type="text" id="lead-store" name="store" required placeholder="例如：昕悅早午餐" class="w-full px-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 text-white placeholder-zinc-500 focus:outline-none focus:border-champagne-400">
-                        </div>
-                        <div>
-                            <label for="lead-name" class="block text-xs font-bold text-zinc-300 mb-1.5">聯絡人稱呼 *</label>
-                            <input type="text" id="lead-name" name="name" required placeholder="例如：林老闆 / 陳店長" class="w-full px-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 text-white placeholder-zinc-500 focus:outline-none focus:border-champagne-400">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="lead-contact" class="block text-xs font-bold text-zinc-300 mb-1.5">聯絡手機或 LINE ID *</label>
-                            <input type="text" id="lead-contact" name="contact" required placeholder="0912-345-678" class="w-full px-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 text-white placeholder-zinc-500 focus:outline-none focus:border-champagne-400">
-                        </div>
-                        <div>
-                            <label for="lead-city" class="block text-xs font-bold text-zinc-300 mb-1.5">所在縣市地區</label>
-                            <input type="text" id="lead-city" name="city" placeholder="例如：新竹市 / 台中市" class="w-full px-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 text-white placeholder-zinc-500 focus:outline-none focus:border-champagne-400">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="lead-plan-note" class="block text-xs font-bold text-zinc-300 mb-1.5">感興趣的方案與加購需求</label>
-                        <textarea id="lead-plan-note" name="note" rows="4" class="w-full px-4 py-3 rounded-xl bg-obsidian-950 border border-white/15 text-zinc-200 text-xs leading-relaxed focus:outline-none focus:border-champagne-400">基礎版點餐接單系統 (NT$ 9,800)</textarea>
-                    </div>
-
-                    <button type="submit" class="w-full py-4 rounded-full gold-btn-gradient font-black text-sm tracking-widest transition">
-                        ✦ 送出預約並複製需求明細 ✦
-                    </button>
-                    <p class="text-[11px] text-zinc-500 text-center">送出後會自動複製需求明細，你也可以直接貼給專員；我們不會把你的資料提供給第三方。</p>
-                </form>
-
-                <div id="lead-success-box" class="hidden mt-5 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200 space-y-1">
-                    <div class="font-bold text-sm text-emerald-300">✅ 諮詢需求已建立並複製到剪貼簿！</div>
-                    <p>專員會在 2 小時內與你聯繫；你也可以直接把明細貼到 LINE 或 Email 給我們。</p>
-                    <button type="button" onclick="openLeadMail()" class="w-full py-2.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-100 text-xs font-bold transition">✉️ 用 Email 寄出這份需求</button>
-                </div>
-            </div>
+    <!-- 底部 CTA -->
+    <section class="py-16 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+        <h2 class="font-serif text-2xl sm:text-3xl font-black text-white">準備好讓店面營運自動化了嗎？</h2>
+        <p class="text-sm text-zinc-400">免費諮詢、無壓力了解。先看實機，再決定要不要做。</p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <a href="contact.html" class="w-full sm:w-auto px-8 py-4 rounded-full gold-btn-gradient font-black text-sm tracking-widest text-center transition">✦ 預約免費諮詢 ✦</a>
+            <a href="pricing.html" class="w-full sm:w-auto px-7 py-4 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-sm text-center transition">查看價格</a>
         </div>
     </section>
 
-    <!-- 頁尾 -->
+
+<!-- 頁尾 -->
     <footer class="bg-obsidian-950 text-zinc-500 py-10 border-t border-white/10 text-xs">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pb-6 border-b border-white/5">
@@ -1006,14 +411,14 @@
                     <p class="text-zinc-500 space-y-1">
                         <a href="terms.html" class="block hover:text-champagne-300 transition">服務條款</a>
                         <a href="privacy.html" class="block hover:text-champagne-300 transition">隱私權政策</a>
-                        <a href="#faq" class="block hover:text-champagne-300 transition">常見問題</a>
+                        <a href="faq.html" class="block hover:text-champagne-300 transition">常見問題</a>
                     </p>
                 </div>
             </div>
 
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <a href="#contact" class="w-full sm:w-auto px-7 py-3 rounded-full gold-btn-gradient font-black text-xs tracking-widest text-center transition">✦ 免費諮詢 ✦</a>
-                <a href="#pricing" class="w-full sm:w-auto px-7 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs tracking-widest text-center transition">查看服務方案</a>
+                <a href="contact.html" class="w-full sm:w-auto px-7 py-3 rounded-full gold-btn-gradient font-black text-xs tracking-widest text-center transition">✦ 免費諮詢 ✦</a>
+                <a href="pricing.html" class="w-full sm:w-auto px-7 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-xs tracking-widest text-center transition">查看服務方案</a>
             </div>
 
             <div class="pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-2">
@@ -1023,10 +428,12 @@
         </div>
     </footer>
 
+    
+
     <!-- 手機底部固定 CTA -->
     <div class="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-obsidian-950/95 backdrop-blur-xl border-t border-champagne-400/30 px-3 py-2.5 flex items-center gap-2.5">
         <a href="tel:0909494143" class="flex-1 py-3 rounded-xl bg-white/10 text-white text-xs font-bold text-center border border-white/15">📞 直接問</a>
-        <a href="#calculator" class="flex-1 py-3 rounded-xl gold-btn-gradient text-xs font-black text-center">🧮 試算報價</a>
+        <a href="pricing.html#calculator" class="flex-1 py-3 rounded-xl gold-btn-gradient text-xs font-black text-center">🧮 試算報價</a>
     </div>
 
     <!-- 回到頂部 -->
@@ -1035,24 +442,9 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
     </button>
 
-    <!-- Toast -->
     <div id="promo-toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-obsidian-900 text-champagne-300 px-5 py-3 rounded-full shadow-2xl border border-champagne-400/60 text-xs sm:text-sm font-bold opacity-0 pointer-events-none transition-all duration-300 max-w-[92vw] text-center">
-        ✦ 已更新試算明細
+        ✦ 已更新
     </div>
-
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      "name": "創峰智慧餐飲系統",
-      "description": "台灣在地的雲端點餐與即時接單系統，0% 抽成，一次性建置 NT$9,800 起。",
-      "brand": { "@type": "Brand", "name": "創峰行銷" },
-      "offers": [
-        { "@type": "Offer", "name": "基礎版點餐接單系統", "price": "9800", "priceCurrency": "TWD", "availability": "https://schema.org/InStock" },
-        { "@type": "Offer", "name": "全通路旗艦版系統", "price": "15800", "priceCurrency": "TWD", "availability": "https://schema.org/InStock" }
-      ]
-    }
-    </script>
 
     <script>
         let toastTimer = null;
@@ -1099,9 +491,9 @@
 
         function selectPlanForInquiry(planTitle) {
             const noteEl = document.getElementById('lead-plan-note');
-            if (noteEl) noteEl.value = `我想預約體驗並了解：【${planTitle}】`;
-            document.getElementById('contact-form-box')?.scrollIntoView({ behavior: 'smooth' });
-            showPromoToast(`已為您帶入「${planTitle}」`);
+            if (noteEl) noteEl.value = '我想預約體驗並了解：【' + planTitle + '】';
+            try { localStorage.setItem('cf_plan_note', noteEl ? noteEl.value : planTitle); } catch (e) {}
+            window.location.href = 'contact.html';
         }
 
         function copyTextFallback(text) {
@@ -1116,13 +508,17 @@
         function copyQuoteAndScrollToContact() {
             const { total, lines } = recalcQuote();
             const summary = '【創峰智慧餐飲系統｜試算報價單】\n' +
-                lines.map(l => `・${l.label}：${l.note ? l.note : 'NT$ ' + l.price.toLocaleString()}`).join('\n') +
-                `\n預估建置總金額：NT$ ${total.toLocaleString()}`;
+                lines.map(l => '・' + l.label + '：' + (l.note ? l.note : 'NT$ ' + l.price.toLocaleString())).join('\n') +
+                '\n預估建置總金額：NT$ ' + total.toLocaleString();
             copyTextFallback(summary);
-            const noteEl = document.getElementById('lead-plan-note');
-            if (noteEl) noteEl.value = summary;
-            document.getElementById('contact-form-box')?.scrollIntoView({ behavior: 'smooth' });
-            showPromoToast('試算明細已複製並帶入下方預約表單！');
+            try { localStorage.setItem('cf_plan_note', summary); } catch (e) {}
+            showPromoToast('試算明細已複製，正在前往聯絡表單');
+            setTimeout(() => { window.location.href = 'contact.html'; }, 900);
+        }
+
+        function openLeadMail() {
+            if (!window.__leadMailto) { showPromoToast('請先填寫表單並送出'); return; }
+            window.location.href = window.__leadMailto;
         }
 
         function submitLeadInquiry(e) {
@@ -1133,33 +529,43 @@
             const city = document.getElementById('lead-city').value.trim();
             const note = document.getElementById('lead-plan-note').value.trim();
 
-            const fullMsg = `【創峰智慧餐飲系統｜開通預約單】\n店名：${store}\n聯絡人：${name}\n電話/LINE：${contact}\n地區：${city || '未填寫'}\n需求內容：\n${note}`;
+            const fullMsg = '【創峰智慧餐飲系統｜開通預約單】\n店名：' + store + '\n聯絡人：' + name + '\n電話/LINE：' + contact + '\n地區：' + (city || '未填寫') + '\n需求內容：\n' + note;
             copyTextFallback(fullMsg);
 
             document.getElementById('lead-success-box')?.classList.remove('hidden');
             showPromoToast('預約明細已複製！專員將盡快與您聯繫');
 
-            // 同時開好信件草稿，讓店家可一鍵寄出（不依賴後端）
-            window.__leadMailto = "mailto:service@chuangfeng.live?subject=${encodeURIComponent('【系統開通預約】' + store)}&body=${encodeURIComponent(fullMsg)}";
-        }
-
-        function openLeadMail() {
-            if (!window.__leadMailto) { showPromoToast('請先填寫表單並送出'); return; }
-            window.location.href = window.__leadMailto;
+            window.__leadMailto = 'mailto:service@chuangfeng.live?subject=' + encodeURIComponent('【系統開通預約】' + store) + '&body=' + encodeURIComponent(fullMsg);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             recalcQuote();
+            try {
+                const saved = localStorage.getItem('cf_plan_note');
+                const noteEl = document.getElementById('lead-plan-note');
+                if (saved && noteEl) noteEl.value = saved;
+            } catch (e) {}
+
             const btn = document.getElementById('to-top');
             window.addEventListener('scroll', () => {
                 if (!btn) return;
-                if (window.scrollY > 400) {
-                    btn.classList.remove('opacity-0', 'pointer-events-none');
-                } else {
-                    btn.classList.add('opacity-0', 'pointer-events-none');
-                }
+                if (window.scrollY > 400) btn.classList.remove('opacity-0', 'pointer-events-none');
+                else btn.classList.add('opacity-0', 'pointer-events-none');
             }, { passive: true });
         });
     </script>
 </body>
 </html>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "創峰智慧餐飲系統",
+      "description": "台灣在地的雲端點餐與即時接單系統，0% 抽成，一次性建置 NT$9,800 起。",
+      "brand": { "@type": "Brand", "name": "創峰行銷" },
+      "offers": [
+        { "@type": "Offer", "name": "基礎版點餐接單系統", "price": "9800", "priceCurrency": "TWD", "availability": "https://schema.org/InStock" },
+        { "@type": "Offer", "name": "全通路旗艦版系統", "price": "15800", "priceCurrency": "TWD", "availability": "https://schema.org/InStock" }
+      ]
+    }
+    </script>

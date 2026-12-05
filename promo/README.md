@@ -1,69 +1,60 @@
-# 創峰智慧餐飲系統 — 推廣頁
+# 創峰智慧餐飲系統 — 推廣網站（分頁版）
 
-對外攬客用的行銷頁（黑金風格），與點餐系統本體無關。
+對外攬客用的行銷網站（黑金風格），與點餐系統本體無關。
+**原本一頁式已拆成 6 個分頁**，架構對齊同業（eat-g）的做法。
 
 ## 網址
 
-| 頁面 | 網址 |
-|---|---|
-| 推廣首頁 | `https://et8308202009-rgb.github.io/xinyue-brunch/promo/` |
-| 服務條款 | `…/promo/terms.html` |
-| 隱私權政策 | `…/promo/privacy.html` |
-| 實機 DEMO | `https://et8308202009-rgb.github.io/xinyue-brunch/` |
-
-## 頁面結構
-
-1. Hero（主視覺＋三大指標）
-2. `#advantages` 核心優勢（9 格）
-3. `#start` **怎麼開始：五步上線**（每步都有實機截圖＋「卡住了」解法）
-4. `#setup` **付費協助設定**（代辦價目表＋付款方式）
-5. `#pricing` 服務方案（9,800／15,800）＋加值模組 4 張＋方案比較表
-6. `#calculator` 費用試算器
-7. `#architecture` 金流與物流架構
-8. `#faq` 常見問題 8 題
-9. `#contact` 聯絡與預約表單
-10. Footer（服務提供者、聯絡、條款／隱私、雙 CTA）
-
-## 截圖（`img/` 資料夾）
-
-| 檔案 | 內容 | 來源 |
+| 頁面 | 路徑 | 內容 |
 |---|---|---|
-| `step-menu.jpg` | 客人點餐頁（左分類／中菜單／右明細）| 實機 DEMO 截圖 |
-| `step-stock.jpg` | 後台菜單與售完／庫存管理 | 實機後台截圖 |
-| `step-printer.jpg` | 出單機設定（引擎／紙寬／聯數／時機）| 實機後台截圖 |
-| `step-qr.jpg` | 桌號 QR 產生器 | 實機後台截圖 |
-| `step-orders.jpg` | 接單看板（統計＋訂單卡）| 實機後台截圖 |
-| `step-reports.jpg` | 營運報表（商品銷售統計）| 實機後台截圖 |
+| 首頁 | `/promo/` | Hero＋精選優勢 6 格＋五步摘要＋方案摘要＋4 題 FAQ＋CTA |
+| 功能介紹 | `/promo/features.html` | 9 項功能詳述＋金流物流架構 |
+| 價格 | `/promo/pricing.html` | 兩方案＋4 張加購＋比較表＋代辦價目＋試算器 |
+| 怎麼開始 | `/promo/start.html` | 五步流程（6 張實機截圖）＋卡住找誰 |
+| 常見問題 | `/promo/faq.html` | 8 題 FAQ |
+| 聯絡我們 | `/promo/contact.html` | 表單＋電話／Email＋三步流程 |
+| 服務條款 | `/promo/terms.html` | 法律頁 |
+| 隱私權政策 | `/promo/privacy.html` | 法律頁 |
 
-圖片已壓成 JPEG（1100px 寬，品質 78），單張 75–110KB。
-**系統畫面有更新時記得重拍**，否則客人看到的會是舊版介面。
+實機 DEMO：`https://et8308202009-rgb.github.io/xinyue-brunch/`
+
+## 分頁是怎麼產生的
+
+站上只有靜態 HTML，**沒有建置流程**，GitHub Pages 直接服務。
+共用的頁首／頁尾／CSS／JS 目前複製在每個檔案裡（6 份）。
+
+> ⚠️ 改導覽列或頁尾時，**6 個檔案都要改**（index / features / pricing / start / faq / contact）。
+> 若之後常改，可改成建置腳本產生，但會多一層維運成本。
 
 ## 要改價格 / 文案時
 
-| 想改什麼 | 在哪裡找 |
+| 想改什麼 | 去哪一個檔案找 |
 |---|---|
-| 方案價格（9,800 / 15,800）| 搜尋 `9,800`、`15,800` |
-| 加購價（1,800 / 3,000 / 1,500）| 搜尋 `+NT$`、`#setup` |
-| 試算器邏輯 | `function recalcQuote()` |
-| 電話 / Email | 搜尋 `0909494143`、`service@chuangfeng.live` |
-| 常見問題 | 搜尋 `id="faq"` |
-| 五步流程內容 | 搜尋 `id="start"` |
-| 代辦價目表 | 搜尋 `id="setup"` |
-| SEO 標題與描述 | `<title>` 與 `<meta name="description">` |
+| 方案價格 9,800／15,800 | `pricing.html`（首頁摘要也在 `index.html`）|
+| 加購 1,800／3,000／1,500 | `pricing.html` |
+| 代辦價目表 | `pricing.html` 的 `id="setup"` |
+| 試算器邏輯 | 各頁頁尾的 `function recalcQuote()`（以 `pricing.html` 為準）|
+| 五步流程 | `start.html` |
+| 功能說明 | `features.html` |
+| FAQ | `faq.html`（首頁只有 4 題摘要）|
+| 電話／Email | 搜尋 `0909494143`、`service@chuangfeng.live` |
+| 導覽列 | 每個檔案的 `<header>`（約在檔案前面）|
 
-## 文案與實際功能的對應（避免誇大）
+## 互動行為
 
-| 頁面寫的 | 實際狀況 |
-|---|---|
-| 綠界／藍新／LINE Pay 已支援 | 程式已實作，需店家金鑰與平台審核 |
-| Uber Eats／Foodpanda 訂單匯入 | 已具備接收能力，**需店家自有商家帳號並通過平台審核** |
-| 電子發票 | 系統只記錄載具／統編；要「真的開立」需另接加值中心（頁面標「洽詢」）|
-| 0% 抽成 | 真實：只收一次性建置費 |
-| 六大報表 | 真實：商品銷售／時段／交易明細／庫存／交易匯總／發票明細 |
-| 3～5 個工作天上線 | 基本版建置＋教學的經驗值；含金流／外送審核會更久 |
+- **方案按鈕**：`selectPlanForInquiry()` 會把方案寫進 `localStorage.cf_plan_note`，再跳到 `contact.html`，表單會自動帶入。
+- **試算器**：勾選後即時計算，按「複製此組合並預約」會複製明細、存進 localStorage、跳到聯絡頁。
+- **表單送出**：複製明細 + 顯示成功訊息 + 提供「用 Email 寄出」按鈕（`mailto:` 到 service@chuangfeng.live）。
+  ※ 目前**沒有後端收單**；要真的收信需接 Formspree／Google Form／自家 API。
 
-## 待補資料（有了再填）
+## 截圖（`img/`）
 
-- 公司統一編號與營業地址（footer 目前只寫「創峰行銷」）
-- LINE 官方帳號（可加綠色「加 LINE 諮詢」按鈕，轉換率通常比 Email 好）
-- 正式網域（若要從 GitHub Pages 換成 chuangfeng.live，需設定 DNS）
+`step-menu / step-stock / step-printer / step-qr / step-orders / step-reports`（JPEG，1100px，75–110KB）。
+系統介面改版後要重拍，否則客人看到的是舊畫面。
+
+## 待補資料
+
+- 公司統一編號與營業地址
+- LINE 官方帳號（可加速轉換）
+- 正式網域（現在掛在 GitHub Pages 子路徑）
+- 後端收單服務（目前表單只複製＋開信件草稿）
