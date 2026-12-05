@@ -390,6 +390,7 @@
             <!-- ================= 分頁 4：店舖資料、公休日、密碼安全與 API 設定 ================= -->
             <div id="owner-store-settings-panel" class="hidden space-y-6">
                 <div class="p-2 rounded-2xl bg-wine-900/80 border border-gold-400/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="switchSettingsSubTab('modes')" id="cfg-subtab-modes" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🎯 內用／外帶／外送</button>
                     <button type="button" onclick="switchSettingsSubTab('basic')" id="cfg-subtab-basic" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-bold bg-cream-100 text-wine-950 shadow-sm whitespace-nowrap transition">🏪 店舖基本與出單</button>
                     <button type="button" onclick="switchSettingsSubTab('payment')" id="cfg-subtab-payment" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">💳 行動支付與金流</button>
                     <button type="button" onclick="switchSettingsSubTab('logistics')" id="cfg-subtab-logistics" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🚚 即時物流派車</button>
@@ -397,6 +398,79 @@
                 </div>
 
                 <form onsubmit="event.preventDefault(); commitAllOwnerChanges();" class="space-y-6">
+                    <!-- ===== 營運模式：內用／外帶／外送 三塊集中設定 ===== -->
+                    <div data-cfgsub="modes" class="space-y-4">
+                        <div class="rounded-3xl bg-wine-900/70 border border-gold-400/30 p-4 sm:p-5">
+                            <h3 class="font-serif text-lg font-bold text-cream-50">🎯 依營運型態分別設定</h3>
+                            <p class="text-[13px] text-cream-200/70 mt-1">三種接單方式各自一區，點你要調整的那一塊就好。改完記得按最下方「儲存所有修改」。</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <!-- 內用 -->
+                            <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 border-2 border-amber-400/60 shadow-lg space-y-3.5">
+                                <div class="flex items-center justify-between pb-2.5 border-b border-amber-200">
+                                    <h4 class="font-serif text-lg font-black text-wine-900">🍽️ 內用</h4>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[12px] font-bold">桌牌掃碼</span>
+                                </div>
+                                <p class="text-[13px] text-stone-600 leading-relaxed">客人掃桌牌 QR 點餐，訂單自動帶桌號。</p>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-wine-900 mb-1">結帳方式</label>
+                                    <select id="cfg-dinein-pay-mode" onchange="markOwnerHasUnsavedChanges()" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[13px]">
+                                        <option value="postpay">先吃後結（畫單，離場前結帳）</option>
+                                        <option value="prepay">先結帳再出餐</option>
+                                    </select>
+                                    <p class="text-[12px] text-stone-500 mt-1">訂單卡片會照這裡的設定，預設顯示對應的按鈕順序。</p>
+                                </div>
+                                <label class="flex items-center gap-2 text-[13px] text-stone-700">
+                                    <input type="checkbox" id="cfg-dinein-table-required" checked disabled class="w-4 h-4 accent-wine-800">
+                                    <span>桌號必填（系統固定開啟）</span>
+                                </label>
+                                <button type="button" onclick="switchSettingsSubTab('basic'); setTimeout(()=>{ const el=document.getElementById('cfg-card-table-qr'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="w-full py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">🖨️ 產生桌牌 QR →</button>
+                            </div>
+
+                            <!-- 外帶 -->
+                            <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 border-2 border-sky-400/60 shadow-lg space-y-3.5">
+                                <div class="flex items-center justify-between pb-2.5 border-b border-sky-200">
+                                    <h4 class="font-serif text-lg font-black text-wine-900">🥡 外帶</h4>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[12px] font-bold">電話通知</span>
+                                </div>
+                                <p class="text-[13px] text-stone-600 leading-relaxed">線上先點、到店取餐，餐好打電話通知。</p>
+                                <label class="flex items-center justify-between gap-2 text-[13px] text-stone-700 p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+                                    <span class="font-bold">電話必填</span>
+                                    <input type="checkbox" id="cfg-takeout-phone-required" onchange="markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-wine-800">
+                                </label>
+                                <div>
+                                    <label class="block text-[13px] font-bold text-wine-900 mb-1">預設取餐時間</label>
+                                    <select id="cfg-takeout-default-pickup" onchange="markOwnerHasUnsavedChanges()" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[13px]">
+                                        <option value="20">約 20 分鐘後</option>
+                                        <option value="30">約 30 分鐘後</option>
+                                        <option value="40">約 40 分鐘後</option>
+                                        <option value="60">約 60 分鐘後</option>
+                                    </select>
+                                </div>
+                                <button type="button" onclick="switchSettingsSubTab('basic'); setTimeout(()=>{ const el=document.getElementById('cfg-card-receipt-printer'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="w-full py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">🖨️ 出單機與聯數 →</button>
+                            </div>
+
+                            <!-- 外送 -->
+                            <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 border-2 border-orange-400/60 shadow-lg space-y-3.5">
+                                <div class="flex items-center justify-between pb-2.5 border-b border-orange-200">
+                                    <h4 class="font-serif text-lg font-black text-wine-900">🛵 外送</h4>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[12px] font-bold">含平台與派車</span>
+                                </div>
+                                <p class="text-[13px] text-stone-600 leading-relaxed">官網外送收運費；外送平台訂單會集中在「外送平台／物流」欄。</p>
+                                <div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-[13px] space-y-1">
+                                    <div class="flex justify-between"><span class="text-stone-600">最低消費</span><strong id="cfg-modes-deliv-min-label">$200</strong></div>
+                                    <div class="flex justify-between"><span class="text-stone-600">基礎運費</span><strong id="cfg-modes-deliv-fee-label">$75</strong></div>
+                                    <div class="flex justify-between"><span class="text-stone-600">滿額折抵</span><strong id="cfg-modes-deliv-sub-label">$400 折 $30</strong></div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="switchSettingsSubTab('delivery'); setTimeout(()=>{ const el=document.getElementById('cfg-card-delivery'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },80)" class="py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-bold transition">💰 改運費</button>
+                                    <button type="button" onclick="switchSettingsSubTab('logistics')" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold transition">🚚 派車設定</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 基本資料與公告卡片 -->
                     <div id="cfg-card-basic-info" data-cfgsub="basic" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-4">
                         <div class="flex items-center justify-between pb-3 border-b border-wine-800/15">
@@ -1041,7 +1115,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.2</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.8.3</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -1881,7 +1955,9 @@
                 return;
             }
 
-            if ((window.diningType === '外帶' || window.diningType === '外送') && customerPhone.length < 8) {
+            const profForValidate = window.storeProfileState || {};
+            const takeoutPhoneRequired = profForValidate.takeoutPhoneRequired !== false;
+            if ((window.diningType === '外送' || (window.diningType === '外帶' && takeoutPhoneRequired)) && customerPhone.length < 8) {
                 window.showToast(`${window.diningType}請務必填寫聯絡電話，方便餐點完成或送達時通知您喔！`);
                 document.getElementById('customer-phone').focus();
                 return;
@@ -2042,6 +2118,41 @@
                 printedOrderIdsSet.add(orderId);
                 if (window.printOrderReceipt) window.printOrderReceipt(Object.assign({}, targetOrder, { paymentStatus: 'paid' }), false);
             }
+        };
+
+        // ===== 內用結帳流程：未結帳（先吃後結）→ 已補結帳 → 已完成 =====
+        window.markDineInUnsettled = async function(orderId) {
+            const target = allCloudOrders.find(o => o.id === orderId);
+            if (!isFirebaseConfigured || !db || !currentUser) {
+                if (target) { target.status = 'unsettled'; }
+                if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
+            } else {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), { status: 'unsettled' });
+            }
+            window.showToast('🧾 已標記「先用畫單、離場前結帳」');
+        };
+
+        window.settleDineIn = async function(orderId) {
+            const target = allCloudOrders.find(o => o.id === orderId);
+            if (!isFirebaseConfigured || !db || !currentUser) {
+                if (target) { target.status = 'preparing'; target.paymentStatus = 'paid'; }
+                if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
+            } else {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId),
+                    { status: 'preparing', paymentStatus: 'paid' });
+            }
+            window.showToast('💰 已補結帳！出餐後按「✓ 已完成」即可');
+        };
+
+        window.markDineInPaid = async function(orderId) {
+            const target = allCloudOrders.find(o => o.id === orderId);
+            if (!isFirebaseConfigured || !db || !currentUser) {
+                if (target) { target.paymentStatus = 'paid'; }
+                if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
+            } else {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), { paymentStatus: 'paid' });
+            }
+            window.showToast('✅ 已結帳，出餐後按「✓ 已完成」');
         };
 
         window.deleteOrderFromCloud = async function(orderId) {
@@ -2540,7 +2651,10 @@
             printerMode: 'bitmap',
             printerPaper: '80mm',
             printCopies: 1,
-            printTiming: 'dinein_immediate_takeout_confirm'
+            printTiming: 'dinein_immediate_takeout_confirm',
+            dineInPayMode: 'postpay',
+            takeoutPhoneRequired: true,
+            takeoutDefaultPickup: '30'
         };
 
         window.storeProfileState = JSON.parse(JSON.stringify(INITIAL_DEFAULT_STORE_PROFILE));
@@ -3659,7 +3773,10 @@
                 printerMode: document.getElementById('cfg-printer-mode')?.value || 'bitmap',
                 printerPaper: document.getElementById('cfg-printer-paper')?.value || '80mm',
                 printCopies: Number(document.getElementById('cfg-print-copies')?.value || 1),
-                printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm'
+                printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
+                dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
+                takeoutPhoneRequired: document.getElementById('cfg-takeout-phone-required') ? !!document.getElementById('cfg-takeout-phone-required').checked : true,
+                takeoutDefaultPickup: document.getElementById('cfg-takeout-default-pickup')?.value || '30'
             });
 
             window.applyDynamicStoreProfile(updatedProfile);
@@ -3774,6 +3891,17 @@
             setVal('cfg-printer-paper', p.printerPaper || '80mm');
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
+            setVal('cfg-dinein-pay-mode', p.dineInPayMode || 'postpay');
+            setChk('cfg-takeout-phone-required', p.takeoutPhoneRequired !== false);
+            setVal('cfg-takeout-default-pickup', p.takeoutDefaultPickup || '30');
+            const delivMin = p.deliveryMinOrder ?? 200;
+            const delivFee = p.deliveryBaseFee ?? 75;
+            const subMin = p.deliverySubsidyThreshold ?? 400;
+            const subAmt = p.deliverySubsidyAmount ?? 30;
+            const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+            setTxt('cfg-modes-deliv-min-label', `$${delivMin}`);
+            setTxt('cfg-modes-deliv-fee-label', `$${delivFee}`);
+            setTxt('cfg-modes-deliv-sub-label', `$${subMin} 折 $${subAmt}`);
             updatePasscodeRoleUi();
             updateCloudRelayBadgeUi();
         }
@@ -5109,7 +5237,7 @@
         }
 
         function switchSettingsSubTab(subKey) {
-            ['basic', 'payment', 'logistics', 'delivery'].forEach(k => {
+            ['modes', 'basic', 'payment', 'logistics', 'delivery'].forEach(k => {
                 const btn = document.getElementById('cfg-subtab-' + k);
                 if (btn) {
                     btn.className = k === subKey
@@ -5226,7 +5354,7 @@
             const targetOrders = (orders || []).filter(o => {
                 if (kitchenBatchScope === 'pending') return o.status === 'pending';
                 if (kitchenBatchScope === 'preparing') return o.status === 'preparing';
-                return o.status === 'pending' || o.status === 'preparing';
+                return o.status === 'pending' || o.status === 'preparing' || o.status === 'unsettled';
             });
 
             const countMap = {};
@@ -5342,7 +5470,7 @@
             renderKitchenBatchSummary(orders);
             const validOrders = orders.filter(o => o.status !== 'cancelled');
             document.getElementById('stat-pending').textContent = orders.filter(o => o.status === 'pending').length;
-            document.getElementById('stat-preparing').textContent = orders.filter(o => o.status === 'preparing').length;
+            document.getElementById('stat-preparing').textContent = orders.filter(o => o.status === 'preparing' || o.status === 'unsettled').length;
             document.getElementById('stat-completed').textContent = orders.filter(o => o.status === 'completed').length;
             const revenue = validOrders.reduce((sum, o) => sum + (o.totalPrice || 0), 0);
             const paidRev = validOrders.filter(o => o.paymentStatus === 'paid').reduce((sum, o) => sum + (o.totalPrice || 0), 0);
@@ -5353,7 +5481,7 @@
             const kw = (document.getElementById('owner-order-search')?.value || '').trim().toLowerCase();
             let filtered = orders;
             if (!kw) {
-                if (ownerFilter === 'active') filtered = orders.filter(o => o.status === 'pending' || o.status === 'preparing');
+                if (ownerFilter === 'active') filtered = orders.filter(o => o.status === 'pending' || o.status === 'preparing' || o.status === 'unsettled');
                 else if (ownerFilter === 'completed') filtered = orders.filter(o => o.status === 'completed');
                 else if (ownerFilter === 'cancelled') filtered = orders.filter(o => o.status === 'cancelled');
             } else {
@@ -5377,7 +5505,7 @@
                 return;
             }
 
-            grid.innerHTML = filtered.map(order => {
+            const orderCardHtml = (order) => {
                 const isPending = order.status === 'pending';
                 const isPreparing = order.status === 'preparing';
                 const isCancelled = order.status === 'cancelled';
@@ -5387,7 +5515,9 @@
                     : order.source === 'foodpanda'
                     ? `<span class="px-2 py-0.5 rounded-full bg-pink-600 text-white font-bold text-[12px]">🐼 foodpanda</span>`
                     : `<span class="px-2 py-0.5 rounded-full bg-wine-100 text-wine-800 font-bold text-[12px]">🏪 品牌官網</span>`;
+                const isUnsettled = order.status === 'unsettled';
                 const badgeHtml = isPending ? `<span class="px-2.5 py-1 rounded-full bg-amber-500 text-wine-950 font-bold text-[13px] whitespace-nowrap">🔔 新訂單</span>`
+                    : isUnsettled ? `<span class="px-2.5 py-1 rounded-full bg-orange-500 text-white font-bold text-[13px] whitespace-nowrap">🧾 待補結帳</span>`
                     : isPreparing ? `<span class="px-2.5 py-1 rounded-full bg-sky-500 text-white font-bold text-[13px] whitespace-nowrap">🍳 製作中</span>`
                     : isCancelled ? `<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white font-bold text-[13px] whitespace-nowrap">✕ 已取消</span>`
                     : `<span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold text-[13px] whitespace-nowrap">✓ 已完成</span>`;
@@ -5460,11 +5590,61 @@
                             </div>
                             ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵派車</button>`}</div>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-bold">接單開始製作</button></div>`
+                                : isUnsettled ? `<div class="space-y-2">
+                                        <div class="px-3 py-2 rounded-xl bg-orange-100 border-2 border-orange-400 text-orange-900 text-[13px] font-bold text-center">🧾 先畫單用餐，離場前結帳</div>
+                                        <div class="grid grid-cols-3 gap-2">
+                                            <button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button>
+                                            <button onclick="window.settleDineIn('${order.id}')" class="col-span-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold">💰 已補結帳</button>
+                                        </div>
+                                    </div>`
+                                : (isPreparing && order.diningType === '內用' && !isPaid) ? (() => {
+                                        const prepay = (window.storeProfileState?.dineInPayMode === 'prepay');
+                                        const unpaidBtn = `<button onclick="window.markDineInUnsettled('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold">🧾 未結帳</button>`;
+                                        const paidBtn = `<button onclick="window.markDineInPaid('${order.id}')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold">✅ 已結帳</button>`;
+                                        return `<div class="space-y-2">
+                                        <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[13px] font-bold text-center">${prepay ? '本店採「先結帳」：請先按已結帳' : '本店採「先吃後結」：可先按未結帳'}</div>
+                                        <div class="grid grid-cols-3 gap-2">
+                                            <button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button>
+                                            ${prepay ? paidBtn + unpaidBtn : unpaidBtn + paidBtn}
+                                        </div>
+                                    </div>`;
+                                    })()
                                 : isPreparing ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="col-span-2 py-2 rounded-xl bg-emerald-500 text-wine-950 text-[13px] font-bold">✓ 標記已完成</button></div>`
                                 : isCancelled ? `<div class="text-center text-[13px] text-rose-700 font-bold">原因：${order.cancelReason}</div>` : `<div class="text-center text-[13px] text-emerald-700 font-bold">已結案</div>`}
                         </div>
                     </div>
                 `;
+            };
+
+            const groups = [
+                { key: 'dinein',   title: '🍽️ 內用', empty: '目前沒有內用訂單', list: [], headCls: 'from-amber-500/25 to-amber-400/5 border-amber-400/40 text-amber-200' },
+                { key: 'takeout',  title: '🥡 外帶', empty: '目前沒有外帶訂單', list: [], headCls: 'from-sky-500/25 to-sky-400/5 border-sky-400/40 text-sky-200' },
+                { key: 'delivery', title: '🛵 外送平台／物流', empty: '目前沒有外送訂單', list: [], headCls: 'from-orange-500/25 to-orange-400/5 border-orange-400/40 text-orange-200' }
+            ];
+            filtered.forEach(o => {
+                const src = String(o.source || '');
+                if (src === 'ubereats' || src === 'foodpanda' || o.diningType === '外送') groups[2].list.push(o);
+                else if (o.diningType === '外帶') groups[1].list.push(o);
+                else groups[0].list.push(o);
+            });
+
+            grid.innerHTML = groups.map(g => {
+                const pendingCount = g.list.filter(o => o.status === 'pending').length;
+                const unsettledCount = g.list.filter(o => o.status === 'unsettled').length;
+                return `
+                <div class="rounded-3xl bg-wine-950/50 border ${g.headCls.split(' ').slice(2).join(' ')} overflow-hidden flex flex-col">
+                    <div class="px-4 py-3 bg-gradient-to-r ${g.headCls.split(' ').slice(0,2).join(' ')} border-b ${g.headCls.split(' ').slice(2).join(' ')} flex items-center justify-between gap-2">
+                        <h3 class="font-serif font-black ${g.headCls.split(' ').slice(3).join(' ')} text-[15px] sm:text-lg whitespace-nowrap">${g.title}</h3>
+                        <div class="flex items-center gap-1.5">
+                            ${pendingCount ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-wine-950 font-black text-[13px]">${pendingCount} 新單</span>` : ''}
+                            ${unsettledCount ? `<span class="px-2 py-0.5 rounded-full bg-orange-500 text-white font-black text-[13px]">${unsettledCount} 待結</span>` : ''}
+                            <span class="px-2.5 py-0.5 rounded-full bg-wine-950/60 text-cream-100 font-bold text-[13px]">${g.list.length} 筆</span>
+                        </div>
+                    </div>
+                    <div class="p-3 sm:p-3.5 space-y-3.5 flex-1">
+                        ${g.list.length ? g.list.map(orderCardHtml).join('') : `<div class="text-center py-10 px-3 rounded-2xl border border-dashed border-cream-200/15 text-[13px] text-cream-200/45">${g.empty}</div>`}
+                    </div>
+                </div>`;
             }).join('');
         };
 
@@ -5963,6 +6143,7 @@
 
             const target = orders.find(o => o.id === window.selectedCustomerOrderId) || orders[0];
             const statusText = target.status === 'pending' ? '⏳ 等待店家確認中'
+                : target.status === 'unsettled' ? '🧾 用餐中，離場前請至櫃檯結帳'
                 : target.status === 'preparing' ? '🍳 店家已接單製作中'
                 : target.status === 'cancelled' ? `😔 已取消 (${target.cancelReason || ''})`
                 : '🎉 餐點已完成，可以取餐囉！';
