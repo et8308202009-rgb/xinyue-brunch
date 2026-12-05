@@ -356,9 +356,10 @@
         }
 
         function selectPlanForInquiry(planTitle) {
+            const msg = '我想預約體驗並了解：【' + planTitle + '】';
             const noteEl = document.getElementById('lead-plan-note');
-            if (noteEl) noteEl.value = '我想預約體驗並了解：【' + planTitle + '】';
-            try { localStorage.setItem('cf_plan_note', noteEl ? noteEl.value : planTitle); } catch (e) {}
+            if (noteEl) noteEl.value = msg;
+            try { localStorage.setItem('cf_plan_note', msg); } catch (e) {}
             window.location.href = 'contact.html';
         }
 
