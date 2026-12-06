@@ -220,6 +220,7 @@
                 <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition">📋 即時接單管理</button>
                 <button onclick="switchOwnerTab('stock')" id="owner-tab-stock" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🍽️ 菜單與售完管理 <span id="sold-out-count-badge" class="ml-1 px-1.5 py-0.5 text-[12px] rounded-full bg-rose-600 text-white hidden">0</span></button>
                 <button onclick="switchOwnerTab('reports')" id="owner-tab-reports" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📊 營運財務報表</button>
+                <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">LOG 紀錄</button>
                 <button onclick="switchOwnerTab('settings')" id="owner-tab-settings" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">⚙️ 店舖與 API 設定</button>
             </div>
 
@@ -423,6 +424,7 @@
                         <button onclick="switchReportType('txDetails')" id="rep-tab-txDetails" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">交易明細報表</button>
                         <button onclick="switchReportType('inventory')" id="rep-tab-inventory" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">庫存報表</button>
                         <button onclick="switchReportType('txSummary')" id="rep-tab-txSummary" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">交易匯總</button>
+                        <button onclick="switchReportType('attendance')" id="rep-tab-attendance" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">打卡記錄</button>
                         <button onclick="switchReportType('invoices')" id="rep-tab-invoices" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">統一發票明細</button>
                     </div>
                 </div>
@@ -430,7 +432,44 @@
                 <div id="owner-report-content" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 sm:p-6 border border-gold-400/50 shadow-xl overflow-x-auto"></div>
             </div>
 
-            <!-- ================= 分頁 4：店舖資料、公休日、密碼安全與 API 設定 ================= -->
+            <!-- ================= 分頁 4：LOG 操作紀錄與打卡 ================= -->
+            <div id="owner-log-panel" class="hidden space-y-4">
+                <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 sm:p-6 border border-gold-400/50 shadow-lg space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-wine-800/15">
+                        <div>
+                            <h3 class="font-serif text-lg font-bold text-wine-900">LOG 操作紀錄</h3>
+                            <p class="text-[13px] text-stone-500 mt-0.5">誰在什麼時候做了什麼，全部留在這裡</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="log-operator-chip" class="px-3 py-1.5 rounded-full bg-wine-100 text-wine-900 text-[13px] font-bold">👤 未設定操作者</span>
+                            <span id="log-clock-chip" class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-[13px] font-bold">尚未打卡</span>
+                            <button type="button" onclick="window.clockOut()" id="btn-clock-out" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-bold transition">下班打卡</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="log-search" oninput="renderLogPanel()" placeholder="搜尋操作者、動作或內容…" class="flex-1 px-3.5 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[14px]">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setLogRange('today')" data-logrange="today" class="px-3 py-2 rounded-xl text-[13px] font-bold bg-cream-100 text-wine-950 border border-cream-300">今天</button>
+                            <button type="button" onclick="setLogRange('week')" data-logrange="week" class="px-3 py-2 rounded-xl text-[13px] font-medium bg-cream-50 text-stone-600 border border-cream-300">7 天</button>
+                            <button type="button" onclick="setLogRange('all')" data-logrange="all" class="px-3 py-2 rounded-xl text-[13px] font-medium bg-cream-50 text-stone-600 border border-cream-300">全部</button>
+                            <button type="button" onclick="exportAuditLogCsv()" class="px-3 py-2 rounded-xl text-[13px] font-bold bg-wine-900 text-cream-50 hover:bg-wine-800">匯出 CSV</button>
+                        </div>
+                    </div>
+
+                    <div id="log-table-wrap" class="max-h-[520px] overflow-auto rounded-2xl border border-cream-300"></div>
+                </div>
+
+                <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-5 sm:p-6 border border-gold-400/50 shadow-lg space-y-3">
+                    <div class="flex items-center justify-between pb-2 border-b border-wine-800/15">
+                        <h3 class="font-serif text-lg font-bold text-wine-900">今天的打卡記錄</h3>
+                        <button type="button" onclick="exportAttendanceCsv()" class="px-3 py-1.5 rounded-xl text-[13px] font-bold bg-cream-100 text-wine-900 border border-cream-300">匯出打卡 CSV</button>
+                    </div>
+                    <div id="log-attendance-wrap" class="overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <!-- ================= 分頁 5：店舖資料、公休日、密碼安全與 API 設定 ================= -->
             <div id="owner-store-settings-panel" class="hidden space-y-6">
                 <div class="p-2 rounded-2xl bg-wine-900/80 border border-gold-400/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" onclick="switchSettingsSubTab('modes')" id="cfg-subtab-modes" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🎯 內用／外帶／外送</button>
@@ -438,6 +477,24 @@
                     <button type="button" onclick="switchSettingsSubTab('payment')" id="cfg-subtab-payment" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">💳 行動支付與金流</button>
                     <button type="button" onclick="switchSettingsSubTab('logistics')" id="cfg-subtab-logistics" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">即時物流叫司機</button>
                     <button type="button" onclick="switchSettingsSubTab('delivery')" id="cfg-subtab-delivery" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🛵 外送平台與發票</button>
+                </div>
+
+                <div id="sensitive-lock-banner" class="hidden rounded-3xl bg-amber-50 border-2 border-amber-400 p-5 sm:p-6 space-y-3 text-wine-950">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">🔒</span>
+                        <div>
+                            <h3 class="font-serif text-lg font-black text-wine-900">關鍵設定已上鎖</h3>
+                            <p class="text-[13px] text-stone-600 mt-1">金流金鑰、外送平台、叫司機等設定需要「管理員授權碼」才能修改，避免員工誤改。</p>
+                        </div>
+                    </div>
+                    <div id="admin-pin-setup-hint" class="hidden text-[13px] text-amber-900 bg-amber-100 border border-amber-300 rounded-xl p-3">
+                        還沒有設定授權碼。請先到「店舖基本與出單 → 店家後台登入密碼管理」設定一組。
+                    </div>
+                    <div id="admin-pin-unlock-row" class="flex flex-col sm:flex-row gap-2 sm:items-center">
+                        <input type="password" id="admin-pin-input" placeholder="輸入管理員授權碼" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-amber-300 text-[15px]">
+                        <button type="button" onclick="window.unlockAdminPin()" class="px-5 py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[14px] font-black whitespace-nowrap">解鎖關鍵設定</button>
+                    </div>
+                    <p id="admin-pin-error" class="hidden text-[13px] text-rose-600 font-bold">授權碼錯誤，請再試一次。</p>
                 </div>
 
                 <form onsubmit="event.preventDefault(); commitAllOwnerChanges();" class="space-y-6">
@@ -635,6 +692,24 @@
                             <div>
                                 <label class="block font-bold text-wine-900 mb-1">再次確認新密碼 *</label>
                                 <input type="password" id="cfg-confirm-passcode" placeholder="再次輸入新密碼" class="w-full px-3.5 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-serif font-bold text-wine-900 text-[15px]">🔐 管理員授權碼（關鍵設定第二道鎖）</h4>
+                                    <p class="text-[13px] text-stone-600 mt-0.5">修改金流金鑰、外送平台、叫司機等設定時需要輸入。只有老闆知道即可，員工不用知道。</p>
+                                </div>
+                                <span id="admin-pin-state" class="px-2.5 py-1 rounded-full bg-stone-200 text-stone-600 text-[12px] font-bold whitespace-nowrap">未設定</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="password" id="cfg-admin-pin-new" placeholder="設定授權碼（至少 4 碼）" class="px-3.5 py-2 rounded-xl bg-white border border-indigo-200 font-mono text-[14px]">
+                                <input type="password" id="cfg-admin-pin-confirm" placeholder="再輸入一次" class="px-3.5 py-2 rounded-xl bg-white border border-indigo-200 font-mono text-[14px]">
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="window.saveAdminPin()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-black">儲存授權碼</button>
+                                <button type="button" onclick="window.superResetAdminPin()" class="px-4 py-2 rounded-xl bg-white border border-indigo-300 text-indigo-800 text-[13px] font-bold">清除授權碼（超管）</button>
                             </div>
                         </div>
 
@@ -1175,7 +1250,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.9.7</span></p>
+                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.10.0</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2715,6 +2790,7 @@
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
             tableCount: 12,
+            adminPinHash: '',
             takeoutDefaultPickup: '30'
         };
 
@@ -5091,11 +5167,13 @@
                 closeOwnerLoginModal();
                 enterOwnerMode();
                 showToast('🛡️ 已以「超級管理員」身份登入，擁有全權密碼重設權限');
+                if (window.postLoginOperatorFlow) window.postLoginOperatorFlow();
             } else if (hash === ownerHash) {
                 window.isOwnerLoggedIn = true;
                 window.isSuperAdminSession = false;
                 closeOwnerLoginModal();
                 enterOwnerMode();
+                if (window.postLoginOperatorFlow) window.postLoginOperatorFlow();
             } else {
                 document.getElementById('owner-login-error').classList.remove('hidden');
             }
@@ -5283,7 +5361,8 @@
                 orders: 'owner-orders-section',
                 stock: 'owner-stock-panel',
                 reports: 'owner-reports-panel',
-                settings: 'owner-store-settings-panel'
+                settings: 'owner-store-settings-panel',
+                log: 'owner-log-panel'
             };
             Object.keys(sections).forEach(k => {
                 const sec = document.getElementById(sections[k]);
@@ -5301,6 +5380,7 @@
                 updatePasscodeRoleUi();
                 switchSettingsSubTab('basic');
             }
+            if (tab === 'log') renderLogPanel();
         }
 
         function switchSettingsSubTab(subKey) {
@@ -5315,6 +5395,7 @@
             document.querySelectorAll('#owner-store-settings-panel form > [data-cfgsub]').forEach(el => {
                 el.classList.toggle('hidden', el.getAttribute('data-cfgsub') !== subKey);
             });
+            if (typeof window.applySensitiveLockState === 'function') window.applySensitiveLockState();
         }
 
         // ================= 訂單日期篩選與渲染 =================
@@ -5730,6 +5811,369 @@
                 }
             }
         }
+
+        // ================= 操作者 / 打卡 / LOG 稽核紀錄 =================
+        const AUDIT_KEY = 'xinyue_audit_logs';
+        const CLOCK_KEY = 'xinyue_clock_logs';
+        const OP_KEY = 'xinyue_operator_name';
+        const OPS_KEY = 'xinyue_operator_names';
+        const LOG_RANGE_KEY = 'xinyue_log_range';
+
+        function readJsonStore(key, fallback) {
+            try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v || fallback; } catch (e) { return fallback; }
+        }
+        function writeJsonStore(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        }
+
+        window.currentOperator = (() => { try { return localStorage.getItem(OP_KEY) || ''; } catch (e) { return ''; } })();
+        window.auditLogs = readJsonStore(AUDIT_KEY, []);
+        window.clockLogs = readJsonStore(CLOCK_KEY, []);
+        window.logRange = (() => { try { return localStorage.getItem(LOG_RANGE_KEY) || 'today'; } catch (e) { return 'today'; } })();
+
+        function fmtDateTime(ts) {
+            if (!ts) return '-';
+            const d = new Date(ts);
+            return `${localDateStr(d)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+        function fmtTimeOnly(ts) {
+            if (!ts) return '-';
+            const d = new Date(ts);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        window.logAudit = function (type, action, detail) {
+            try {
+                window.auditLogs.unshift({
+                    t: Date.now(),
+                    op: window.currentOperator || '未指定',
+                    role: window.isSuperAdminSession ? '超級管理員' : '店家',
+                    type: type || '其他',
+                    action: action || '',
+                    detail: String(detail === undefined || detail === null ? '' : detail).slice(0, 160)
+                });
+                if (window.auditLogs.length > 800) window.auditLogs.length = 800;
+                writeJsonStore(AUDIT_KEY, window.auditLogs);
+            } catch (e) {}
+            const panel = document.getElementById('owner-log-panel');
+            if (panel && !panel.classList.contains('hidden')) renderLogPanel();
+        };
+        window.logAudit = window.logAudit;
+
+        window.setOperatorName = function (name) {
+            const n = String(name || '').trim();
+            window.currentOperator = n;
+            try {
+                if (n) localStorage.setItem(OP_KEY, n); else localStorage.removeItem(OP_KEY);
+                const list = readJsonStore(OPS_KEY, []);
+                if (n && !list.includes(n)) { list.unshift(n); writeJsonStore(OPS_KEY, list.slice(0, 12)); }
+            } catch (e) {}
+            updateOperatorChips();
+        };
+
+        function updateOperatorChips() {
+            const chip = document.getElementById('log-operator-chip');
+            if (chip) chip.textContent = window.currentOperator ? `👤 ${window.currentOperator}` : '👤 未設定操作者';
+            const clockChip = document.getElementById('log-clock-chip');
+            if (clockChip) {
+                const open = (window.clockLogs || []).find(r => !r.outAt && r.date === localDateStr());
+                clockChip.textContent = open ? `🕐 已上班 ${fmtTimeOnly(open.inAt)}` : '尚未打卡';
+                clockChip.className = open
+                    ? 'px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-[13px] font-bold'
+                    : 'px-3 py-1.5 rounded-full bg-stone-200 text-stone-600 text-[13px] font-bold';
+            }
+            const outBtn = document.getElementById('btn-clock-out');
+            if (outBtn) {
+                const open = (window.clockLogs || []).find(r => !r.outAt && r.date === localDateStr());
+                outBtn.classList.toggle('opacity-40', !open);
+            }
+        }
+
+        window.clockIn = function () {
+            const open = (window.clockLogs || []).find(r => !r.outAt && r.date === localDateStr());
+            if (open) return;
+            window.clockLogs.unshift({ op: window.currentOperator || '未指定', inAt: Date.now(), outAt: null, date: localDateStr() });
+            if (window.clockLogs.length > 500) window.clockLogs.length = 500;
+            writeJsonStore(CLOCK_KEY, window.clockLogs);
+            logAudit('打卡', '上班打卡', window.currentOperator || '未指定');
+            updateOperatorChips();
+        };
+
+        window.clockOut = function () {
+            const open = (window.clockLogs || []).find(r => !r.outAt && r.date === localDateStr());
+            if (!open) { showToast('今天還沒有上班打卡紀錄'); return; }
+            open.outAt = Date.now();
+            writeJsonStore(CLOCK_KEY, window.clockLogs);
+            logAudit('打卡', '下班打卡', window.currentOperator || '未指定');
+            updateOperatorChips();
+            renderLogPanel();
+            showToast('👋 已下班打卡');
+        };
+
+        window.openOperatorPrompt = function () {
+            const modal = document.getElementById('operator-modal');
+            const input = document.getElementById('operator-name-input');
+            const list = document.getElementById('operator-name-list');
+            if (!modal) return;
+            if (list) list.innerHTML = readJsonStore(OPS_KEY, []).map(n => `<option value="${n}"></option>`).join('');
+            if (input) input.value = window.currentOperator || '';
+            modal.classList.remove('hidden');
+            setTimeout(() => input && input.focus(), 120);
+        };
+
+        window.skipOperatorPrompt = function () {
+            const modal = document.getElementById('operator-modal');
+            if (modal) modal.classList.add('hidden');
+            logAudit('登入', '登入後台（未指定操作者）', '');
+        };
+
+        window.confirmOperatorName = function () {
+            const input = document.getElementById('operator-name-input');
+            const name = input ? input.value.trim() : '';
+            if (!name) { showToast('請輸入操作者名稱'); if (input) input.focus(); return; }
+            setOperatorName(name);
+            const modal = document.getElementById('operator-modal');
+            if (modal) modal.classList.add('hidden');
+            clockIn();
+            logAudit('登入', '登入後台', name);
+            showToast(`👤 操作者：${name}`);
+            updateOperatorChips();
+        };
+
+        window.postLoginOperatorFlow = function () {
+            updateOperatorChips();
+            if (window.currentOperator) {
+                clockIn();
+                logAudit('登入', '登入後台', window.currentOperator);
+            } else {
+                openOperatorPrompt();
+            }
+        };
+
+        window.setLogRange = function (range) {
+            window.logRange = range || 'today';
+            try { localStorage.setItem(LOG_RANGE_KEY, window.logRange); } catch (e) {}
+            renderLogPanel();
+        };
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        window.renderLogPanel = function () {
+            if (!document.getElementById('owner-log-panel')) return;
+            updateOperatorChips();
+            const kw = (document.getElementById('log-search')?.value || '').trim().toLowerCase();
+            const now = Date.now();
+            const ranges = { today: 24 * 3600 * 1000, week: 7 * 24 * 3600 * 1000, all: 0 };
+            const span = ranges[window.logRange] ?? ranges.today;
+
+            document.querySelectorAll('[data-logrange]').forEach(btn => {
+                const on = btn.getAttribute('data-logrange') === window.logRange;
+                btn.className = on
+                    ? 'px-3 py-2 rounded-xl text-[13px] font-bold bg-wine-900 text-cream-50'
+                    : 'px-3 py-2 rounded-xl text-[13px] font-medium bg-cream-100 text-stone-600 border border-cream-300';
+            });
+
+            let logs = (window.auditLogs || []).slice();
+            if (span) logs = logs.filter(l => now - l.t <= span);
+            if (kw) logs = logs.filter(l => `${l.op} ${l.type} ${l.action} ${l.detail}`.toLowerCase().includes(kw));
+
+            const wrap = document.getElementById('log-table-wrap');
+            if (wrap) {
+                if (!logs.length) {
+                    wrap.innerHTML = `<div class="p-8 text-center text-[14px] text-stone-500">這個條件下還沒有操作紀錄</div>`;
+                } else {
+                    wrap.innerHTML = `<table class="w-full text-[14px]">
+                        <thead class="sticky top-0 bg-cream-100 text-stone-600">
+                            <tr>
+                                <th class="text-left px-3 py-2 font-bold whitespace-nowrap">時間</th>
+                                <th class="text-left px-3 py-2 font-bold whitespace-nowrap">操作者</th>
+                                <th class="text-left px-3 py-2 font-bold whitespace-nowrap">類型</th>
+                                <th class="text-left px-3 py-2 font-bold">動作內容</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${logs.slice(0, 400).map(l => `<tr class="border-t border-cream-200">
+                                <td class="px-3 py-2 whitespace-nowrap text-stone-600">${fmtDateTime(l.t)}</td>
+                                <td class="px-3 py-2 whitespace-nowrap font-bold text-wine-900">${escapeHtml(l.op)}${l.role === '超級管理員' ? ' <span class="text-[12px] text-indigo-700">(超管)</span>' : ''}</td>
+                                <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-cream-200 text-wine-900 text-[12px] font-bold">${escapeHtml(l.type)}</span></td>
+                                <td class="px-3 py-2 text-stone-700">${escapeHtml(l.action)}${l.detail ? ` · <span class="text-stone-500">${escapeHtml(l.detail)}</span>` : ''}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>`;
+                }
+            }
+
+            const attWrap = document.getElementById('log-attendance-wrap');
+            if (attWrap) {
+                const today = localDateStr();
+                const rows = (window.clockLogs || []).filter(r => r.date === today);
+                if (!rows.length) {
+                    attWrap.innerHTML = `<div class="p-6 text-center text-[14px] text-stone-500">今天還沒有打卡紀錄</div>`;
+                } else {
+                    attWrap.innerHTML = `<table class="w-full text-[14px]">
+                        <thead class="bg-cream-100 text-stone-600"><tr>
+                            <th class="text-left px-3 py-2 font-bold">操作者</th>
+                            <th class="text-left px-3 py-2 font-bold">上班</th>
+                            <th class="text-left px-3 py-2 font-bold">下班</th>
+                            <th class="text-left px-3 py-2 font-bold">工時</th>
+                        </tr></thead>
+                        <tbody>${rows.map(r => {
+                            const dur = r.outAt ? ((r.outAt - r.inAt) / 3600000).toFixed(2) + ' 小時' : '未下班';
+                            return `<tr class="border-t border-cream-200">
+                                <td class="px-3 py-2 font-bold text-wine-900">${escapeHtml(r.op)}</td>
+                                <td class="px-3 py-2">${fmtTimeOnly(r.inAt)}</td>
+                                <td class="px-3 py-2">${r.outAt ? fmtTimeOnly(r.outAt) : '<span class="text-rose-600 font-bold">未下班</span>'}</td>
+                                <td class="px-3 py-2">${dur}</td>
+                            </tr>`;
+                        }).join('')}</tbody>
+                    </table>`;
+                }
+            }
+        };
+
+        window.exportAuditLogCsv = function () {
+            const rows = [['時間', '操作者', '類型', '動作', '內容']].concat((window.auditLogs || []).map(l => [fmtDateTime(l.t), l.op, l.type, l.action, l.detail]));
+            downloadCsv(rows, '操作紀錄');
+        };
+
+        window.exportAttendanceCsv = function () {
+            const rows = [['日期', '操作者', '上班', '下班', '工時(小時)']].concat((window.clockLogs || []).map(r => {
+                const dur = r.outAt ? ((r.outAt - r.inAt) / 3600000).toFixed(2) : '';
+                return [r.date, r.op, fmtTimeOnly(r.inAt), r.outAt ? fmtTimeOnly(r.outAt) : '', dur];
+            }));
+            downloadCsv(rows, '打卡記錄');
+        };
+
+        function downloadCsv(rows, title) {
+            const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c == null ? '' : c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(window.storeProfileState || {}).storeName || '店家'}_${title}_${localDateStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            logAudit('匯出', `匯出 ${title}`, 'CSV');
+            showToast(`已匯出「${title}」CSV`);
+        }
+
+        // ===== 管理員授權碼（關鍵設定第二道鎖） =====
+        const ADMIN_UNLOCK_KEY = 'xinyue_admin_unlock_until';
+        const SENSITIVE_SUBTABS = ['payment', 'logistics', 'delivery'];
+
+        window.isAdminUnlocked = function () {
+            try { return Number(sessionStorage.getItem(ADMIN_UNLOCK_KEY) || 0) > Date.now(); } catch (e) { return false; }
+        };
+
+        function hasAdminPin() {
+            return !!(window.storeProfileState && window.storeProfileState.adminPinHash);
+        }
+
+        window.updateAdminPinStateUi = function () {
+            const state = document.getElementById('admin-pin-state');
+            if (state) {
+                const set = hasAdminPin();
+                state.textContent = set ? '已設定' : '未設定';
+                state.className = set
+                    ? 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[12px] font-bold whitespace-nowrap'
+                    : 'px-2.5 py-1 rounded-full bg-stone-200 text-stone-600 text-[12px] font-bold whitespace-nowrap';
+            }
+            applySensitiveLockState();
+        };
+
+        window.applySensitiveLockState = function () {
+            const locked = !window.isAdminUnlocked();
+            const banner = document.getElementById('sensitive-lock-banner');
+            const unlockRow = document.getElementById('admin-pin-unlock-row');
+            const setupHint = document.getElementById('admin-pin-setup-hint');
+            const err = document.getElementById('admin-pin-error');
+            if (banner) banner.classList.toggle('hidden', !locked);
+            if (unlockRow) unlockRow.classList.toggle('hidden', !hasAdminPin());
+            if (setupHint) setupHint.classList.toggle('hidden', hasAdminPin());
+            if (err) err.classList.add('hidden');
+            document.querySelectorAll('#owner-store-settings-panel form > [data-cfgsub]').forEach(el => {
+                const sub = el.getAttribute('data-cfgsub');
+                if (!SENSITIVE_SUBTABS.includes(sub)) return;
+                el.classList.toggle('pointer-events-none', locked);
+                el.classList.toggle('select-none', locked);
+                el.classList.toggle('opacity-40', locked);
+            });
+        };
+
+        window.unlockAdminPin = async function () {
+            const input = document.getElementById('admin-pin-input');
+            const err = document.getElementById('admin-pin-error');
+            const pin = (input ? input.value : '').trim();
+            if (!hasAdminPin()) { showToast('還沒設定管理員授權碼'); return; }
+            if (!pin) { if (err) err.classList.remove('hidden'); return; }
+            const hash = await hashText(pin);
+            if (hash !== window.storeProfileState.adminPinHash) {
+                if (err) err.classList.remove('hidden');
+                logAudit('安全', '授權碼解鎖失敗', '');
+                return;
+            }
+            try { sessionStorage.setItem(ADMIN_UNLOCK_KEY, String(Date.now() + 30 * 60 * 1000)); } catch (e) {}
+            if (input) input.value = '';
+            applySensitiveLockState();
+            logAudit('安全', '解鎖關鍵設定', '30 分鐘');
+            showToast('🔓 已解鎖關鍵設定（30 分鐘）');
+        };
+
+        window.saveAdminPin = async function () {
+            const a = (document.getElementById('cfg-admin-pin-new')?.value || '').trim();
+            const b = (document.getElementById('cfg-admin-pin-confirm')?.value || '').trim();
+            if (a.length < 4) { showToast('授權碼至少 4 碼'); return; }
+            if (a !== b) { showToast('兩次輸入不一致'); return; }
+            if (hasAdminPin() && !window.isSuperAdminSession && !window.isAdminUnlocked()) {
+                showToast('請先在「關鍵設定」解鎖後再修改授權碼');
+                return;
+            }
+            window.storeProfileState.adminPinHash = await hashText(a);
+            try { localStorage.setItem('xinyue_store_profile', JSON.stringify(window.storeProfileState)); } catch (e) {}
+            if (window.saveDynamicStoreProfileToCloud) { try { await window.saveDynamicStoreProfileToCloud(window.storeProfileState); } catch (e) {} }
+            const n1 = document.getElementById('cfg-admin-pin-new'), n2 = document.getElementById('cfg-admin-pin-confirm');
+            if (n1) n1.value = ''; if (n2) n2.value = '';
+            updateAdminPinStateUi();
+            logAudit('安全', '設定管理員授權碼', '');
+            showToast('🔐 管理員授權碼已儲存');
+        };
+
+        window.superResetAdminPin = async function () {
+            if (!window.isSuperAdminSession) { showToast('只有超級管理員可以清除授權碼'); return; }
+            window.storeProfileState.adminPinHash = '';
+            try { localStorage.setItem('xinyue_store_profile', JSON.stringify(window.storeProfileState)); } catch (e) {}
+            if (window.saveDynamicStoreProfileToCloud) { try { await window.saveDynamicStoreProfileToCloud(window.storeProfileState); } catch (e) {} }
+            try { sessionStorage.removeItem(ADMIN_UNLOCK_KEY); } catch (e) {}
+            updateAdminPinStateUi();
+            logAudit('安全', '超管清除管理員授權碼', '');
+            showToast('已清除授權碼，關鍵設定回到未上鎖狀態');
+        };
+
+        // 稽核包裝：主要操作自動寫入 LOG
+        window.addEventListener('load', () => {
+            const wrap = (name, type, label) => {
+                const orig = window[name];
+                if (typeof orig !== 'function') return;
+                window[name] = function (...args) {
+                    try { logAudit(type, label, args.length ? String(args[0] || '') : ''); } catch (e) {}
+                    return orig.apply(this, args);
+                };
+            };
+            wrap('updateOrderStatus', '訂單', '變更訂單狀態');
+            wrap('togglePaymentStatus', '收款', '切換收款狀態');
+            wrap('markDineInPaid', '收款', '內用已結帳');
+            wrap('markDineInUnsettled', '收款', '內用改未結帳');
+            wrap('settleDineIn', '收款', '內用補結帳');
+            wrap('toggleTableManualState', '桌況', '手動開桌/清桌');
+            wrap('toggleItemSoldOut', '菜單', '切換售完');
+            wrap('setItemStockLimit', '菜單', '設定庫存');
+            wrap('deleteOrderFromCloud', '訂單', '刪除訂單');
+            wrap('commitAllOwnerChanges', '設定', '儲存所有設定');
+            wrap('applyTableCount', '設定', '調整內用桌數');
+            updateOperatorChips();
+        });
 
         window.renderOwnerOrders = function(rawOrders) {
             updateOwnerOrientationUi();
@@ -6207,7 +6651,7 @@
 
         function switchReportType(type) {
             activeReportType = type;
-            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices'].forEach(t => {
+            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices', 'attendance'].forEach(t => {
                 const btn = document.getElementById(`rep-tab-${t}`);
                 if (btn) btn.className = t === type
                     ? 'px-3.5 py-2 rounded-xl text-[13px] font-bold bg-cream-100 text-wine-950 whitespace-nowrap'
@@ -6243,6 +6687,17 @@
                 });
                 const rows = Object.keys(hours).sort().map(slot => [slot, hours[slot].count, `$${hours[slot].rev}`]);
                 return { title: '時段銷售明細表', headers: ['營業時段', '成交筆數', '時段營業額'], rows };
+            }
+
+            if (activeReportType === 'attendance') {
+                const logs = (window.clockLogs || []).slice().sort((a, b) => b.inAt - a.inAt);
+                const rows = logs.map(r => {
+                    const inT = new Date(r.inAt);
+                    const outT = r.outAt ? new Date(r.outAt) : null;
+                    const dur = outT ? ((outT - inT) / 3600000).toFixed(2) : '未下班';
+                    return [r.date || localDateStr(inT), r.op || '未指定', fmtTimeOnly(r.inAt), outT ? fmtTimeOnly(r.outAt) : '-', dur];
+                });
+                return { title: '打卡記錄表', headers: ['日期', '操作者', '上班', '下班', '工時（小時）'], rows };
             }
 
             if (activeReportType === 'txDetails') {
@@ -6696,5 +7151,27 @@
             }
         }, { passive: true });
     </script>
+    <!-- 操作者輸入 -->
+    <div id="operator-modal" class="fixed inset-0 z-[75] hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="skipOperatorPrompt()"></div>
+        <div class="relative min-h-full flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-3xl bg-[#fffcf7] text-wine-950 p-6 shadow-2xl border-2 border-gold-400 space-y-4">
+                <div>
+                    <h3 class="font-serif text-xl font-black text-wine-900">今天由誰操作？</h3>
+                    <p class="text-[13px] text-stone-500 mt-1">填一次就好，之後的 LOG 與打卡都會記在這位操作者名下</p>
+                </div>
+                <input type="text" id="operator-name-input" list="operator-name-list" placeholder="例如：小王 / 阿明 / 老闆" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-cream-300 text-[15px]">
+                <datalist id="operator-name-list"></datalist>
+                <div class="flex items-center gap-2 text-[13px] text-stone-600">
+                    <input type="checkbox" id="operator-remember" checked class="w-4 h-4 accent-wine-800">
+                    <span>記住這個名字（下次自動帶入）</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="skipOperatorPrompt()" class="py-2.5 rounded-xl bg-white border border-stone-300 text-stone-600 text-[13px] font-bold">稍後再說</button>
+                    <button type="button" onclick="confirmOperatorName()" class="py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-black">確認並打卡</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
