@@ -6084,7 +6084,8 @@
         };
 
         window.applySensitiveLockState = function () {
-            const locked = !window.isAdminUnlocked();
+            // 尚未設定授權碼時不鎖（避免新裝機無法設定），設定後才啟用第二道鎖
+            const locked = hasAdminPin() && !window.isAdminUnlocked();
             const banner = document.getElementById('sensitive-lock-banner');
             const unlockRow = document.getElementById('admin-pin-unlock-row');
             const setupHint = document.getElementById('admin-pin-setup-hint');
