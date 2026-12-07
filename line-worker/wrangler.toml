@@ -1,0 +1,12 @@
+name = "line-pickup-notify"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# 1) 先建立 KV：wrangler kv namespace create LINE_KV
+# 2) 把回傳的 id 貼到下面
+[[kv_namespaces]]
+binding = "LINE_KV"
+id = "請貼上_KV_ID"
+
+# ADMIN_TOKEN 不要寫在這裡，用：
+#   wrangler secret put ADMIN_TOKEN

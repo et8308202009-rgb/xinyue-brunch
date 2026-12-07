@@ -909,6 +909,40 @@
                         </div>
                     </div>
 
+                    <!-- 📣 LINE 取餐通知（加購開通） -->
+                    <div id="cfg-card-line-notify" data-cfgsub="basic" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
+                            <div>
+                                <h3 class="font-serif text-lg font-bold text-wine-900">📣 LINE 取餐通知（加購開通）</h3>
+                                <p class="text-[13px] text-stone-500 mt-0.5">客人加店家 LINE 官方帳號並回傳訂單編號後，後台按「通知取餐」就會推播取餐通知</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[13px] font-bold whitespace-nowrap shrink-0">加購 NT$1,800</span>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="cfg-line-notify-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-[#06C755] cursor-pointer">
+                            <span class="font-bold text-wine-950 text-[13px]">啟用 LINE 取餐通知</span>
+                        </label>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13px]">
+                            <div>
+                                <label class="block text-stone-600 mb-1">通知伺服器網址（line-worker）</label>
+                                <input type="text" id="cfg-line-notify-url" oninput="markOwnerHasUnsavedChanges()" placeholder="https://xxx.workers.dev" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-stone-600 mb-1">店家通知金鑰（store key）</label>
+                                <input type="password" id="cfg-line-notify-key" oninput="markOwnerHasUnsavedChanges()" placeholder="向創峰索取" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl bg-cream-100 border border-cream-300 text-[13px] text-stone-600 leading-relaxed space-y-1">
+                            <div>① 店家申請 LINE 官方帳號（Messaging API），把 Channel Access Token／Secret 交給創峰設定到通知伺服器。</div>
+                            <div>② 客人加好友後，把訂單編號（例如 <strong>#123</strong>）傳給店家 LINE，即完成綁定。</div>
+                            <div>③ 店家電話請填好（上方店家資訊），推播訊息會自動帶入。</div>
+                            <div class="text-stone-500">※ LINE 推播額度與費用由店家自己的 LINE 方案負擔；未綁定的客人不會收到通知。</div>
+                        </div>
+                    </div>
+
                     <!-- 外送平台 API 與電子發票設定卡片 -->
                     <div id="cfg-card-delivery" data-cfgsub="delivery" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
@@ -2884,6 +2918,9 @@
             autoPrintReceipt: false,
             printerMode: 'bitmap',
             printerPaper: '80mm',
+            lineNotifyEnabled: false,
+            lineNotifyWorkerUrl: '',
+            lineNotifyStoreKey: '',
             printCopies: 1,
             printTiming: 'dinein_immediate_takeout_confirm',
             dineInPayMode: 'postpay',
@@ -4030,6 +4067,9 @@
                 autoPrintReceipt: !!document.getElementById('cfg-auto-print-receipt')?.checked,
                 printerMode: document.getElementById('cfg-printer-mode')?.value || 'bitmap',
                 printerPaper: document.getElementById('cfg-printer-paper')?.value || '80mm',
+                lineNotifyEnabled: !!document.getElementById('cfg-line-notify-enabled')?.checked,
+                lineNotifyWorkerUrl: document.getElementById('cfg-line-notify-url')?.value.trim() || '',
+                lineNotifyStoreKey: document.getElementById('cfg-line-notify-key')?.value.trim() || '',
                 printCopies: Number(document.getElementById('cfg-print-copies')?.value || 1),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
@@ -4148,6 +4188,9 @@
             setChk('cfg-device-cloud-relay', localStorage.getItem('xinyue_device_cloud_relay') === '1');
             setVal('cfg-printer-mode', normalizePrinterMode(p.printerMode));
             setVal('cfg-printer-paper', p.printerPaper || '80mm');
+            setChk('cfg-line-notify-enabled', !!p.lineNotifyEnabled);
+            setVal('cfg-line-notify-url', p.lineNotifyWorkerUrl || '');
+            setVal('cfg-line-notify-key', p.lineNotifyStoreKey || '');
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
             setVal('cfg-dinein-pay-mode', p.dineInPayMode || 'postpay');
@@ -4451,6 +4494,36 @@
                 return;
             }
             window.printOrderReceipt(order, false);
+        };
+
+        // 📣 LINE 取餐通知（透過 line-worker 推播給已綁定的客人）
+        window.notifyPickup = async function(orderId) {
+            const p = window.storeProfileState || {};
+            const list = (window.getCloudOrders ? window.getCloudOrders() : []).concat(window.myLocalOrders || []);
+            const order = list.find(o => o.id === orderId);
+            if (!order) { showToast('找不到該筆訂單資料'); return; }
+            if (!p.lineNotifyEnabled || !p.lineNotifyWorkerUrl || !p.lineNotifyStoreKey) {
+                showToast('尚未開通 LINE 通知，請到「店舖與 API 設定」填寫伺服器網址與金鑰');
+                return;
+            }
+            const items = (order.items || []).map(i => `${i.name}×${i.qty}`).join('、');
+            const payText = order.paymentStatus === 'paid' ? '已付款' : '取餐時付款';
+            const message = `【${p.storeName || '店家'}】取餐通知\n取餐號：#${order.orderNumber}\n${items}\n合計：$${order.totalPrice}\n${payText}\n請到櫃檯取餐，謝謝！`;
+            try {
+                const res = await fetch(String(p.lineNotifyWorkerUrl).replace(/\/+$/, '') + '/notify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-store-key': p.lineNotifyStoreKey },
+                    body: JSON.stringify({ storeId: STORE_ID, orderNumber: order.orderNumber, message })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.ok) {
+                    showToast(`📣 已通知 #${order.orderNumber} 取餐`);
+                } else {
+                    showToast('通知失敗：' + (data.error || ('HTTP ' + res.status)));
+                }
+            } catch (e) {
+                showToast('通知失敗，請檢查網路或伺服器網址');
+            }
         };
 
         window.testReceiptPrintSample = function() {
@@ -6444,6 +6517,7 @@
                             </div>
                             ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵叫司機</button>`}</div>` : ''}
                             ${(!isCancelled && order.diningType !== '內用' && order.paymentMethod !== 'platform_paid') ? `<button type="button" onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="w-full py-2 rounded-xl ${isPaid ? 'bg-cream-200 hover:bg-cream-300 text-stone-700 border border-stone-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[13px] font-bold transition">${isPaid ? '✓ 已收款（點一下改回未付）' : '💰 標記已收款'}</button>` : ''}
+                            ${(!isCancelled && window.storeProfileState?.lineNotifyEnabled) ? `<button type="button" onclick="window.notifyPickup('${order.id}')" class="w-full py-2 rounded-xl bg-[#06C755] hover:brightness-110 text-white text-[13px] font-bold transition">📣 通知取餐</button>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-bold">接單開始製作</button></div>`
                                 : isUnsettled ? `<div class="space-y-2">
                                         <div class="px-3 py-2 rounded-xl bg-orange-100 border-2 border-orange-400 text-orange-900 text-[13px] font-bold text-center">🧾 先畫單用餐，離場前結帳</div>
@@ -7058,6 +7132,15 @@
 
             detailContainer.innerHTML = `
                 <div class="p-4 rounded-2xl bg-cream-100 border border-gold-400/50 text-center font-serif font-bold text-wine-900">${statusText}</div>
+                ${(() => {
+                    const lineHref = window.resolveSocialHref ? window.resolveSocialHref('line', window.storeProfileState?.lineUrl) : '';
+                    if (!window.storeProfileState?.lineNotifyEnabled || !lineHref || target.status === 'cancelled') return '';
+                    return `<div class="p-4 rounded-2xl bg-[#06C755]/10 border-2 border-[#06C755]/45 space-y-2">
+                        <p class="font-bold text-wine-900 text-[15px]">📣 想收到取餐通知？</p>
+                        <p class="text-[13px] text-stone-600 leading-relaxed">加入店家 LINE 後，把訂單編號 <strong class="text-wine-900">#${target.orderNumber}</strong> 傳給店家，餐點好了會用 LINE 通知你。</p>
+                        <a href="${lineHref}" target="_blank" rel="noopener" class="block text-center py-2.5 rounded-xl bg-[#06C755] hover:brightness-110 text-white font-bold text-[13px] transition">加入 LINE 並回傳編號</a>
+                    </div>`;
+                })()}
                 ${googleReviewCardHtml}
                 <div class="p-3 rounded-xl bg-white border border-cream-200 text-[13px] space-y-1.5">
                     <div class="flex justify-between"><span>取餐編號：</span><strong class="text-base text-wine-900">#${target.orderNumber}</strong></div>
