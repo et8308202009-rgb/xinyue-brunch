@@ -1,7 +1,7 @@
 # 創峰智慧餐飲系統 — 推廣網站（分頁版）
 
 對外攬客用的行銷網站（黑金風格），與點餐系統本體無關。
-**原本一頁式已拆成 6 個分頁**，架構對齊同業（eat-g）的做法。
+**原本一頁式已拆成多個分頁**（8 個主要頁＋條款／隱私 2 頁），架構對齊同業（eat-g）的做法。
 
 ## 網址
 
@@ -10,8 +10,10 @@
 | 首頁 | `/promo/` | Hero＋精選優勢 6 格＋五步摘要＋方案摘要＋4 題 FAQ＋CTA |
 | 功能介紹 | `/promo/features.html` | 9 項功能詳述＋金流物流架構＋第三方串接（外送平台／車隊／金流／發票） |
 | 價格 | `/promo/pricing.html` | 兩方案＋4 張加購＋比較表＋代辦價目＋試算器 |
+| 政府補助 | `/promo/subsidy.html` | 補助額度、四類補助、申請流程、官方申請入口 |
+| 方案比較 | `/promo/compare.html` | 與 7 家同業對照 |
 | 怎麼開始 | `/promo/start.html` | 五步流程（6 張實機截圖）＋卡住找誰 |
-| 常見問題 | `/promo/faq.html` | 8 題 FAQ |
+| 常見問題 | `/promo/faq.html` | 9 題 FAQ |
 | 聯絡我們 | `/promo/contact.html` | 表單＋電話／Email＋三步流程 |
 | 服務條款 | `/promo/terms.html` | 法律頁 |
 | 隱私權政策 | `/promo/privacy.html` | 法律頁 |
@@ -21,9 +23,10 @@
 ## 分頁是怎麼產生的
 
 站上只有靜態 HTML，**沒有建置流程**，GitHub Pages 直接服務。
-共用的頁首／頁尾／CSS／JS 目前複製在每個檔案裡（6 份）。
+共用的頁首／頁尾／CSS／JS 目前複製在每個檔案裡。
 
-> ⚠️ 改導覽列或頁尾時，**6 個檔案都要改**（index / features / pricing / start / faq / contact）。
+> ⚠️ 改導覽列或頁尾時，**8 個有導覽列的檔案都要改**（index / features / pricing / compare / start / faq / contact / subsidy）。
+> terms、privacy 只有簡易頁首，沒有主導覽列。
 > 若之後常改，可改成建置腳本產生，但會多一層維運成本。
 
 ## 要改價格 / 文案時
