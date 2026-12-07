@@ -74,6 +74,8 @@ https://line-pickup-notify.xxxx.workers.dev/line/webhook?store=xinyue-brunch
 
 ## 注意
 
+- **如果店家原本的 Webhook 指到其他服務（例如 Make.com）**：一個 Messaging API Channel 同時只能有一個 Webhook，換成這個 Worker 會讓原本的服務收不到。
+  解法：部署時設定環境變數 `FORWARD_WEBHOOK_URL` 指向原本的 Webhook（例如 `wrangler secret put FORWARD_WEBHOOK_URL`），Worker 會驗簽後把原始事件轉發過去，新舊並存。
 - `storeKey` 目前存在店家設定（Firestore）並同步到前台，**只適合 MVP**；正式對外建議改成只存在 Worker KV、由後台登入後才取得。
 - 綁定資料存在 KV，保留 7 天（`expirationTtl`）。
 - LINE 免費方案每月約 200 則推播，超過由店家自己的 LINE 方案負擔。

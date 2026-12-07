@@ -56,7 +56,7 @@ async function lineApi(token, path, payload) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -95,6 +95,16 @@ export default {
       if (!constantTimeEqual(signature, expected)) return json({ ok: false, error: 'BAD_SIGNATURE' }, 401);
 
       const data = JSON.parse(body || '{}');
+
+      // 可選：把原始 webhook 轉發給既有服務（例如 Make.com），新舊並存
+      if (env.FORWARD_WEBHOOK_URL) {
+        ctx.waitUntil(fetch(env.FORWARD_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-line-signature': signature },
+          body
+        }).catch(() => {}));
+      }
+
       for (const event of data.events || []) {
         if (event.type !== 'message' || event.message?.type !== 'text') continue;
         const match = String(event.message.text || '').trim().match(/^#?\s*(\d{1,6})$/);
