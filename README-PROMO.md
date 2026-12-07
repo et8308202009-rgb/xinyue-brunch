@@ -7,18 +7,18 @@
 
 | 頁面 | 路徑 | 內容 |
 |---|---|---|
-| 首頁 | `/promo/` | Hero＋精選優勢 6 格＋五步摘要＋方案摘要＋4 題 FAQ＋CTA |
-| 功能介紹 | `/promo/features.html` | 9 項功能詳述＋金流物流架構＋第三方串接（外送平台／車隊／金流／發票） |
-| 價格 | `/promo/pricing.html` | 兩方案＋4 張加購＋比較表＋代辦價目＋試算器 |
-| 政府補助 | `/promo/subsidy.html` | 補助額度、四類補助、申請流程、官方申請入口 |
-| 方案比較 | `/promo/compare.html` | 與 7 家同業對照 |
-| 怎麼開始 | `/promo/start.html` | 五步流程（6 張實機截圖）＋卡住找誰 |
-| 常見問題 | `/promo/faq.html` | 9 題 FAQ |
-| 聯絡我們 | `/promo/contact.html` | 表單＋電話／Email＋三步流程 |
-| 服務條款 | `/promo/terms.html` | 法律頁 |
-| 隱私權政策 | `/promo/privacy.html` | 法律頁 |
+| 首頁 | `/` | Hero＋精選優勢 6 格＋五步摘要＋方案摘要＋4 題 FAQ＋CTA |
+| 功能介紹 | `/features.html` | 9 項功能詳述＋金流物流架構＋第三方串接（外送平台／車隊／金流／發票） |
+| 價格 | `/pricing.html` | 兩方案＋4 張加購＋比較表＋代辦價目＋試算器 |
+| 政府補助 | `/subsidy.html` | 補助額度、四類補助、申請流程、官方申請入口 |
+| 方案比較 | `/compare.html` | 與 7 家同業對照 |
+| 怎麼開始 | `/start.html` | 五步流程（6 張實機截圖）＋卡住找誰 |
+| 常見問題 | `/faq.html` | 9 題 FAQ |
+| 聯絡我們 | `/contact.html` | 表單＋電話／Email＋三步流程 |
+| 服務條款 | `/terms.html` | 法律頁 |
+| 隱私權政策 | `/privacy.html` | 法律頁 |
 
-實機 DEMO：`https://et8308202009-rgb.github.io/xinyue-brunch/`
+官網：`https://chuangfeng.live/`　實機 DEMO：`https://chuangfeng.live/xinyue/`
 
 ## 分頁是怎麼產生的
 
@@ -87,7 +87,7 @@
 - 要調整倍率，改各頁 CSS 的 `body.text-large [class*="text-[15px]"]` 規則即可。
 ## 方案比較頁（compare.html）
 
-- 網址：`/promo/compare.html`，導覽列「方案比較」可進入。
+- 網址：`/compare.html`，導覽列「方案比較」可進入。
 - 表格 7 欄 × 13 列：我們 vs 5 種市場常見做法（連鎖 POS 訂閱制、外送平台後台、抽成型平台、免費 App、客製外包）。
 - **具名比較（2026-12-06 更新）**：iCHEF、快一點 QuickClick、微碧 WEIBY、肚肚 dudoo、你訂 Nidin、inline、普市集 Posky，共 8 欄（含我們）× 10 個項目。
 - 價格來源：各品牌**官網公開頁面**（iCHEF 定價頁、快一點價格頁、微碧定價頁、肚肚 POS 頁、普市集免費版頁）；官網沒寫的欄位一律寫「官網未標示」，**不補第三方數字**。
@@ -136,3 +136,17 @@
 7. **PRICING / QUICK FAQ / CTA**
 
 推銷時建議順序：先給「三筆錢」那一段，再開實機 DEMO，最後才談方案。
+## 網站結構（2026/12 起）
+
+| 位置 | 內容 |
+|---|---|
+| `chuangfeng.live/` | 官網（本資料夾的推廣頁，GitHub Pages 根目錄） |
+| `chuangfeng.live/xinyue/` | 昕悅點餐系統（`xinyue/` 資料夾） |
+
+### 新店家怎麼開
+
+1. 複製 `xinyue/` 成新資料夾（例如 `store-b/`），裡面的 `index.html`、`sw.js`、`manifest.json`、三張 icon 一起帶走。
+2. 改 `index.html` 裡的 `STORE_ID`、Firebase 設定與 `ALLOWED_DOMAINS`。
+3. 網址就是 `chuangfeng.live/store-b/`。
+
+> 推廣頁根目錄的 DEMO 連結目前指向 `xinyue/`，新店家上線後可以再加一個入口。

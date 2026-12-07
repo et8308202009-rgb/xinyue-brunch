@@ -1,4 +1,4 @@
-﻿# 昕悅早午餐．一鍵部署（GitHub Pages + Firestore 安全規則）
+# 昕悅早午餐．一鍵部署（GitHub Pages + Firestore 安全規則）
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 Set-Location -LiteralPath $PSScriptRoot
@@ -50,15 +50,15 @@ try {
     Write-Host "等待 GitHub Pages 重新建置（約 60 秒）..." -ForegroundColor Yellow
     Start-Sleep -Seconds 60
     try {
-        $r = Invoke-WebRequest 'https://et8308202009-rgb.github.io/xinyue-brunch/' -UseBasicParsing -TimeoutSec 30
+        $r = Invoke-WebRequest 'https://chuangfeng.live/' -UseBasicParsing -TimeoutSec 30
         Write-Host "線上狀態：HTTP $($r.StatusCode)  OK" -ForegroundColor Green
     } catch {
         Write-Host "線上檢查失敗：$($_.Exception.Message)" -ForegroundColor Red
     }
 
     Write-Host ""
-    Write-Host "完成！網站網址：" -ForegroundColor Cyan
-    Write-Host "https://et8308202009-rgb.github.io/xinyue-brunch/" -ForegroundColor Cyan
+    Write-Host "完成！官網網址：" -ForegroundColor Cyan
+    Write-Host "https://chuangfeng.live/" -ForegroundColor Cyan
 } catch {
     Write-Host ""
     Write-Host "發生錯誤：$($_.Exception.Message)" -ForegroundColor Red
