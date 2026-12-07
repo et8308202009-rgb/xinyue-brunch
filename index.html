@@ -10,6 +10,15 @@
     <meta property="og:description" content="專為台灣早午餐、小吃與職人名店打造的雲端點餐接單系統。掃碼點餐、KDS 廚房看板、出單機列印、限量庫存、六大報表。0% 抽成，一次性建置 NT$9,800 起。">
     <meta property="og:locale" content="zh_TW">
     <link rel="canonical" href="https://chuangfeng.live/">
+    <script>
+        // 舊桌牌 QR 指向根目錄（?table=…／?mode=owner），轉到新的點餐系統路徑
+        (function () {
+            var q = window.location.search;
+            if (/[?&](table|mode|order|store)=/.test(q)) {
+                window.location.replace('xinyue/' + q);
+            }
+        })();
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070709'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' fill='%23e2c06d' text-anchor='middle'%3E創%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
