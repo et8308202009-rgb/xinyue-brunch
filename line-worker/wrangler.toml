@@ -6,7 +6,7 @@ compatibility_date = "2025-01-01"
 # 2) 把回傳的 id 貼到下面
 [[kv_namespaces]]
 binding = "LINE_KV"
-id = "請貼上_KV_ID"
+id = "1d47aae2f376403db79250a4aaf2ce81"
 
 # ADMIN_TOKEN 不要寫在這裡，用：
 #   wrangler secret put ADMIN_TOKEN

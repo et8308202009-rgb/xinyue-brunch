@@ -4522,7 +4522,7 @@
                     showToast('通知失敗：' + (data.error || ('HTTP ' + res.status)));
                 }
             } catch (e) {
-                showToast('通知失敗，請檢查網路或伺服器網址');
+                showToast('通知失敗：' + ((e && e.message) ? e.message : '請檢查網路或伺服器網址'));
             }
         };
 

@@ -16,10 +16,17 @@
 
 const KV = (env) => env.LINE_KV;
 
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'content-type, x-store-key, x-admin-token',
+  'access-control-max-age': '86400'
+};
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8' }
+    headers: { 'content-type': 'application/json; charset=utf-8', ...CORS_HEADERS }
   });
 }
 
@@ -59,6 +66,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
 
     if (request.method === 'GET' && path === '/health') {
       return json({ ok: true, service: 'line-pickup-notify' });
