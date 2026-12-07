@@ -8,7 +8,7 @@
 | 頁面 | 路徑 | 內容 |
 |---|---|---|
 | 首頁 | `/promo/` | Hero＋精選優勢 6 格＋五步摘要＋方案摘要＋4 題 FAQ＋CTA |
-| 功能介紹 | `/promo/features.html` | 9 項功能詳述＋金流物流架構 |
+| 功能介紹 | `/promo/features.html` | 9 項功能詳述＋金流物流架構＋第三方串接（外送平台／車隊／金流／發票） |
 | 價格 | `/promo/pricing.html` | 兩方案＋4 張加購＋比較表＋代辦價目＋試算器 |
 | 怎麼開始 | `/promo/start.html` | 五步流程（6 張實機截圖）＋卡住找誰 |
 | 常見問題 | `/promo/faq.html` | 8 題 FAQ |
@@ -36,6 +36,7 @@
 | 試算器邏輯 | 各頁頁尾的 `function recalcQuote()`（以 `pricing.html` 為準）|
 | 五步流程 | `start.html` |
 | 功能說明 | `features.html` |
+| 第三方串接內容 | `features.html` 的 `id="integrations"`（首頁摘要在 `index.html`）|
 | FAQ | `faq.html`（首頁只有 4 題摘要）|
 | 電話／Email | 搜尋 `0909494143`、`service@chuangfeng.live` |
 | 導覽列 | 每個檔案的 `<header>`（約在檔案前面）|
