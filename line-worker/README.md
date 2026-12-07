@@ -6,7 +6,7 @@
 ## 運作方式
 
 1. 客人在官網下單 → 訂單頁顯示：「加入 LINE 並回傳訂單編號」
-2. 客人加店家 LINE、傳送 `#123`（訂單編號）
+2. 客人加店家 LINE、傳送 `123`（只打數字即可，`#123`、`訂單123`、全形數字也接受）
 3. Worker 收到 webhook、驗簽、把 `orderNumber → lineUserId` 存進 KV，並回覆「已綁定」
 4. 店家在後台按「📣 通知取餐」→ Worker 用店家的 Channel Token 推播訊息
 
@@ -67,7 +67,7 @@ https://line-pickup-notify.xxxx.workers.dev/line/webhook?store=xinyue-brunch
 
 ## 測試
 
-1. 客人加店家 LINE，傳 `#訂單編號`
+1. 客人加店家 LINE，傳 `訂單編號`（純數字即可）
 2. 應收到「✅ 已綁定訂單 #123」
 3. 後台該筆訂單按「📣 通知取餐」→ 客人收到取餐通知
 4. 沒綁定就按 → 會提示「客人尚未綁定 LINE」

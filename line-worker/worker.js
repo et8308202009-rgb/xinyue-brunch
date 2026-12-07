@@ -49,6 +49,17 @@ function constantTimeEqual(a, b) {
   return diff === 0;
 }
 
+// 客人可以只輸入「123」，也接受 #123、訂單123、取餐號 123、全形數字
+function extractOrderNumber(text) {
+  const normalized = String(text || '')
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+    .replace(/\s+/g, ' ')
+    .trim();
+  const m = normalized.match(/^(?:#|訂單|取餐|取餐號|編號|號碼)?[\s:：#]*(\d{1,6})$/);
+  if (!m) return null;
+  return String(parseInt(m[1], 10));
+}
+
 async function lineApi(token, path, payload) {
   const res = await fetch('https://api.line.me' + path, {
     method: 'POST',
@@ -118,15 +129,14 @@ export default {
 
       for (const event of data.events || []) {
         if (event.type !== 'message' || event.message?.type !== 'text') continue;
-        const match = String(event.message.text || '').trim().match(/^#?\s*(\d{1,6})$/);
-        if (!match) continue;
-        const orderNumber = match[1];
+        const orderNumber = extractOrderNumber(event.message.text);
+        if (!orderNumber) continue;
         await KV(env).put(`bind:${storeId}:${orderNumber}`, event.source.userId, { expirationTtl: 60 * 60 * 24 * 7 });
         await lineApi(cfg.channelToken, '/v2/bot/message/reply', {
           replyToken: event.replyToken,
           messages: [{
             type: 'text',
-            text: `✅ 已綁定訂單 #${orderNumber}\n餐點做好時，店家會用 LINE 通知你取餐。`
+            text: `✅ 已綁定取餐編號 ${orderNumber}\n餐點做好時，店家會用 LINE 通知你取餐。`
           }]
         });
       }

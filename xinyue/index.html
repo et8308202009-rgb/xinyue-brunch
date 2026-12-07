@@ -933,12 +933,17 @@
                                 <label class="block text-stone-600 mb-1">店家通知金鑰（store key）</label>
                                 <input type="password" id="cfg-line-notify-key" oninput="markOwnerHasUnsavedChanges()" placeholder="向創峰索取" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
                             </div>
+                            <div>
+                                <label class="block text-stone-600 mb-1">LINE 官方帳號 ID（客人一鍵帶入用）</label>
+                                <input type="text" id="cfg-line-oa-id" oninput="markOwnerHasUnsavedChanges()" placeholder="@dsl6859u" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono">
+                            </div>
                         </div>
 
                         <div class="p-3.5 rounded-2xl bg-cream-100 border border-cream-300 text-[13px] text-stone-600 leading-relaxed space-y-1">
                             <div>① 店家申請 LINE 官方帳號（Messaging API），把 Channel Access Token／Secret 交給創峰設定到通知伺服器。</div>
-                            <div>② 客人加好友後，把訂單編號（例如 <strong>#123</strong>）傳給店家 LINE，即完成綁定。</div>
-                            <div>③ 店家電話請填好（上方店家資訊），推播訊息會自動帶入。</div>
+                            <div>② 客人加好友後，輸入取餐編號（只打 <strong>123</strong> 也可以，不用加 #）即完成綁定。</div>
+                            <div>③ 填好上面的官方帳號 ID，客人訂單頁的按鈕會自動幫他填好編號，按送出就好。</div>
+                            <div>④ 店家電話請填好（上方店家資訊），推播訊息會自動帶入。</div>
                             <div class="text-stone-500">※ LINE 推播額度與費用由店家自己的 LINE 方案負擔；未綁定的客人不會收到通知。</div>
                         </div>
                     </div>
@@ -2921,6 +2926,7 @@
             lineNotifyEnabled: false,
             lineNotifyWorkerUrl: '',
             lineNotifyStoreKey: '',
+            lineOaId: '',
             printCopies: 1,
             printTiming: 'dinein_immediate_takeout_confirm',
             dineInPayMode: 'postpay',
@@ -4070,6 +4076,7 @@
                 lineNotifyEnabled: !!document.getElementById('cfg-line-notify-enabled')?.checked,
                 lineNotifyWorkerUrl: document.getElementById('cfg-line-notify-url')?.value.trim() || '',
                 lineNotifyStoreKey: document.getElementById('cfg-line-notify-key')?.value.trim() || '',
+                lineOaId: document.getElementById('cfg-line-oa-id')?.value.trim() || '',
                 printCopies: Number(document.getElementById('cfg-print-copies')?.value || 1),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
@@ -4191,6 +4198,7 @@
             setChk('cfg-line-notify-enabled', !!p.lineNotifyEnabled);
             setVal('cfg-line-notify-url', p.lineNotifyWorkerUrl || '');
             setVal('cfg-line-notify-key', p.lineNotifyStoreKey || '');
+            setVal('cfg-line-oa-id', p.lineOaId || '');
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
             setVal('cfg-dinein-pay-mode', p.dineInPayMode || 'postpay');
@@ -7133,12 +7141,20 @@
             detailContainer.innerHTML = `
                 <div class="p-4 rounded-2xl bg-cream-100 border border-gold-400/50 text-center font-serif font-bold text-wine-900">${statusText}</div>
                 ${(() => {
-                    const lineHref = window.resolveSocialHref ? window.resolveSocialHref('line', window.storeProfileState?.lineUrl) : '';
-                    if (!window.storeProfileState?.lineNotifyEnabled || !lineHref || target.status === 'cancelled') return '';
+                    if (!window.storeProfileState?.lineNotifyEnabled || target.status === 'cancelled') return '';
+                    const p = window.storeProfileState || {};
+                    const oaId = (p.lineOaId || '').trim();
+                    const fallbackHref = window.resolveSocialHref ? window.resolveSocialHref('line', p.lineUrl) : '';
+                    if (!oaId && !fallbackHref) return '';
+                    const num = String(target.orderNumber);
+                    const href = oaId ? `https://line.me/R/oaMessage/${oaId}/?${encodeURIComponent(num)}` : fallbackHref;
+                    const hint = oaId
+                        ? `按下方按鈕會打開店家 LINE，訊息框已幫你填好 <strong class="text-wine-900">${num}</strong>，直接按送出就好。`
+                        : `加入店家 LINE 後，把取餐編號 <strong class="text-wine-900">${num}</strong> 傳給店家，餐點好了會通知你。`;
                     return `<div class="p-4 rounded-2xl bg-[#06C755]/10 border-2 border-[#06C755]/45 space-y-2">
                         <p class="font-bold text-wine-900 text-[15px]">📣 想收到取餐通知？</p>
-                        <p class="text-[13px] text-stone-600 leading-relaxed">加入店家 LINE 後，把訂單編號 <strong class="text-wine-900">#${target.orderNumber}</strong> 傳給店家，餐點好了會用 LINE 通知你。</p>
-                        <a href="${lineHref}" target="_blank" rel="noopener" class="block text-center py-2.5 rounded-xl bg-[#06C755] hover:brightness-110 text-white font-bold text-[13px] transition">加入 LINE 並回傳編號</a>
+                        <p class="text-[13px] text-stone-600 leading-relaxed">${hint}</p>
+                        <a href="${href}" target="_blank" rel="noopener" class="block text-center py-2.5 rounded-xl bg-[#06C755] hover:brightness-110 text-white font-bold text-[13px] transition">${oaId ? '📩 開啟 LINE 並送出編號' : '加入 LINE 並回傳編號'}</a>
                     </div>`;
                 })()}
                 ${googleReviewCardHtml}
