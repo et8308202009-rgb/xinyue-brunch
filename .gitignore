@@ -2,3 +2,5 @@ _preview*.png
 給我填_*.txt
 
 line-worker/.admin-token.tmp
+
+line-worker/.wrangler/
