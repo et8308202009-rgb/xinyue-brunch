@@ -48,6 +48,20 @@
 - **表單送出**：複製明細 + 顯示成功訊息 + 提供「用 Email 寄出」按鈕（`mailto:` 到 service@chuangfeng.live）。
   ※ 目前**沒有後端收單**；要真的收信需接 Formspree／Google Form／自家 API。
 
+## 右側浮動聯絡面板（LINE／電話／Email）
+
+- 元件：`assets/contact-dock.js`（自動建立 DOM）＋ `assets/contact-dock.css`；每個 HTML 檔在 `</body>` 前都有兩行 include。
+- 行為：桌機滑鼠移到右側按鈕上會展開面板（QR Code＋電話＋Email）；手機會先展開面板，按「用手機加好友」才開 LINE。按 `Esc` 或面板右上角 `✕` 可關閉。
+- 要改資料：改 `assets/contact-dock.js` 最上方的 `LINE_URL`（目前 `https://lin.ee/SF8Ovts`）、`PHONE_DISPLAY`／`PHONE_TEL`、`MAIL`。
+- 要換 QR Code：直接換掉 `assets/line-qr.png`（正方形、白底，建議 320×320 以上）。
+- 預覽展開狀態：任何一頁網址加 `?dock=open`。
+- 新增頁面時，把下面兩行貼在 `</body>` 前：
+
+```html
+<link rel="stylesheet" href="assets/contact-dock.css">
+<script src="assets/contact-dock.js" defer></script>
+```
+
 ## 截圖（`img/`）
 
 `step-menu / step-stock / step-printer / step-qr / step-orders / step-reports`（JPEG，1100px，75–110KB）。
@@ -56,7 +70,6 @@
 ## 待補資料
 
 - 公司統一編號與營業地址
-- LINE 官方帳號（可加速轉換）
 - 正式網域（現在掛在 GitHub Pages 子路徑）
 - 後端收單服務（目前表單只複製＋開信件草稿）
 

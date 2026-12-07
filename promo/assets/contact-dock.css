@@ -1,0 +1,213 @@
+/* 創峰推廣頁：右側浮動聯絡面板（LINE／電話／Email） */
+.cf-dock {
+    position: fixed;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: inherit;
+}
+.cf-dock-btn {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+.cf-dock-btn:hover,
+.cf-dock-btn:focus-visible {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+    outline: none;
+}
+.cf-dock-line {
+    background: linear-gradient(140deg, #2ce07d, #06c755);
+    color: #04210f;
+    font-weight: 900;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+}
+.cf-dock-line::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(6, 199, 85, 0.55);
+    animation: cf-dock-pulse 2.8s ease-out infinite;
+    pointer-events: none;
+}
+@keyframes cf-dock-pulse {
+    0% { transform: scale(0.92); opacity: 0.85; }
+    70% { transform: scale(1.3); opacity: 0; }
+    100% { opacity: 0; }
+}
+.cf-dock-call {
+    background: linear-gradient(140deg, #3a3325, #17140d);
+    color: #f3dca6;
+    border-color: rgba(226, 192, 109, 0.55);
+    font-size: 20px;
+}
+.cf-dock-mail {
+    background: linear-gradient(140deg, #26272e, #121319);
+    color: #e7e7ea;
+    font-size: 18px;
+}
+.cf-dock-tip {
+    position: absolute;
+    right: 64px;
+    top: 50%;
+    transform: translate(4px, -50%);
+    white-space: nowrap;
+    background: rgba(8, 9, 12, 0.96);
+    border: 1px solid rgba(226, 192, 109, 0.35);
+    color: #f4e6c3;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.cf-dock-btn:hover .cf-dock-tip,
+.cf-dock-btn:focus-visible .cf-dock-tip {
+    opacity: 1;
+    transform: translate(0, -50%);
+}
+.cf-dock-panel {
+    position: absolute;
+    right: 66px;
+    top: 50%;
+    width: 330px;
+    transform: translate(10px, -50%);
+    background: linear-gradient(160deg, rgba(24, 21, 15, 0.98), rgba(10, 11, 14, 0.99));
+    border: 1px solid rgba(226, 192, 109, 0.42);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.62);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+}
+.cf-dock.open .cf-dock-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+}
+.cf-dock-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #f7efd9;
+    font-weight: 800;
+    font-size: 15px;
+}
+.cf-dock-close {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbc6b8;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+.cf-dock-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+.cf-dock-note {
+    margin: 6px 0 10px;
+    color: #a8a396;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+.cf-dock-qr {
+    width: 100%;
+    display: block;
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px;
+    box-sizing: border-box;
+}
+.cf-dock-cta {
+    display: block;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2ce07d, #06c755);
+    color: #03210f;
+    text-align: center;
+    font-weight: 900;
+    font-size: 14px;
+    text-decoration: none;
+}
+.cf-dock-cta:hover {
+    filter: brightness(1.06);
+}
+.cf-dock-split {
+    margin: 12px 0 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.cf-dock-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    color: #e9e5d9;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    word-break: break-all;
+}
+.cf-dock-row:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+@media (max-width: 640px) {
+    .cf-dock {
+        right: 8px;
+        gap: 8px;
+    }
+    .cf-dock-btn {
+        width: 46px;
+        height: 46px;
+    }
+    .cf-dock-line {
+        font-size: 11.5px;
+    }
+    .cf-dock-panel {
+        right: 58px;
+        width: min(80vw, 320px);
+        padding: 14px;
+    }
+    .cf-dock-tip {
+        display: none;
+    }
+}
+@media (max-width: 420px) {
+    .cf-dock-panel {
+        right: 54px;
+        width: calc(100vw - 70px);
+        max-width: 300px;
+        padding: 12px;
+    }
+    .cf-dock-qr {
+        padding: 6px;
+    }
+}
