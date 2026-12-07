@@ -48,13 +48,14 @@
 - **表單送出**：複製明細 + 顯示成功訊息 + 提供「用 Email 寄出」按鈕（`mailto:` 到 service@chuangfeng.live）。
   ※ 目前**沒有後端收單**；要真的收信需接 Formspree／Google Form／自家 API。
 
-## 右側浮動聯絡面板（LINE／電話／Email）
+## 右側浮動聯絡按鈕（LINE／電話／Email）
 
 - 元件：`assets/contact-dock.js`（自動建立 DOM）＋ `assets/contact-dock.css`；每個 HTML 檔在 `</body>` 前都有兩行 include。
-- 行為：桌機滑鼠移到右側按鈕上會展開面板（QR Code＋電話＋Email）；手機會先展開面板，按「用手機加好友」才開 LINE。按 `Esc` 或面板右上角 `✕` 可關閉。
+- 行為：桌機**滑到哪一顆按鈕，就只顯示那一顆的卡片**——LINE 顯示 QR Code＋加好友按鈕、電話顯示號碼、Email 顯示信箱；手機點按鈕直接開 LINE／撥號／開信。
+- 圖示：LINE 按鈕使用 `assets/line-icon.png`（LINE App 圖示），電話與 Email 用 emoji。
 - 要改資料：改 `assets/contact-dock.js` 最上方的 `LINE_URL`（目前 `https://lin.ee/SF8Ovts`）、`PHONE_DISPLAY`／`PHONE_TEL`、`MAIL`。
 - 要換 QR Code：直接換掉 `assets/line-qr.png`（正方形、白底，建議 320×320 以上）。
-- 預覽展開狀態：任何一頁網址加 `?dock=open`。
+- 預覽單張卡片：任一頁加 `?dock=line`、`?dock=phone` 或 `?dock=mail`。
 - 新增頁面時，把下面兩行貼在 `</body>` 前：
 
 ```html

@@ -1,4 +1,6 @@
-﻿/* 創峰推廣頁：右側浮動聯絡面板（LINE／電話／Email） */
+/* 創峰推廣頁：右側浮動聯絡按鈕（LINE／電話／Email）
+   桌機：滑到哪一顆就只顯示那一顆的卡片（CSS :hover 控制）
+   手機：點 LINE 直接開 LINE、點電話直接撥號、點 Email 直接開信 */
 (function () {
     if (document.getElementById('cf-dock')) return;
 
@@ -11,84 +13,43 @@
     dock.id = 'cf-dock';
     dock.className = 'cf-dock';
     dock.setAttribute('aria-label', '聯絡創峰');
+
     dock.innerHTML = [
-        '<a class="cf-dock-btn cf-dock-line" href="' + LINE_URL + '" target="_blank" rel="noopener" aria-label="加入創峰官方 LINE" aria-expanded="false">LINE',
-        '  <span class="cf-dock-tip">加官方 LINE</span>',
-        '</a>',
-        '<a class="cf-dock-btn cf-dock-call" href="' + PHONE_TEL + '" aria-label="電話 ' + PHONE_DISPLAY + '">📞',
-        '  <span class="cf-dock-tip">' + PHONE_DISPLAY + '</span>',
-        '</a>',
-        '<a class="cf-dock-btn cf-dock-mail" href="mailto:' + MAIL + '" aria-label="寄 Email 給創峰">📧',
-        '  <span class="cf-dock-tip">' + MAIL + '</span>',
-        '</a>',
-        '<div class="cf-dock-panel" role="dialog" aria-label="加入創峰官方 LINE">',
-        '  <div class="cf-dock-head"><span>加入創峰官方 LINE</span>',
-        '    <button type="button" class="cf-dock-close" aria-label="關閉">✕</button>',
+        '<div class="cf-dock-item" data-dock="line">',
+        '  <a class="cf-dock-btn cf-dock-line" href="' + LINE_URL + '" target="_blank" rel="noopener" aria-label="加入創峰官方 LINE">',
+        '    <img src="assets/line-icon.png" alt="LINE" width="52" height="52">',
+        '  </a>',
+        '  <div class="cf-dock-pop cf-pop-line" role="dialog" aria-label="加入創峰官方 LINE">',
+        '    <div class="cf-pop-title">加入官方 LINE</div>',
+        '    <p class="cf-pop-note">用手機掃 QR Code，或按下方按鈕直接加好友。</p>',
+        '    <img class="cf-dock-qr" src="assets/line-qr.png" alt="創峰官方 LINE QR Code" width="320" height="320" loading="lazy">',
+        '    <a class="cf-dock-cta" href="' + LINE_URL + '" target="_blank" rel="noopener">📲 用手機加好友</a>',
         '  </div>',
-        '  <p class="cf-dock-note">掃描 QR Code，或按下方按鈕直接加好友。開店、報價、串接問題都可以直接問。</p>',
-        '  <img class="cf-dock-qr" src="assets/line-qr.png" alt="創峰官方 LINE QR Code" width="320" height="320" loading="lazy">',
-        '  <a class="cf-dock-cta" href="' + LINE_URL + '" target="_blank" rel="noopener">📲 用手機加好友</a>',
-        '  <div class="cf-dock-split"></div>',
-        '  <a class="cf-dock-row" href="' + PHONE_TEL + '">📞 ' + PHONE_DISPLAY + '</a>',
-        '  <a class="cf-dock-row" href="mailto:' + MAIL + '">📧 ' + MAIL + '</a>',
+        '</div>',
+        '<div class="cf-dock-item" data-dock="phone">',
+        '  <a class="cf-dock-btn cf-dock-call" href="' + PHONE_TEL + '" aria-label="電話 ' + PHONE_DISPLAY + '">📞</a>',
+        '  <div class="cf-dock-pop cf-pop-phone" role="dialog" aria-label="電話聯絡">',
+        '    <div class="cf-pop-title">電話聯絡</div>',
+        '    <a class="cf-pop-big" href="' + PHONE_TEL + '">' + PHONE_DISPLAY + '</a>',
+        '    <p class="cf-pop-hint">週一至週六 09:00–20:00，點號碼直接撥號。</p>',
+        '  </div>',
+        '</div>',
+        '<div class="cf-dock-item" data-dock="mail">',
+        '  <a class="cf-dock-btn cf-dock-mail" href="mailto:' + MAIL + '" aria-label="寄 Email 給創峰">📧</a>',
+        '  <div class="cf-dock-pop cf-pop-mail" role="dialog" aria-label="Email 聯絡">',
+        '    <div class="cf-pop-title">Email</div>',
+        '    <a class="cf-pop-big" href="mailto:' + MAIL + '">' + MAIL + '</a>',
+        '    <p class="cf-pop-hint">適合傳菜單、設備照片或需求說明，點信箱直接開信。</p>',
+        '  </div>',
         '</div>'
     ].join('');
 
     document.body.appendChild(dock);
 
-    var lineBtn = dock.querySelector('.cf-dock-line');
-    var closeBtn = dock.querySelector('.cf-dock-close');
-    var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    var hoverTimer = null;
-
-    function openPanel() {
-        window.clearTimeout(hoverTimer);
-        dock.classList.add('open');
-        lineBtn.setAttribute('aria-expanded', 'true');
-    }
-
-    function closePanel() {
-        dock.classList.remove('open');
-        lineBtn.setAttribute('aria-expanded', 'false');
-    }
-
-    if (canHover) {
-        dock.addEventListener('mouseenter', openPanel);
-        dock.addEventListener('mouseleave', function () {
-            hoverTimer = window.setTimeout(closePanel, 300);
-        });
-        dock.addEventListener('focusin', openPanel);
-        dock.addEventListener('focusout', function (event) {
-            if (!dock.contains(event.relatedTarget)) closePanel();
-        });
-    } else {
-        // 觸控裝置：先展開面板（可掃碼／看電話），再從面板按鈕開啟 LINE
-        lineBtn.addEventListener('click', function (event) {
-            event.preventDefault();
-            if (dock.classList.contains('open')) {
-                closePanel();
-            } else {
-                openPanel();
-            }
-        });
-    }
-
-    closeBtn.addEventListener('click', function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        closePanel();
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closePanel();
-    });
-
-    document.addEventListener('click', function (event) {
-        if (!canHover && dock.classList.contains('open') && !dock.contains(event.target)) closePanel();
-    });
-
-    // 方便預覽：任何頁面加上 ?dock=open 會自動展開面板
-    if (/[?&]dock=open\b/.test(window.location.search)) {
-        window.setTimeout(openPanel, 400);
+    // 方便預覽：任一頁加 ?dock=line / ?dock=phone / ?dock=mail 會固定展開那一張卡片
+    var match = window.location.search.match(/[?&]dock=(line|phone|mail)\b/);
+    if (match) {
+        var target = dock.querySelector('[data-dock="' + match[1] + '"]');
+        if (target) target.classList.add('open');
     }
 })();
