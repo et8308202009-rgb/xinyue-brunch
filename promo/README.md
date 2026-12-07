@@ -37,6 +37,7 @@
 | 五步流程 | `start.html` |
 | 功能說明 | `features.html` |
 | 第三方串接內容 | `features.html` 的 `id="integrations"`（首頁摘要在 `index.html`）|
+| 政府補助內容 | `pricing.html` 的 `id="subsidy"`（首頁摘要在 `index.html`）|
 | FAQ | `faq.html`（首頁只有 4 題摘要）|
 | 電話／Email | 搜尋 `0909494143`、`service@chuangfeng.live` |
 | 導覽列 | 每個檔案的 `<header>`（約在檔案前面）|
