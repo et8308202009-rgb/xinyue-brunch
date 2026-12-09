@@ -2069,7 +2069,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, updateDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, doc, getDoc, updateDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const MY_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDEid2JR2qNEb9WiztnrvtWM-P2_Z7d8ko",
@@ -2136,7 +2136,13 @@
         if (isFirebaseConfigured) {
             const app = initializeApp(rawConfig);
             auth = getAuth(app);
-            db = getFirestore(app);
+            try {
+                db = initializeFirestore(app, {
+                    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+                });
+            } catch (e) {
+                db = getFirestore(app);
+            }
 
             const initAuth = async () => {
                 try {
@@ -8096,9 +8102,12 @@
             const pe = document.getElementById('points-expiry-banner');
             if (pe) {
                 if (soon.length) {
+                    window._expiringMembers = soon;
                     pe.classList.remove('hidden');
-                    pe.textContent = `⚠️ ${soon.length} 位會員的點數將於 30 天內到期（共 ${soon.reduce((s, m) => s + Number(m.points || 0), 0)} 點）`;
+                    pe.innerHTML = `⚠️ ${soon.length} 位會員的點數將於 30 天內到期（共 ${soon.reduce((s, m) => s + Number(m.points || 0), 0)} 點）
+                        <button type="button" onclick="copyPointsExpiryList()" class="ml-1 px-2 py-1 rounded bg-rose-600 text-white font-bold">複製提醒清單</button>`;
                 } else {
+                    window._expiringMembers = [];
                     pe.classList.add('hidden');
                 }
             }
@@ -8813,11 +8822,14 @@
                 const st = staff.find(s => s.name === e.staff);
                 const rate = Number(st && st.hourlyRate || 0);
                 const h = Math.max(0, (toMin(e.end) - toMin(e.start)) / 60);
+                const clocked = (window.clockLogs || []).filter(r => r.date === e.date && r.op === e.staff)
+                    .reduce((s, r) => s + ((r.outAt || Date.now()) - r.inAt), 0) / 3600000;
+                const diff = clocked - h;
                 const cost = Math.round(h * rate);
                 total += cost;
                 return `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div><div class="font-bold text-cream-100">${e.date} ${e.start}-${e.end} <span class="text-[12px] text-cream-200/60">${e.staff}</span></div>
-                    <div class="text-[12px] text-cream-200/60">${h.toFixed(1)} 小時${rate ? ` · 人事成本 $${cost}` : ''}</div></div>
+                    <div class="text-[12px] text-cream-200/60">排 ${h.toFixed(1)}h${clocked ? ` · 實 ${clocked.toFixed(1)}h（${diff >= 0 ? '+' : ''}${diff.toFixed(1)}）` : ''}${rate ? ` · $${cost}` : ''}</div></div>
                     <button onclick="deleteScheduleEntry('${e.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 text-[12px] font-bold">刪除</button>
                 </div>`;
             });
@@ -8886,6 +8898,18 @@
             a.download = `排班表_${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             URL.revokeObjectURL(a.href);
+        };
+
+        window.copyPointsExpiryList = async function () {
+            const list = window._expiringMembers || [];
+            if (!list.length) { showToast('目前沒有即將到期的點數'); return; }
+            const text = list.map(m => `${m.name || '會員'} ${m.phone} ${m.points}點 到期 ${new Date(m.pointsExpireAt).toLocaleDateString('zh-TW')}`).join('\n');
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('已複製到期提醒清單');
+            } catch (e) {
+                prompt('複製以下清單：', text);
+            }
         };
 
         window.changeMyPin = async function () {
