@@ -156,8 +156,8 @@
                 <span>/</span>
                 <span class="text-champagne-300 font-bold">常見問題</span>
             </nav>
-            <h1 class="font-serif text-2xl sm:text-4xl font-black text-white leading-tight">常見問題（10 題）</h1>
-            <p class="text-[15px] text-zinc-400 max-w-2xl leading-relaxed">店家最常問的 10 個問題。如果這裡沒有你的答案，直接打電話或填表單比較快。</p>
+            <h1 class="font-serif text-2xl sm:text-4xl font-black text-white leading-tight">常見問題（11 題）</h1>
+            <p class="text-[15px] text-zinc-400 max-w-2xl leading-relaxed">店家最常問的 11 個問題。如果這裡沒有你的答案，直接打電話或填表單比較快。</p>
         </div>
     </section>
 
@@ -245,6 +245,43 @@
                         <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
                     </summary>
                     <p class="text-[15px] text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">可以把每個餐點分類指定到「廚房／飲料台／自訂區域」。同一張單會拆成<strong class="text-champagne-300">各區各一張</strong>：廚房只印熱食、飲料台只印飲料。<strong>一台出單機也能用</strong>（會連續印出各區的單）；如果有多台，則可設定每台只印自己負責的區域。區域數量、名稱都能自行新增／改名／刪除，也有一鍵還原預設。</p>
+                </details>
+
+                <details class="cf-glass-card rounded-2xl p-5">
+                    <summary class="flex items-center justify-between gap-4">
+                        <span class="font-bold text-white text-[15px] sm:text-base">出單機要怎麼設定？可以舉例嗎？</span>
+                        <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
+                    </summary>
+                    <div class="text-[15px] text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10 space-y-3">
+                        <p>先講原理：<strong class="text-zinc-200">出單機只負責收指令，決定「印什麼」的是後台。</strong>所以不用去印表機上設定分區，全部在後台設定就好。</p>
+                        <p>設定只有三個地方，都在「店舖與 API 設定 → 出單機」：</p>
+                        <ol class="list-decimal pl-5 space-y-1">
+                            <li>紙寬、列印引擎、聯數（全店共用）</li>
+                            <li>分區出單 → <strong class="text-champagne-300">分類對應區域</strong>（哪道菜屬於哪一區）</li>
+                            <li>分區出單 → <strong class="text-champagne-300">這台裝置負責的區域</strong>（每台電腦／平板各自設定）</li>
+                        </ol>
+
+                        <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1.5">
+                            <p class="font-bold text-champagne-300">例子 A：只有一台出單機（最常見）</p>
+                            <p>分類對應：飲料系列 → 飲料台；蛋餅／吐司／漢堡 → 廚房。</p>
+                            <p>「這台裝置負責的區域」選 <strong class="text-white">全部</strong>。</p>
+                            <p>客人點「奶茶＋蛋餅」→ 會印出 <strong class="text-white">兩張</strong>：廚房那張只有蛋餅、飲料台那張只有奶茶。廚房不用看飲料，飲料台不用看熱食。</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1.5">
+                            <p class="font-bold text-champagne-300">例子 B：兩台出單機（廚房、飲料台各一台）</p>
+                            <p>廚房平板設定「只印廚房」；飲料台平板設定「只印飲料台」。</p>
+                            <p>同一筆「奶茶＋蛋餅」：廚房機只印蛋餅、飲料機只印奶茶，不會重複印。</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-1.5">
+                            <p class="font-bold text-champagne-300">例子 C：不開分區出單</p>
+                            <p>整張單印一張。如果有兩台裝置，兩台都會印出「全部品項」，容易重複出單。</p>
+                        </div>
+
+                        <p>最後按「<strong class="text-white">儲存所有修改</strong>」，再到訂單按一次列印測試，確認每台只出自己負責的那一區。</p>
+                        <p class="text-[14px] text-zinc-500">小提醒： 「這台裝置負責的區域」存在該台裝置的瀏覽器，換電腦或平板要重設一次；用筆電接 USB 出單機時，列印引擎選「中文點陣圖」，透過系統印表機驅動列印。</p>
+                    </div>
                 </details>
 
             </div>
