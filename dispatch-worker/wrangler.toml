@@ -29,11 +29,15 @@ PROJECT_ID = "xinyue-brunch"
 #   LALAMOVE_MARKET          TW
 #   LALAMOVE_WEBHOOK_SECRET  （選填）貨態推播驗簽用；設定後要帶 x-signature 或 x-webhook-token
 #
-# Uber Direct（需統編簽約）
-#   UBER_CUSTOMER_ID
+# Uber Direct（需統編簽約；憑證在 direct.uber.com → Developers）
+#   UBER_CUSTOMER_ID         組織 UUID（customer_id，不是 client id）
 #   UBER_CLIENT_ID
 #   UBER_CLIENT_SECRET
+#   UBER_WEBHOOK_SIGNING_KEY （選填）Direct Dashboard 建立 webhook 後的 Signing Key
+#   UBER_CURRENCY_SCALE      （選填）1 或 100；台幣預設 1，若報價差 100 倍改 100
 #
 # 選填
+#   STORE_PHONE              店家電話；Uber Direct 派車沒帶取件電話時使用
+#   CURRENCY                 預設 TWD
 #   GOOGLE_MAPS_KEY          有就用 Google 定位（較準），沒有自動用免費 Nominatim
 #   FIREBASE_API_KEY         設定後貨態推播會自動回寫訂單（courierStatus）

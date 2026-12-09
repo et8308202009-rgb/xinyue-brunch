@@ -58,12 +58,16 @@ object FirestoreApi {
         }
     }
 
-    fun fetchStationsAndItemMap(context: Context): Pair<List<Station>, Map<String, String>> {
+    fun fetchStationsAndItemMap(context: Context): Triple<List<Station>, Map<String, String>, String> {
         val stations = mutableListOf<Station>()
         val itemMap = mutableMapOf<String, String>()
+        var printTiming = "dinein_immediate_takeout_confirm"
         try {
             val profile = getDoc("settings/storeProfile")
             val fields = profile?.optJSONObject("fields")
+            fields?.optJSONObject("printTiming")?.optString("stringValue")?.let {
+                if (it.isNotBlank()) printTiming = it
+            }
             val stArr = fields?.optJSONObject("stations")?.optJSONObject("arrayValue")?.optJSONArray("values")
             if (stArr != null) {
                 for (i in 0 until stArr.length()) {
@@ -91,7 +95,7 @@ object FirestoreApi {
             }
         } catch (_: Exception) {
         }
-        return Pair(stations, itemMap)
+        return Triple(stations, itemMap, printTiming)
     }
 
     fun fetchRecentOrders(limit: Int = 20): List<PrintOrder> {

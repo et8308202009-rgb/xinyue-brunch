@@ -6,7 +6,7 @@
  *
  * 支援
  *   Lalamove   詢價 → 派車 → 查貨態
- *   Uber Direct 詢價 → 派車 → 查貨態
+ *   Uber Direct 詢價 → 派車 → 查貨態（現行 /v1/customers/{customer_id}/... 端點）
  *   地址定位    有 GOOGLE_MAPS_KEY 用 Google，沒有自動用免費 Nominatim
  *   貨態回寫    平台推播 → 更新 Firestore 訂單的 courierStatus
  *
@@ -16,6 +16,7 @@
  *   POST /dispatch                   派車（lalamove / uberdirect）
  *   GET  /track?provider=&ref=       查貨態
  *   POST /webhook/lalamove           貨態推播（驗簽後回寫訂單）
+ *   POST /webhook/uberdirect         Uber Direct 貨態推播（x-uber-signature 驗簽）
  *   POST /admin/keys                 設定某店專屬金鑰（需 x-admin-token）
  *   GET  /admin/keys?storeId=        查詢某店金鑰狀態（需 x-admin-token）
  */
@@ -64,6 +65,44 @@ function timingSafeEqual(a, b) {
 async function sha256Hex(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------------- 金額單位 ----------------
+ * Uber Direct 的金額是「最小貨幣單位」整數（美金 558 = $5.58）。
+ * 台幣沒有小數，理論上 75 = NT$75；但實際回傳單位要用 Sandbox 確認，
+ * 因此可用 UBER_CURRENCY_SCALE=1 或 100 覆寫（預設：台幣 1、其他幣別 100）。
+ */
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  'TWD', 'JPY', 'KRW', 'VND', 'CLP', 'ISK', 'HUF', 'UGX', 'XAF', 'XOF', 'XPF', 'PYG', 'RWF', 'VUV'
+]);
+
+function isZeroDecimal(currency) {
+  return ZERO_DECIMAL_CURRENCIES.has(String(currency || 'TWD').toUpperCase());
+}
+
+function currencyScale(env, currency) {
+  const override = Number(env && env.UBER_CURRENCY_SCALE);
+  if (override === 1 || override === 100) return override;
+  return isZeroDecimal(currency) ? 1 : 100;
+}
+
+function minorToMajor(amount, currency, scale) {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return null;
+  return n / (scale || currencyScale(null, currency));
+}
+
+function majorToMinor(amount, currency, scale) {
+  const n = Math.round(Number(amount) || 0);
+  return n * (scale || currencyScale(null, currency));
+}
+
+function mapUberCourierStatus(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'delivered') return 'delivered';
+  if (s === 'canceled' || s === 'cancelled' || s === 'returned') return 'cancelled';
+  if (s === 'pickup' || s === 'pickup_complete' || s === 'dropoff') return 'in_transit';
+  return 'dispatched';
 }
 
 /* ---------------- Firestore 回寫（匿名登入，不需 service account） ---------------- */
@@ -286,8 +325,7 @@ async function uberFetch(env, creds, method, path, bodyObj, token) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${tk}`,
-      'X-Uber-Client-Id': creds.customerId || creds.clientId
+      Authorization: `Bearer ${tk}`
     },
     body: bodyObj ? JSON.stringify(bodyObj) : undefined
   });
@@ -299,54 +337,93 @@ async function uberFetch(env, creds, method, path, bodyObj, token) {
   return data;
 }
 
+function uberCustomerPath(creds, suffix) {
+  if (!creds.customerId) throw new Error('缺少 Uber Direct Customer ID（Direct Dashboard → Developers）');
+  return `/customers/${encodeURIComponent(creds.customerId)}${suffix}`;
+}
+
+async function uberQuote(env, creds, pickup, dropoff, token) {
+  // 注意：報價與派車要用「同一種地址格式」，否則 Uber 會回 delivery location changed
+  const payload = {
+    pickup_address: String(pickup.address),
+    dropoff_address: String(dropoff.address)
+  };
+  const [pGeo, dGeo] = await Promise.all([
+    geocode(pickup.address, env.GOOGLE_MAPS_KEY).catch(() => null),
+    geocode(dropoff.address, env.GOOGLE_MAPS_KEY).catch(() => null)
+  ]);
+  if (pGeo) { payload.pickup_latitude = pGeo.lat; payload.pickup_longitude = pGeo.lng; }
+  if (dGeo) { payload.dropoff_latitude = dGeo.lat; payload.dropoff_longitude = dGeo.lng; }
+
+  const quote = await uberFetch(env, creds, 'POST', uberCustomerPath(creds, '/delivery_quotes'), payload, token);
+  return { quote, pickupGeo: pGeo, dropoffGeo: dGeo };
+}
+
 async function handleUberDirect(env, action, body, creds) {
   const pickup = body.pickup || {};
   const dropoff = body.dropoff || {};
   if (!pickup.address || !dropoff.address) throw new Error('缺少取件或送件地址');
+  if (!creds.customerId) throw new Error('缺少 Uber Direct Customer ID（Direct Dashboard → Developers）');
+
   const token = await uberToken(env, creds);
+  const { quote: q, pickupGeo, dropoffGeo } = await uberQuote(env, creds, pickup, dropoff, token);
+  const currency = q.currency || q.currency_type || env.CURRENCY || 'TWD';
+  const scale = currencyScale(env, currency);
 
   if (action === 'quote') {
-    const q = await uberFetch(env, creds, 'POST', '/eats/delivery_quotes', {
-      pickup_address: pickup.address,
-      dropoff_address: dropoff.address
-    }, token);
     return {
       ok: true, provider: 'uberdirect', action: 'quote',
       quotationId: q.id,
-      price: q.fee != null ? q.fee / 100 : null,
-      currency: q.currency || 'TWD',
+      price: minorToMajor(q.fee, currency, scale),
+      currency: String(currency).toUpperCase(),
+      feeRaw: q.fee,
+      feeScale: scale,
+      pickupDuration: q.pickup_duration || null,
       duration: q.duration || null,
-      dropoffEta: q.dropoff_eta || null
+      dropoffEta: q.dropoff_eta || null,
+      quoteExpires: q.expires || null,
+      geocoder: pickupGeo ? pickupGeo.provider : null
     };
   }
 
-  const q = await uberFetch(env, creds, 'POST', '/eats/delivery_quotes', {
-    pickup_address: pickup.address,
-    dropoff_address: dropoff.address
-  }, token);
-
-  const delivery = await uberFetch(env, creds, 'POST', '/eats/deliveries', {
+  const orderId = String(body.orderId || '').slice(0, 32);
+  const payload = {
     quote_id: q.id,
     pickup_name: pickup.name || '店家',
-    pickup_address: pickup.address,
-    pickup_phone_number: pickup.phone || '',
+    pickup_address: String(pickup.address),
+    pickup_phone_number: pickup.phone || env.STORE_PHONE || '',
     dropoff_name: dropoff.name || '顧客',
-    dropoff_address: dropoff.address,
+    dropoff_address: String(dropoff.address),
     dropoff_phone_number: dropoff.phone || '',
     manifest: {
-      reference: body.orderId || '',
-      description: body.note || '餐點',
-      total_value: Math.round(Number(body.total || 0) * 100)
+      reference: orderId,
+      description: String(body.note || '餐點').slice(0, 200),
+      total_value: majorToMinor(body.total, currency, scale)
     }
-  }, token);
+  };
+  if (pickupGeo) { payload.pickup_latitude = pickupGeo.lat; payload.pickup_longitude = pickupGeo.lng; }
+  if (dropoffGeo) { payload.dropoff_latitude = dropoffGeo.lat; payload.dropoff_longitude = dropoffGeo.lng; }
+
+  const delivery = await uberFetch(env, creds, 'POST', uberCustomerPath(creds, '/deliveries'), payload, token);
+
+  // 記下 delivery_id → 訂單文件 ID，webhook 回來時才對得回哪一張單（沒綁 KV 也能靠 manifest.reference）
+  if (delivery.id && orderId && env.STORE_KEYS) {
+    env.STORE_KEYS.put(`uber:${delivery.id}`, JSON.stringify({ orderDocId: orderId }), { expirationTtl: 7 * 24 * 3600 })
+      .catch(() => {});
+  }
 
   return {
     ok: true, provider: 'uberdirect', action: 'dispatch',
     orderRef: delivery.id || '',
-    price: q.fee != null ? q.fee / 100 : null,
-    currency: q.currency || 'TWD',
+    quotationId: q.id,
+    price: minorToMajor(delivery.fee != null ? delivery.fee : q.fee, delivery.currency || currency, scale),
+    currency: String(delivery.currency || currency).toUpperCase(),
+    feeRaw: delivery.fee != null ? delivery.fee : q.fee,
+    feeScale: scale,
     status: delivery.status || '',
-    trackingUrl: delivery.tracking_url || ''
+    trackingUrl: delivery.tracking_url || '',
+    liveMode: delivery.live_mode === true,
+    geocoder: pickupGeo ? pickupGeo.provider : null
   };
 }
 
@@ -371,12 +448,16 @@ async function handleTrack(env, provider, ref, storeId) {
 
   if (provider === 'uberdirect') {
     if (!credsAll.uberDirect) return json({ ok: false, code: 'NO_KEY', error: '缺少 Uber Direct 金鑰' }, 400, env);
-    const d = await uberFetch(env, credsAll.uberDirect, 'GET', `/eats/deliveries/${encodeURIComponent(ref)}`);
+    const d = await uberFetch(env, credsAll.uberDirect, 'GET', uberCustomerPath(credsAll.uberDirect, `/deliveries/${encodeURIComponent(ref)}`));
     return json({
       ok: true, provider, ref,
       status: d.status || '',
       courier: d.courier || null,
-      trackingUrl: d.tracking_url || ''
+      courierPhone: d.courier?.public_phone_info?.phone_number || '',
+      courierPin: d.courier?.public_phone_info?.pin_code || '',
+      trackingUrl: d.tracking_url || '',
+      fee: minorToMajor(d.fee, d.currency, currencyScale(env, d.currency)),
+      currency: String(d.currency || 'TWD').toUpperCase()
     }, 200, env);
   }
 
@@ -399,9 +480,11 @@ export default {
         return json({
           ok: true,
           service: 'xinyue-dispatch-worker',
-          version: 3,
+          version: 3.1,
           time: new Date().toISOString(),
           providers: { lalamove: lalaGlobal, uberDirect: uberGlobal },
+          uberDirectWebhook: !!env.UBER_WEBHOOK_SIGNING_KEY,
+          currency: env.CURRENCY || 'TWD',
           geocoder: env.GOOGLE_MAPS_KEY ? 'google' : 'nominatim（免費備援）',
           kvBound: !!env.STORE_KEYS,
           adminTokenSet: !!env.ADMIN_TOKEN,
@@ -543,6 +626,62 @@ export default {
           }
         }
         return json({ ok: true, ref, status, updatedOrder: orderDocId || null }, 200, env);
+      }
+
+      if (path === '/webhook/uberdirect' && request.method === 'POST') {
+        const secret = env.UBER_WEBHOOK_SIGNING_KEY;
+        const raw = await request.text();
+        if (!secret) {
+          return json({
+            ok: false, error: 'WEBHOOK_NOT_CONFIGURED',
+            hint: '在 Direct Dashboard → Developer → Webhooks 建立端點後，把 Signing Key 設成 UBER_WEBHOOK_SIGNING_KEY'
+          }, 503, env);
+        }
+
+        const sig = String(
+          request.headers.get('x-uber-signature') || request.headers.get('x-postmates-signature') || ''
+        ).trim().toLowerCase().replace(/^sha256=/, '');
+        const expected = await hmacHex(secret, raw);
+        if (!sig || !timingSafeEqual(sig, expected)) {
+          return json({ ok: false, error: 'INVALID_SIGNATURE' }, 401, env);
+        }
+
+        let body;
+        try { body = JSON.parse(raw || '{}'); } catch (e) { return json({ ok: false, error: 'INVALID_JSON' }, 400, env); }
+
+        const kind = String(body.kind || '');
+        if (kind && kind !== 'event.delivery_status') {
+          // courier_update 每 20 秒打一次，只需要回 200；退款／帳務事件也先不處理
+          return json({ ok: true, ignored: kind }, 200, env);
+        }
+
+        const deliveryId = String(body.delivery_id || body.id || '');
+        const status = String(body.status || '').toLowerCase();
+        let orderDocId = String(body.external_id || body.manifest?.reference || '');
+
+        if (!orderDocId && deliveryId && env.STORE_KEYS) {
+          try {
+            const mapped = await env.STORE_KEYS.get(`uber:${deliveryId}`);
+            if (mapped) orderDocId = JSON.parse(mapped).orderDocId || '';
+          } catch (e) { /* 對不回訂單就只回 200，不讓 Uber 重送 */ }
+        }
+
+        const courier = body.courier || {};
+        const info = `Uber Direct ${status}${courier.name ? `（${courier.name} ${courier.phone || ''}）` : ''}`;
+
+        if (orderDocId && env.FIREBASE_API_KEY) {
+          try {
+            await fsPatchOrder(env, orderDocId, {
+              courierStatus: mapUberCourierStatus(status),
+              courierInfo: info,
+              courierRef: deliveryId
+            });
+          } catch (e) {
+            return json({ ok: false, error: 'FIRESTORE_WRITE_FAILED', message: e.message }, 500, env);
+          }
+        }
+
+        return json({ ok: true, deliveryId, status, updatedOrder: orderDocId || null }, 200, env);
       }
 
       return json({ ok: false, error: 'Not Found', path }, 404, env);

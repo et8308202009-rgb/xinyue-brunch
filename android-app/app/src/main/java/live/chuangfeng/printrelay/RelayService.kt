@@ -28,6 +28,7 @@ class RelayService : Service() {
     private var stations: List<Station> = emptyList()
     private var itemStation: Map<String, String> = emptyMap()
     private var lastSettingsAt = 0L
+    private var printTiming = "dinein_immediate_takeout_confirm"
     private var handled = 0
 
     override fun onCreate() {
@@ -67,12 +68,13 @@ class RelayService : Service() {
                 }
                 val now = System.currentTimeMillis()
                 if (stations.isEmpty() || now - lastSettingsAt > 300_000) {
-                    val (st, map) = FirestoreApi.fetchStationsAndItemMap(this)
+                    val (st, map, timing) = FirestoreApi.fetchStationsAndItemMap(this)
                     if (st.isNotEmpty()) {
                         stations = st
                         Prefs.saveStations(this, st)
                     }
                     itemStation = map
+                    printTiming = timing
                     lastSettingsAt = now
                     log("已同步設定：${stations.size} 個區域、${itemStation.size} 個品項")
                     Prefs.setStatus(this, true, "已同步設定")
@@ -97,7 +99,7 @@ class RelayService : Service() {
     }
 
     private fun printOrder(order: PrintOrder) {
-        if (order.status == "cancelled") return
+        if (!shouldPrint(order)) return
         val printers = Prefs.printers(this)
         if (printers.isEmpty()) {
             log("有訂單 #${order.number} 但尚未設定印表機")
@@ -168,5 +170,15 @@ class RelayService : Service() {
         val stamped = "${SimpleDateFormat("HH:mm:ss", Locale.TAIWAN).format(Date())} $line"
         Prefs.log(this, stamped)
         sendBroadcast(Intent(ACTION_LOG).setPackage(packageName))
+    }
+
+    private fun shouldPrint(order: PrintOrder): Boolean {
+        if (order.status == "cancelled") return false
+        val accepted = order.status != "pending"
+        return when (printTiming) {
+            "immediate" -> true
+            "after_accept_or_paid" -> accepted || order.paid
+            else -> order.diningType.contains("內用") || accepted || order.paid
+        }
     }
 }

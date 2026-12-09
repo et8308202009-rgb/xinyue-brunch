@@ -133,6 +133,20 @@ def h2(doc, text):
     return p
 
 
+def _rich_runs(p, text, size, color=INK, bold=False):
+    """支援 **粗體** 與 `code`（code 只去掉反引號），避免 Markdown 符號直接印出。"""
+    import re
+    for part in re.split(r"(\*\*[^*]+\*\*)", str(text)):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            run = p.add_run(part[2:-2].replace("`", ""))
+            set_run_font(run, size, True, color)
+        else:
+            run = p.add_run(part.replace("`", ""))
+            set_run_font(run, size, bold, color)
+
+
 def body(doc, text, bold_prefix=None, size=10.5, space_after=4, indent=0.0, keep_next=False):
     p = doc.add_paragraph()
     p.paragraph_format.space_after = Pt(space_after)
@@ -144,8 +158,7 @@ def body(doc, text, bold_prefix=None, size=10.5, space_after=4, indent=0.0, keep
     if bold_prefix:
         r = p.add_run(bold_prefix)
         set_run_font(r, size, True, INK)
-    r = p.add_run(text)
-    set_run_font(r, size, False, INK)
+    _rich_runs(p, text, size, INK)
     return p
 
 
@@ -160,8 +173,7 @@ def bullet(doc, text, bold_prefix=None, size=10.5):
     if bold_prefix:
         r = p.add_run(bold_prefix)
         set_run_font(r, size, True, INK)
-    r = p.add_run(text)
-    set_run_font(r, size, False, INK)
+    _rich_runs(p, text, size, INK)
     return p
 
 
