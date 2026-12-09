@@ -1,0 +1,163 @@
+package live.chuangfeng.printrelay
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class RelayService : Service() {
+
+    companion object {
+        const val CHANNEL = "relay_channel"
+        const val ACTION_LOG = "live.chuangfeng.printrelay.LOG"
+        const val ACTION_STOP = "live.chuangfeng.printrelay.STOP"
+    }
+
+    @Volatile
+    private var running = true
+
+    private var worker: Thread? = null
+    private var stations: List<Station> = emptyList()
+    private var itemStation: Map<String, String> = emptyMap()
+    private var lastSettingsAt = 0L
+    private var handled = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        createChannel()
+        startForeground(1, buildNotification("準備中…"))
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            running = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (worker == null) {
+            worker = Thread { loop() }.also { it.start() }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun loop() {
+        while (running) {
+            try {
+                if (!FirestoreApi.ensureAuth(this)) {
+                    log("Firebase 登入失敗，稍後重試")
+                    Thread.sleep(5000)
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                if (stations.isEmpty() || now - lastSettingsAt > 300_000) {
+                    val (st, map) = FirestoreApi.fetchStationsAndItemMap(this)
+                    if (st.isNotEmpty()) {
+                        stations = st
+                        Prefs.saveStations(this, st)
+                    }
+                    itemStation = map
+                    lastSettingsAt = now
+                    log("已同步設定：${stations.size} 個區域、${itemStation.size} 個品項")
+                }
+
+                val orders = FirestoreApi.fetchRecentOrders(20)
+                orders.filter { it.createdAt > now - 10 * 60 * 1000L }
+                    .sortedBy { it.createdAt }
+                    .forEach { printOrder(it) }
+
+                updateNotification()
+            } catch (e: Exception) {
+                log("連線錯誤：${e.message}")
+            }
+            try {
+                Thread.sleep(4000)
+            } catch (_: InterruptedException) {
+                break
+            }
+        }
+    }
+
+    private fun printOrder(order: PrintOrder) {
+        if (order.status == "cancelled") return
+        val done = Prefs.processed(this)
+        if (done.contains(order.id)) return
+        val printers = Prefs.printers(this)
+        if (printers.isEmpty()) {
+            log("有訂單 #${order.number} 但尚未設定印表機")
+            return
+        }
+
+        val groups = order.items.groupBy { itemStation[it.name] ?: stations.firstOrNull()?.id ?: "kitchen" }
+        var printed = 0
+        printers.forEach { printer ->
+            val targetItems = if (printer.stationId == "all") {
+                order.items
+            } else {
+                groups[printer.stationId] ?: emptyList()
+            }
+            if (targetItems.isEmpty()) return@forEach
+            val stationName = if (printer.stationId == "all") "全部" else Prefs.stationName(this, printer.stationId)
+            val bytes = EscPos.toBytes(EscPos.ticket(order.copy(items = targetItems), stationName))
+            val err = BtPrinter.print(this, printer.mac, bytes)
+            if (err == null) {
+                printed++
+                log("已列印 #${order.number} → ${printer.name}（${stationName}）")
+            } else {
+                log("列印失敗 #${order.number} → ${printer.name}：$err")
+            }
+        }
+        if (printed > 0) {
+            handled++
+            Prefs.markProcessed(this, order.id)
+        }
+    }
+
+    private fun updateNotification() {
+        val text = "已處理 $handled 筆 · " +
+            SimpleDateFormat("HH:mm:ss", Locale.TAIWAN).format(Date())
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(1, buildNotification(text))
+    }
+
+    private fun buildNotification(text: String): Notification {
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setContentTitle("創峰出單中繼")
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL, "出單中繼", NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+        }
+    }
+
+    private fun log(line: String) {
+        val stamped = "${SimpleDateFormat("HH:mm:ss", Locale.TAIWAN).format(Date())} $line"
+        Prefs.log(this, stamped)
+        sendBroadcast(Intent(ACTION_LOG).setPackage(packageName))
+    }
+}

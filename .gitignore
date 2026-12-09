@@ -8,3 +8,7 @@ line-worker/.wrangler/
 hq-portal/
 
 帳號密碼清單.md
+
+android-app/.gradle/
+android-app/**/build/
+android-app/local.properties
