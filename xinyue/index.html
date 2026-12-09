@@ -3071,6 +3071,22 @@
         };
 
         window.getCloudOrders = () => allCloudOrders;
+
+        // ===== 跨 script 繫結 =====
+        // 本頁有兩段 script：這段 module（Firebase 初始化）與後面的一般 script（後台邏輯）。
+        // module 內的 db / currentUser / Firestore 函式在外面看不到，會出現
+        // 「ReferenceError: db is not defined」導致會員、庫存、排班、發票載不到資料。
+        // 這裡把它們掛到 window，讓第二段 script 可以直接使用。
+        Object.defineProperty(window, 'db', { configurable: true, get: () => db });
+        Object.defineProperty(window, 'currentUser', { configurable: true, get: () => currentUser });
+        Object.defineProperty(window, 'appId', { configurable: true, get: () => appId });
+        window.doc = doc;
+        window.getDoc = getDoc;
+        window.setDoc = setDoc;
+        window.updateDoc = updateDoc;
+        window.addDoc = addDoc;
+        window.collection = collection;
+        window.onSnapshot = onSnapshot;
     </script>
 
     <script>
