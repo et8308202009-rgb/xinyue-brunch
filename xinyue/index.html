@@ -581,6 +581,8 @@
                         <label class="text-cream-200/70">每 <input id="loyalty-per" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"> 元 1 點</label>
                         <label class="text-cream-200/70"><input id="loyalty-unit" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"> 點折</label>
                         <label class="text-cream-200/70">$<input id="loyalty-value" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                        <label class="text-cream-200/70">銀卡倍率 <input id="tier-silver" type="number" step="0.1" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                        <label class="text-cream-200/70">金卡倍率 <input id="tier-gold" type="number" step="0.1" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
                         <button type="button" onclick="saveLoyaltyConfig()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">儲存點數規則</button>
                     </div>
                     <div id="member-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
@@ -601,6 +603,7 @@
                         <input id="coupon-value" type="number" placeholder="金額／%" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="coupon-min" type="number" placeholder="最低消費" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="coupon-expire" type="date" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <label class="flex items-center gap-1 text-[12px] text-cream-200/70"><input id="coupon-once" type="checkbox" class="w-4 h-4 accent-amber-500"> 每人限1次</label>
                         <button type="button" onclick="addCoupon()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 新增</button>
                     </div>
                     <div id="coupon-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
@@ -645,6 +648,18 @@
                         <button type="button" onclick="exportTimesheetCsv()" class="px-3 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 text-[13px] font-bold">⬇️ 匯出 CSV</button>
                     </div>
                     <div id="timesheet-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
+                </div>
+
+                <!-- 電子發票 -->
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                    <h3 class="font-serif text-lg font-bold text-gold-400">🧾 電子發票</h3>
+                    <p class="text-[13px] text-cream-200/70">訂單收款後可輸入發票號碼開立；作廢會保留紀錄。此模組記錄欄位，實際開立仍由加值中心／事務所處理。</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
+                        <input id="invoice-seller-taxid" placeholder="賣方統編" maxlength="8" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100 font-mono">
+                        <input id="invoice-prefix" placeholder="字軌前綴（AB）" maxlength="2" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100 font-mono uppercase">
+                        <button type="button" onclick="saveInvoiceSettings()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">儲存設定</button>
+                        <button type="button" onclick="exportInvoiceCsv()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">⬇️ 匯出發票明細</button>
+                    </div>
                 </div>
 
                 <!-- 修改我的 PIN -->
@@ -3209,6 +3224,10 @@
             loyaltyPointsPer: 50,
             loyaltyRedeemPoints: 100,
             loyaltyRedeemValue: 30,
+            tierSilverRate: 1.2,
+            tierGoldRate: 1.5,
+            invoiceSellerTaxId: '',
+            invoicePrefix: '',
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
             tableCount: 12,
@@ -7031,6 +7050,7 @@
                             </div>
                             ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵叫司機</button>`}</div>` : ''}
                             ${(!isCancelled && (order.paymentStatus || 'unpaid') !== 'paid' && order.status !== 'completed') ? `<button type="button" onclick="openDiscountModal('${order.id}')" class="w-full py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[13px] font-bold transition">🏷️ 折扣／招待</button>` : ''}
+                            ${(!isCancelled && isPaid) ? (order.invoiceStatus === 'issued' ? `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 text-[12px]"><span>🧾 發票 ${order.invoiceNumber || '已開立'}</span><button type="button" onclick="voidInvoice('${order.id}')" class="px-2 py-1 rounded bg-rose-100 text-rose-700 font-bold">作廢</button></div>` : `<button type="button" onclick="issueInvoice('${order.id}')" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[13px] font-bold transition">🧾 開立電子發票</button>`) : ''}
                             ${(!isCancelled && order.diningType !== '內用' && order.paymentMethod !== 'platform_paid') ? `<button type="button" onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="w-full py-2 rounded-xl ${isPaid ? 'bg-cream-200 hover:bg-cream-300 text-stone-700 border border-stone-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[13px] font-bold transition">${isPaid ? '✓ 已收款（點一下改回未付）' : '💰 標記已收款'}</button>` : ''}
                             ${(!isCancelled && window.storeProfileState?.lineNotifyEnabled) ? `<button type="button" onclick="window.notifyPickup('${order.id}')" class="w-full py-2 rounded-xl bg-[#06C755] hover:brightness-110 text-white text-[13px] font-bold transition">📣 通知取餐</button>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-bold">接單開始製作</button></div>`
@@ -7948,6 +7968,14 @@
             if (lp) lp.value = cfg.loyaltyPointsPer || 50;
             if (lu) lu.value = cfg.loyaltyRedeemPoints || 100;
             if (lv) lv.value = cfg.loyaltyRedeemValue || 30;
+            const ts = document.getElementById('tier-silver');
+            const tg = document.getElementById('tier-gold');
+            if (ts) ts.value = cfg.tierSilverRate || 1.2;
+            if (tg) tg.value = cfg.tierGoldRate || 1.5;
+            const it = document.getElementById('invoice-seller-taxid');
+            const ip = document.getElementById('invoice-prefix');
+            if (it) it.value = cfg.invoiceSellerTaxId || '';
+            if (ip) ip.value = cfg.invoicePrefix || '';
         };
 
         // ---- 會員 ----
@@ -8060,7 +8088,7 @@
                 return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div>
                         <div class="font-bold text-cream-100 font-mono">${c.code}</div>
-                        <div class="text-[12px] text-cream-200/60">${desc} · 低消 $${c.minSpend || 0}${c.expire ? ' · 到期 ' + c.expire : ''}</div>
+                        <div class="text-[12px] text-cream-200/60">${desc} · 低消 $${c.minSpend || 0}${c.expire ? ' · 到期 ' + c.expire : ''}${c.oncePerMember ? ' · 每人限1次' : ''}</div>
                     </div>
                     <div class="flex gap-1 text-[12px]">
                         <button onclick="toggleCoupon('${c.code}')" class="px-2 py-1 rounded ${c.active === false ? 'bg-white/10 text-cream-300' : 'bg-emerald-700 text-white'} font-bold">${c.active === false ? '啟用' : '停用'}</button>
@@ -8075,11 +8103,12 @@
             const value = Number(document.getElementById('coupon-value')?.value || 0);
             const minSpend = Number(document.getElementById('coupon-min')?.value || 0);
             const expire = document.getElementById('coupon-expire')?.value || '';
+            const oncePerMember = !!document.getElementById('coupon-once')?.checked;
             if (!code) { showToast('請輸入優惠券代碼'); return; }
             if (value <= 0) { showToast('請輸入折扣金額或百分比'); return; }
             if (type === 'percent' && value > 100) { showToast('百分比不可超過 100'); return; }
             if ((toolsData.coupons || []).some(c => c.code === code)) { showToast('代碼重複'); return; }
-            toolsData.coupons.push({ code, type, value, minSpend, expire, active: true, createdAt: Date.now() });
+            toolsData.coupons.push({ code, type, value, minSpend, expire, oncePerMember, active: true, createdAt: Date.now() });
             await saveToolsDoc('coupons', { coupons: toolsData.coupons });
             document.getElementById('coupon-code').value = '';
             document.getElementById('coupon-value').value = '';
@@ -8116,6 +8145,16 @@
                 if (c.minSpend && subtotal < Number(c.minSpend)) {
                     if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = `未達最低消費 $${c.minSpend}`; }
                     return;
+                }
+                if (c.oncePerMember) {
+                    const phone = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
+                    if (phone) {
+                        const mem = await window.findMemberByPhone(phone);
+                        if (mem && mem.couponsUsed && mem.couponsUsed[c.code]) {
+                            if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = '此優惠券已使用過'; }
+                            return;
+                        }
+                    }
                 }
                 const amount = c.type === 'percent' ? Math.round(subtotal * Number(c.value) / 100) : Math.min(Number(c.value), subtotal);
                 window.appliedCoupon = { code: c.code, type: c.type, value: Number(c.value), amount };
@@ -8293,7 +8332,9 @@
                 }
                 const cfg = window.storeProfileState || {};
                 const per = Math.max(1, Number(cfg.loyaltyPointsPer || 50));
-                const earned = Math.floor(Number(order.totalPrice || 0) / per);
+                const spentBefore = Number(m.totalSpent || 0);
+                const rate = spentBefore >= 10000 ? Number(cfg.tierGoldRate || 1.5) : spentBefore >= 3000 ? Number(cfg.tierSilverRate || 1.2) : 1;
+                const earned = Math.floor((Number(order.totalPrice || 0) / per) * rate);
                 m.points = Math.max(0, Number(m.points || 0) - Number(order.pointsUsed || 0)) + earned;
                 m.balance = Math.max(0, Number(m.balance || 0) - Number(order.balanceUsed || 0));
                 const expireDays = Math.max(1, Number(cfg.loyaltyExpireDays || 365));
@@ -8301,6 +8342,10 @@
                 m.visits = Number(m.visits || 0) + 1;
                 m.totalSpent = Number(m.totalSpent || 0) + Number(order.totalPrice || 0);
                 m.tier = m.totalSpent >= 10000 ? '金卡' : m.totalSpent >= 3000 ? '銀卡' : '一般';
+                if (order.couponCode) {
+                    m.couponsUsed = Object.assign({}, m.couponsUsed || {});
+                    m.couponsUsed[order.couponCode] = true;
+                }
                 m.lastVisit = Date.now();
                 await setDoc(toolsDoc('members'), { members: arr, updatedAt: Date.now() }, { merge: true });
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), { memberPointsAwarded: true });
@@ -8382,13 +8427,83 @@
             const p = Object.assign({}, window.storeProfileState || {}, {
                 loyaltyPointsPer: Math.max(1, Number(document.getElementById('loyalty-per')?.value || 50)),
                 loyaltyRedeemPoints: Math.max(1, Number(document.getElementById('loyalty-unit')?.value || 100)),
-                loyaltyRedeemValue: Math.max(1, Number(document.getElementById('loyalty-value')?.value || 30))
+                loyaltyRedeemValue: Math.max(1, Number(document.getElementById('loyalty-value')?.value || 30)),
+                tierSilverRate: Math.max(1, Number(document.getElementById('tier-silver')?.value || 1.2)),
+                tierGoldRate: Math.max(1, Number(document.getElementById('tier-gold')?.value || 1.5))
             });
             window.applyDynamicStoreProfile(p);
             if (window.saveDynamicStoreProfileToCloud) {
                 try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
             }
             showToast('已儲存點數規則');
+        };
+
+        // ===== 🧾 電子發票 =====
+        window.issueInvoice = async function (orderId) {
+            const order = (window.getCloudOrders ? window.getCloudOrders() : []).find(o => o.id === orderId);
+            if (!order) { showToast('找不到訂單'); return; }
+            const num = prompt('發票號碼（例如 AB12345678）', '');
+            if (!num) return;
+            const clean = String(num).trim().toUpperCase();
+            if (clean.length < 8) { showToast('發票號碼格式怪怪的，請確認'); return; }
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), {
+                    invoiceStatus: 'issued',
+                    invoiceNumber: clean,
+                    invoiceDate: Date.now(),
+                    invoiceAmount: Number(order.totalPrice || 0)
+                });
+                logAudit('發票', `#${order.orderNumber} 開立 ${clean}`, window.currentOperator || '');
+                showToast(`🧾 已開立 ${clean}`);
+                if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
+            } catch (e) { showToast('開立失敗：' + (e.message || '')); }
+        };
+        window.voidInvoice = async function (orderId) {
+            const order = (window.getCloudOrders ? window.getCloudOrders() : []).find(o => o.id === orderId);
+            if (!order) return;
+            if (!confirm(`要作廢發票 ${order.invoiceNumber || ''} 嗎？`)) return;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), {
+                    invoiceStatus: 'void',
+                    invoiceVoidedAt: Date.now()
+                });
+                logAudit('發票', `#${order.orderNumber} 作廢 ${order.invoiceNumber || ''}`, window.currentOperator || '');
+                showToast('發票已作廢');
+                if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
+            } catch (e) { showToast('作廢失敗'); }
+        };
+        window.exportInvoiceCsv = function () {
+            const orders = (window.getCloudOrders ? window.getCloudOrders() : []);
+            const rows = orders.filter(o => o.invoiceStatus && o.invoiceStatus !== 'pending');
+            if (!rows.length) { showToast('尚無發票紀錄'); return; }
+            const lines = ['日期,訂單號,發票號碼,狀態,買受人統編,載具,金額,付款方式'];
+            rows.forEach(o => {
+                const d = new Date(o.invoiceDate || o.createdAt || Date.now()).toISOString().slice(0, 10);
+                lines.push([
+                    d, o.orderNumber || '', o.invoiceNumber || '',
+                    o.invoiceStatus === 'void' ? '作廢' : '已開立',
+                    o.invoiceBuyerTaxId || '', o.invoiceCarrier || '',
+                    o.invoiceAmount || o.totalPrice || 0, o.paymentMethod || ''
+                ].join(','));
+            });
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `發票明細_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        };
+
+        window.saveInvoiceSettings = async function () {
+            const p = Object.assign({}, window.storeProfileState || {}, {
+                invoiceSellerTaxId: (document.getElementById('invoice-seller-taxid')?.value || '').replace(/\D/g, '').slice(0, 8),
+                invoicePrefix: (document.getElementById('invoice-prefix')?.value || '').toUpperCase().slice(0, 2)
+            });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            showToast('已儲存發票設定');
         };
 
         window.changeMyPin = async function () {
