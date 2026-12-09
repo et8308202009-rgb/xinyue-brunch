@@ -127,7 +127,6 @@ object Prefs {
     fun setAutoPrint(c: Context, v: Boolean) {
         sp(c).edit().putBoolean(KEY_AUTO, v).apply()
     }
-}
 
     // 服務狀態（給主畫面顯示）
     fun setStatus(c: Context, ok: Boolean, msg: String) {
@@ -148,3 +147,4 @@ object Prefs {
     }
 
     fun handled(c: Context): Int = sp(c).getInt("handled", 0)
+}
