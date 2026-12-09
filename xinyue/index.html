@@ -2390,11 +2390,12 @@
                     }
                 }
                 isInitialLoad = false;
-                allCloudOrders = orders;
-                if (window.renderOwnerOrders) window.renderOwnerOrders(orders);
+                const storeOrders = (orders || []).filter(o => !o.storeId || o.storeId === STORE_ID);
+                allCloudOrders = storeOrders;
+                if (window.renderOwnerOrders) window.renderOwnerOrders(storeOrders);
 
                 const savedIds = getSavedOrderIds();
-                const matchedMyOrders = orders.filter(o => savedIds.includes(o.id));
+                const matchedMyOrders = storeOrders.filter(o => savedIds.includes(o.id));
                 if (matchedMyOrders.length > 0) {
                     window.myLocalOrders = matchedMyOrders;
                     if (!window.selectedCustomerOrderId || !matchedMyOrders.some(o => o.id === window.selectedCustomerOrderId)) {
@@ -2611,6 +2612,7 @@
                 status: 'pending',
                 cancelReason: '',
                 createdAt: Date.now(),
+                storeId: STORE_ID,
                 timeString: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
             };
 
