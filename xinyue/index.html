@@ -188,6 +188,9 @@
             .pos-dock-btn { width: 42px; height: 42px; }
             .pos-dock-tip { display: none; }
         }
+        @media (min-width: 1024px) {
+            #owner-nav-aside button { width: 100%; justify-content: flex-start; text-align: left; }
+        }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-wine-800 selection:text-cream-50">
@@ -588,6 +591,13 @@
                         <label class="text-cream-200/70">金卡折扣% <input id="tier-gold-disc" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
                         <button type="button" onclick="saveLoyaltyConfig()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">儲存點數規則</button>
                     </div>
+                        <div class="p-3.5 rounded-2xl bg-cream-100/80 border border-cream-300 space-y-2">
+                            <label class="flex items-center justify-between gap-2 text-[13px] font-bold text-wine-950">
+                                <span>👤 啟用會員制（客人結帳會看到會員欄位）</span>
+                                <input type="checkbox" id="membership-enabled" onchange="toggleMembership(this.checked)" class="w-5 h-5 accent-emerald-600">
+                            </label>
+                            <p class="text-[12px] text-stone-500">關閉後：客人看不到會員手機／點數／儲值金，也不會累點；後台會員資料仍保留。</p>
+                        </div>
                     <div id="member-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
                 </div>
 
@@ -1785,24 +1795,28 @@
                     </div>
 
                     <div class="pt-2 border-t border-cream-300/80 space-y-2.5">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
-                            <input type="tel" id="member-phone" placeholder="會員手機（選填，可累點）" class="px-3 py-1.5 rounded-lg bg-white border border-cream-300">
+                        <div class="grid grid-cols-1 gap-2 text-[13px]">
                             <input type="text" id="coupon-code-input" placeholder="優惠券代碼（選填）" class="px-3 py-1.5 rounded-lg bg-white border border-cream-300 uppercase">
                         </div>
                         <button type="button" onclick="applyCouponCode()" class="w-full py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">🎟️ 套用優惠券</button>
                         <button type="button" onclick="autoApplyBestCoupon()" class="w-full py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[13px] font-bold">✨ 自動套用最優惠券</button>
                         <div id="coupon-apply-msg" class="text-[12px] text-emerald-700 font-bold"></div>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="lookupMemberPoints()" class="flex-1 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">👤 查會員點數</button>
-                            <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 rounded-lg bg-white border border-cream-300">
-                                <input type="checkbox" id="use-points" onchange="toggleUsePoints(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵點數
+                        <div id="member-customer-box" class="space-y-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
+                                <input type="tel" id="member-phone" placeholder="會員手機（選填，可累點）" class="px-3 py-1.5 rounded-lg bg-white border border-cream-300">
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" id="btn-lookup-member" onclick="lookupMemberPoints()" class="flex-1 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">👤 查會員點數</button>
+                                <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 rounded-lg bg-white border border-cream-300">
+                                    <input type="checkbox" id="use-points" onchange="toggleUsePoints(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵點數
+                                </label>
+                            </div>
+                            <div id="member-points-info" class="hidden text-[12px] text-emerald-800 font-bold"></div>
+                            <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 py-1.5 rounded-lg bg-white border border-cream-300">
+                                <input type="checkbox" id="use-balance" onchange="toggleUseBalance(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵儲值金
+                                <span id="member-balance-info" class="text-[12px] text-stone-500 font-normal"></span>
                             </label>
                         </div>
-                        <div id="member-points-info" class="hidden text-[12px] text-emerald-800 font-bold"></div>
-                        <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 py-1.5 rounded-lg bg-white border border-cream-300">
-                            <input type="checkbox" id="use-balance" onchange="toggleUseBalance(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵儲值金
-                            <span id="member-balance-info" class="text-[12px] text-stone-500 font-normal"></span>
-                        </label>
                         <label class="block text-[13px] font-bold text-wine-900">付款方式 *</label>
                         <div id="payment-methods-grid" class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="setPaymentMethod('counter')" id="pay-btn-counter" class="py-2 px-2.5 rounded-xl text-[13px] font-bold bg-wine-800 text-cream-50 border border-wine-800 transition text-center">
@@ -2544,7 +2558,8 @@
                 couponCode = window.appliedCoupon.code;
                 totalPrice = Math.max(0, totalPrice - couponDiscount);
             }
-            const memberPhoneVal = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
+            const membershipOn = (window.storeProfileState?.membershipEnabled !== false);
+            const memberPhoneVal = membershipOn ? ((document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10)) : '';
             let pointsUsed = 0;
             let pointsDiscount = 0;
             if (window.usePoints && memberPhoneVal) {
@@ -3340,6 +3355,7 @@
             printTiming: 'dinein_immediate_takeout_confirm',
             orderingEnabled: true,
             orderingPausedUntil: 0,
+            membershipEnabled: true,
             pauseMessage: '目前現場繁忙，暫停線上點餐；請稍後再試或直接來電訂購。',
             autoResume: true,
             remindReopen: true,
@@ -3827,7 +3843,7 @@
         window.applyDynamicStoreProfile = function(data) {
             window.storeProfileState = Object.assign({}, window.storeProfileState, data || {});
             const p = window.storeProfileState;
-            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); } catch (e) {} }, 0);
+            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); } catch (e) {} }, 0);
 
             const nameEls = ['header-store-name', 'card-store-name', 'footer-store-name', 'copyright-store-name'];
             nameEls.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.storeName; });
@@ -8021,6 +8037,32 @@
             }, 2800);
         };
 
+        // ===== 後台版面：左側分類、右側內容 =====
+        (function layoutOwnerSidebar() {
+            const first = document.getElementById('owner-tab-orders');
+            if (!first) return;
+            const nav = first.parentElement;
+            const container = nav.parentElement;
+            if (!nav || !container) return;
+            nav.id = 'owner-nav';
+            nav.className = 'flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 lg:sticky lg:top-20 lg:border-r lg:border-gold-400/20 lg:pr-3';
+            const aside = document.createElement('aside');
+            aside.id = 'owner-nav-aside';
+            aside.className = 'lg:w-60 lg:shrink-0';
+            const main = document.createElement('main');
+            main.className = 'flex-1 min-w-0';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex flex-col lg:flex-row gap-5';
+            const kids = Array.prototype.slice.call(container.children);
+            container.appendChild(wrapper);
+            wrapper.appendChild(aside);
+            aside.appendChild(nav);
+            wrapper.appendChild(main);
+            kids.forEach(k => { if (k !== nav) main.appendChild(k); });
+            container.classList.remove('max-w-6xl');
+            container.classList.add('max-w-7xl');
+        })();
+
         window.scrollToPageTop = function() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -8130,6 +8172,9 @@
             }
             const myName = document.getElementById('my-pin-name');
             if (myName) myName.textContent = window.currentOperator || '未指定';
+            const memCb = document.getElementById('membership-enabled');
+            if (memCb) memCb.checked = (window.storeProfileState?.membershipEnabled !== false);
+            if (window.renderMembershipUi) window.renderMembershipUi();
             const cfg = window.storeProfileState || {};
             const lp = document.getElementById('loyalty-per');
             const lu = document.getElementById('loyalty-unit');
@@ -8938,6 +8983,23 @@
             } catch (e) {
                 prompt('複製以下清單：', text);
             }
+        };
+
+        window.toggleMembership = async function (on) {
+            const p = Object.assign({}, window.storeProfileState || {}, { membershipEnabled: !!on });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            window.renderMembershipUi();
+            showToast(on ? '👤 已啟用會員制' : '已關閉會員制（客人看不到會員欄位）');
+        };
+        window.renderMembershipUi = function () {
+            const on = (window.storeProfileState?.membershipEnabled !== false);
+            const box = document.getElementById('member-customer-box');
+            if (box) box.classList.toggle('hidden', !on);
+            const cb = document.getElementById('membership-enabled');
+            if (cb) cb.checked = on;
         };
 
         window.changeMyPin = async function () {
