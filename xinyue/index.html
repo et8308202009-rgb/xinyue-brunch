@@ -797,6 +797,27 @@
                         </div>
                     </div>
 
+                    <!-- 👥 員工與權限 -->
+                    <div id="cfg-card-staff" data-cfgsub="basic" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
+                            <div>
+                                <h3 class="font-serif text-lg font-bold text-wine-900">👥 員工與權限</h3>
+                                <p class="text-[13px] text-stone-600 mt-1">員工用 PIN 登入；店長可核准折扣／作廢，員工需店長或老闆授權。</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-[12px] font-bold whitespace-nowrap">PIN 只存雜湊</span>
+                        </div>
+                        <div id="staff-list" class="space-y-2 text-[13px]"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[13px]">
+                            <input type="text" id="staff-name" placeholder="員工姓名" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                            <input type="password" id="staff-pin" inputmode="numeric" placeholder="PIN（4～6 碼）" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                            <select id="staff-role" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                                <option value="staff">員工</option>
+                                <option value="manager">店長</option>
+                            </select>
+                            <button type="button" onclick="addStaffMember()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">＋ 新增員工</button>
+                        </div>
+                    </div>
+
                     <!-- 🖨️ 櫃檯自助點餐與熱感應出單機列印設定卡片 -->
                     <div id="cfg-card-receipt-printer" data-cfgsub="basic" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-6 border border-gold-400/50 shadow-lg space-y-5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-wine-800/15">
@@ -4131,6 +4152,7 @@
                 stations: ((window.tempStations && window.tempStations.length) ? window.tempStations : getPrintStations())
                     .map(s => ({ id: s.id, name: String(s.name || '').trim() || '未命名區域' })),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
+                staff: (window.tempStaff || []).map(s => ({ id: s.id, name: s.name, pinHash: s.pinHash, role: s.role || 'staff' })),
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
                 takeoutPhoneRequired: document.getElementById('cfg-takeout-phone-required') ? !!document.getElementById('cfg-takeout-phone-required').checked : true,
                 tableCount: Number(document.getElementById('cfg-dinein-table-count')?.value || 12),
@@ -4265,6 +4287,8 @@
             setVal('cfg-line-oa-id', p.lineOaId || '');
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setChk('cfg-station-print-enabled', !!p.stationPrintEnabled);
+            window.tempStaff = (Array.isArray(p.staff) ? p.staff : []).map(s => ({ ...s }));
+            try { if (typeof renderStaffList === 'function') renderStaffList(); } catch (e) {}
             const st = (Array.isArray(p.stations) && p.stations.length) ? p.stations : [{ id: 'kitchen', name: '廚房' }, { id: 'drink', name: '飲料台' }];
             window.tempStations = st.map(s => ({ id: s.id, name: s.name }));
             if (window.renderStationEditor) window.renderStationEditor();
@@ -5613,6 +5637,21 @@
                 enterOwnerMode();
                 if (window.postLoginOperatorFlow) window.postLoginOperatorFlow();
             } else {
+                const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
+                const staff = staffList.find(s => s.pinHash === hash);
+                if (staff) {
+                    window.isOwnerLoggedIn = true;
+                    window.isSuperAdminSession = false;
+                    window.currentRole = staff.role || 'staff';
+                    try { localStorage.setItem('xinyue_operator_role', window.currentRole); } catch (err) {}
+                    if (window.setOperatorName) window.setOperatorName(staff.name);
+                    closeOwnerLoginModal();
+                    enterOwnerMode();
+                    if (window.applyRoleUi) window.applyRoleUi();
+                    showToast(`👤 ${staff.name}（${window.currentRole === 'manager' ? '店長' : '員工'}）已登入`);
+                    if (window.postLoginOperatorFlow) window.postLoginOperatorFlow();
+                    return;
+                }
                 document.getElementById('owner-login-error').classList.remove('hidden');
             }
         }
@@ -6365,16 +6404,34 @@
             logAudit('登入', '登入後台（未指定操作者）', '');
         };
 
-        window.confirmOperatorName = function () {
+        window.confirmOperatorName = async function () {
             const input = document.getElementById('operator-name-input');
+            const pinInput = document.getElementById('operator-pin-input');
             const name = input ? input.value.trim() : '';
-            if (!name) { showToast('請輸入操作者名稱'); if (input) input.focus(); return; }
-            setOperatorName(name);
+            const pin = pinInput ? pinInput.value.trim() : '';
+            if (!name && !pin) { showToast('請輸入操作者名稱或員工 PIN'); if (input) input.focus(); return; }
+            let role = 'owner';
+            let finalName = name;
+            const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
+            if (pin) {
+                const hash = await sha256Hex(pin);
+                const staff = staffList.find(s => s.pinHash === hash);
+                if (!staff) { showToast('PIN 錯誤，請重新輸入'); return; }
+                role = staff.role || 'staff';
+                finalName = staff.name;
+            } else {
+                const byName = staffList.find(s => s.name === name);
+                if (byName) { showToast('這位員工需要輸入 PIN'); if (pinInput) pinInput.focus(); return; }
+            }
+            setOperatorName(finalName);
+            window.currentRole = role;
+            try { localStorage.setItem('xinyue_operator_role', role); } catch (e) {}
+            try { applyRoleUi(); } catch (e) {}
             const modal = document.getElementById('operator-modal');
             if (modal) modal.classList.add('hidden');
             clockIn();
-            logAudit('登入', '登入後台', name);
-            showToast(`👤 操作者：${name}`);
+            logAudit('登入', `登入後台（${role === 'owner' ? '老闆' : role === 'manager' ? '店長' : '員工'}）`, finalName);
+            showToast(`👤 操作者：${finalName}（${role === 'owner' ? '老闆' : role === 'manager' ? '店長' : '員工'}）`);
             updateOperatorChips();
         };
 
@@ -6760,6 +6817,7 @@
                                 <span class="font-serif ${isKitchenLargeMode ? 'text-2xl sm:text-3xl' : 'text-xl'} font-black text-wine-800">$${order.totalPrice}</span>
                             </div>
                             ${order.diningType === '外送' && !isCancelled ? `<div class="grid grid-cols-2 gap-2">${(order.courierStatus === 'dispatched' || order.courierStatus === 'in_transit' || order.courierStatus === 'delivered') ? `<button onclick="window.trackCourierForOrder('${order.id}')" class="col-span-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[13px] font-bold shadow-xs transition">📍 查詢貨態</button>` : `<button onclick="window.quoteDeliveryFee('${order.id}')" class="py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-wine-900 border border-cream-300 text-[13px] font-bold transition">🧮 試算運費</button><button onclick="window.dispatchCourierForOrder('${order.id}')" class="py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[13px] font-bold shadow-xs transition">📣 一鍵叫司機</button>`}</div>` : ''}
+                            ${(!isCancelled && (order.paymentStatus || 'unpaid') !== 'paid' && order.status !== 'completed') ? `<button type="button" onclick="openDiscountModal('${order.id}')" class="w-full py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-[13px] font-bold transition">🏷️ 折扣／招待</button>` : ''}
                             ${(!isCancelled && order.diningType !== '內用' && order.paymentMethod !== 'platform_paid') ? `<button type="button" onclick="window.togglePaymentStatus('${order.id}', '${order.paymentStatus || 'unpaid'}')" class="w-full py-2 rounded-xl ${isPaid ? 'bg-cream-200 hover:bg-cream-300 text-stone-700 border border-stone-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[13px] font-bold transition">${isPaid ? '✓ 已收款（點一下改回未付）' : '💰 標記已收款'}</button>` : ''}
                             ${(!isCancelled && window.storeProfileState?.lineNotifyEnabled) ? `<button type="button" onclick="window.notifyPickup('${order.id}')" class="w-full py-2 rounded-xl bg-[#06C755] hover:brightness-110 text-white text-[13px] font-bold transition">📣 通知取餐</button>` : ''}
                             ${isPending ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'preparing')" class="col-span-2 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-bold">接單開始製作</button></div>`
@@ -7275,9 +7333,14 @@
         }
         function closeCancelOrderModal() { pendingCancelOrderId = null; document.getElementById('cancel-order-modal').classList.add('hidden'); }
         function selectCancelPreset(txt) { document.getElementById('cancel-reason-input').value = txt; }
-        function confirmCancelOrder() {
+        async function confirmCancelOrder() {
             if (!pendingCancelOrderId) return;
+            if ((window.currentRole || 'owner') === 'staff') {
+                const ok = await askApproval('作廢訂單需要店長或老闆授權');
+                if (!ok) return;
+            }
             window.updateOrderStatus(pendingCancelOrderId, 'cancelled', document.getElementById('cancel-reason-input').value.trim() || '店家已取消');
+            logAudit('作廢', `取消訂單 ${pendingCancelOrderId}`, window.currentOperator || '');
             closeCancelOrderModal();
         }
 
@@ -7596,6 +7659,188 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
+        // ===== 👥 員工與權限 =====
+        window.tempStaff = window.tempStaff || [];
+        window.renderStaffList = function () {
+            const box = document.getElementById('staff-list');
+            if (!box) return;
+            const list = window.tempStaff || [];
+            box.innerHTML = list.length ? list.map(s => `
+                <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-cream-200">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold">${s.name}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">${s.role === 'manager' ? '店長' : '員工'}</span>
+                    </div>
+                    <button type="button" onclick="removeStaffMember('${s.id}')" class="text-[12px] text-rose-600 font-bold">刪除</button>
+                </div>`).join('') : '<div class="text-stone-400">尚未新增員工</div>';
+        };
+        window.addStaffMember = async function () {
+            const name = (document.getElementById('staff-name')?.value || '').trim();
+            const pin = (document.getElementById('staff-pin')?.value || '').trim();
+            const role = document.getElementById('staff-role')?.value || 'staff';
+            if (!name) { showToast('請輸入員工姓名'); return; }
+            if (!/^\d{4,6}$/.test(pin)) { showToast('PIN 請用 4～6 位數字'); return; }
+            const pinHash = await sha256Hex(pin);
+            window.tempStaff = window.tempStaff || [];
+            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role });
+            document.getElementById('staff-name').value = '';
+            document.getElementById('staff-pin').value = '';
+            renderStaffList();
+            markOwnerHasUnsavedChanges();
+            showToast('已新增員工，記得按「儲存所有修改」');
+        };
+        window.removeStaffMember = function (id) {
+            window.tempStaff = (window.tempStaff || []).filter(s => s.id !== id);
+            renderStaffList();
+            markOwnerHasUnsavedChanges();
+        };
+
+        // ===== 🔐 主管授權 =====
+        window.applyRoleUi = function () {
+            const isStaff = (window.currentRole || 'owner') === 'staff';
+            const settingsTab = document.getElementById('owner-tab-settings');
+            const reportsTab = document.getElementById('owner-tab-reports');
+            if (settingsTab) settingsTab.classList.toggle('hidden', isStaff);
+            if (reportsTab) reportsTab.classList.toggle('hidden', isStaff);
+        };
+        try {
+            window.currentRole = localStorage.getItem('xinyue_operator_role') || 'owner';
+            window.applyRoleUi();
+        } catch (e) {}
+        let approvalResolver = null;
+        window.askApproval = function (message) {
+            return new Promise(resolve => {
+                approvalResolver = resolve;
+                const m = document.getElementById('approval-modal');
+                const t = document.getElementById('approval-message');
+                const i = document.getElementById('approval-pin');
+                if (t) t.textContent = message || '請輸入店長 PIN 或老闆後台密碼';
+                if (i) i.value = '';
+                if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+                setTimeout(() => i && i.focus(), 100);
+            });
+        };
+        window.resolveApproval = async function (ok) {
+            const m = document.getElementById('approval-modal');
+            const i = document.getElementById('approval-pin');
+            const close = () => { if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } };
+            if (!ok) {
+                close();
+                if (approvalResolver) approvalResolver(false);
+                approvalResolver = null;
+                return;
+            }
+            const pin = i ? i.value.trim() : '';
+            if (!pin) { showToast('請輸入授權碼'); return; }
+            const hash = await sha256Hex(pin);
+            const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
+            const manager = staffList.find(s => s.pinHash === hash && s.role === 'manager');
+            const isOwner = hash === window.currentOwnerPasscodeHash;
+            const isAdmin = hash === (window.storeProfileState && window.storeProfileState.adminPinHash);
+            if (!manager && !isOwner && !isAdmin) { showToast('授權碼錯誤'); return; }
+            close();
+            logAudit('授權', '主管授權通過', window.currentOperator || '');
+            if (approvalResolver) approvalResolver(true);
+            approvalResolver = null;
+        };
+
+        // ===== 🏷️ 折扣／招待 =====
+        window.openDiscountModal = function (orderId) {
+            const m = document.getElementById('discount-modal');
+            if (!m) return;
+            document.getElementById('discount-order-id').value = orderId;
+            document.getElementById('discount-value').value = '';
+            document.getElementById('discount-reason').value = '';
+            m.classList.remove('hidden'); m.classList.add('flex');
+        };
+        window.closeDiscountModal = function () {
+            const m = document.getElementById('discount-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        };
+        window.applyDiscount = async function () {
+            const orderId = document.getElementById('discount-order-id')?.value;
+            const type = document.getElementById('discount-type')?.value || 'amount';
+            const value = Number(document.getElementById('discount-value')?.value || 0);
+            const reason = (document.getElementById('discount-reason')?.value || '').trim();
+            const order = (window.getCloudOrders ? window.getCloudOrders() : allCloudOrders).find(o => o.id === orderId)
+                || (window.myLocalOrders || []).find(o => o.id === orderId);
+            if (!order) { showToast('找不到訂單'); return; }
+            if ((order.paymentStatus || 'unpaid') === 'paid') { showToast('已收款訂單請先改回未收款'); return; }
+            if (!value || value <= 0) { showToast('請輸入折扣金額或百分比'); return; }
+            if (!reason) { showToast('請填寫折扣原因'); return; }
+            if ((window.currentRole || 'owner') === 'staff') {
+                const ok = await askApproval('員工折扣需要店長或老闆授權');
+                if (!ok) return;
+            }
+            const base = Number(order.totalPrice || 0);
+            let amount = type === 'percent' ? Math.round(base * value / 100) : Math.round(value);
+            amount = Math.max(0, Math.min(amount, base));
+            if (amount <= 0) { showToast('折扣金額為 0'); return; }
+            if (!db || !currentUser) { showToast('尚未連線雲端'); return; }
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), {
+                    discount: { type, value, amount, reason, by: window.currentOperator || '', at: Date.now() },
+                    discountAmount: amount,
+                    discountReason: reason,
+                    totalPrice: base - amount
+                });
+                logAudit('折扣', `#${order.orderNumber} 折 $${amount}（${reason}）`, window.currentOperator || '');
+                closeDiscountModal();
+                showToast(`🏷️ 已套用折扣 -$${amount}`);
+            } catch (e) {
+                showToast('折扣失敗：' + (e.message || '請重試'));
+            }
+        };
+
+        // ===== 📅 日結報表 =====
+        window.printDailyReport = async function () {
+            const d = new Date(); d.setHours(0, 0, 0, 0);
+            const start = d.getTime();
+            const all = (window.getCloudOrders ? window.getCloudOrders() : allCloudOrders).concat(window.myLocalOrders || []);
+            const seen = new Set();
+            const orders = all.filter(o => {
+                if (!o || seen.has(o.id)) return false;
+                seen.add(o.id);
+                return o.paymentStatus === 'paid' && o.status !== 'cancelled' && Number(o.paidAt || o.createdAt || 0) >= start;
+            });
+            const map = {};
+            let discount = 0;
+            orders.forEach(o => {
+                const k = o.paymentMethod || 'counter';
+                const r = map[k] || (map[k] = { count: 0, amount: 0 });
+                r.count++; r.amount += Number(o.totalPrice || 0);
+                discount += Number(o.discountAmount || 0);
+            });
+            const total = Object.values(map).reduce((s, r) => s + r.amount, 0);
+            const p = window.storeProfileState || {};
+            const lines = [`==== 日結報表 ====`, p.storeName || '', `日期：${new Date().toLocaleDateString('zh-TW')}`, '------------------------------', '付款方式            筆數    金額'];
+            Object.entries(map).sort((a, b) => b[1].amount - a[1].amount).forEach(([k, v]) => {
+                lines.push(`${shiftPayLabel(k).padEnd(8)} ${String(v.count).padStart(4)}  $${v.amount}`);
+            });
+            lines.push('------------------------------');
+            lines.push(`合計              ${String(orders.length).padStart(4)}  $${total}`);
+            lines.push(`折扣合計：$${discount}`);
+            lines.push(`作廢筆數：${all.filter(o => o.status === 'cancelled').length}`);
+            lines.push('==============================');
+            const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const w = window.open('', '_blank');
+            if (w) {
+                w.document.write(`<html><head><meta charset="utf-8"><title>日結報表</title><style>@page{size:80mm auto;margin:4mm}body{font-family:monospace;font-size:12px;white-space:pre-wrap;margin:0}</style></head><body>${esc(lines.join('\n'))}</body></html>`);
+                w.document.close(); w.focus();
+                setTimeout(() => { try { w.print(); w.close(); } catch (e) {} }, 500);
+            }
+            try {
+                if (db && currentUser) {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'dailyReports');
+                    const snap = await getDoc(ref);
+                    const arr = (snap.exists() ? (snap.data().reports || []) : []).slice(-59);
+                    arr.push({ day: new Date().toISOString().slice(0, 10), total, count: orders.length, discount, methods: map, at: Date.now() });
+                    await setDoc(ref, { reports: arr, updatedAt: Date.now() }, { merge: true });
+                }
+            } catch (e) {}
+            showToast('📅 日結報表已產生');
+        };
+
         // ===== 💵 當班結帳（X / Z 報表）=====
         const SHIFT_PAY_LABELS = { counter: '現金', transfer: '轉帳', linepay: 'LINE Pay', jkopay: '街口支付', pxpay: '全支付', ipass: 'iPASS MONEY', twqr: '台灣Pay', easywallet: '悠遊付', opay: '歐付寶', ecpay: '綠界', newebpay: '藍新', platform_paid: '外送平台', tap: '感應刷卡' };
         function shiftPayLabel(m) { return SHIFT_PAY_LABELS[m] || (m ? m : '其他'); }
@@ -7661,6 +7906,7 @@
             const state = shiftState();
             const orders = shiftOrders();
             const { rows, total, cash } = shiftTotals(orders);
+            const discount = orders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
             const expected = Number(state.openingFloat || 0) + cash;
             const counted = Number(state.counted || 0);
             const diff = counted > 0 ? counted - expected : 0;
@@ -7690,6 +7936,8 @@
                         <div><div class="text-[12px] text-stone-500">長短腳</div><div id="shift-variance" class="font-bold ${diff === 0 ? 'text-stone-500' : (diff > 0 ? 'text-emerald-700' : 'text-rose-600')}">${counted > 0 ? (diff > 0 ? '+' : '') + diff.toLocaleString() : '—'}</div></div>
                     </div>
                 </div>`;
+            const discEl = document.getElementById('shift-discount-line');
+            if (discEl) discEl.textContent = `折扣合計：$${discount.toLocaleString()}`;
         };
         window.updateShiftFloat = function (v) {
             const s = shiftState(); s.openingFloat = Number(v) || 0; saveShiftState(s); renderShiftReport();
@@ -7733,6 +7981,7 @@
             const state = shiftState();
             const orders = shiftOrders();
             const { rows, total, cash } = shiftTotals(orders);
+            const discount = orders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
             const expected = Number(state.openingFloat || 0) + cash;
             const counted = Number(state.counted || 0);
             if (!counted && !confirm('尚未輸入實際現金，仍要結束當班？')) return;
@@ -7750,6 +7999,7 @@
                 variance: counted > 0 ? counted - expected : 0,
                 count: orders.length,
                 total,
+                discount,
                 methods: Object.fromEntries(rows)
             };
             localStorage.setItem('xinyue_z_seq', String(zNo));
@@ -7768,6 +8018,7 @@
             const state = shiftState();
             const orders = shiftOrders();
             const { rows, total, cash } = shiftTotals(orders);
+            const discount = orders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
             const expected = Number(state.openingFloat || 0) + cash;
             const counted = Number(state.counted || 0);
             const rep = existing || {
@@ -7777,6 +8028,7 @@
                 expectedCash: expected, countedCash: counted,
                 variance: counted > 0 ? counted - expected : 0,
                 count: orders.length, total,
+                discount,
                 methods: Object.fromEntries(rows)
             };
             const p = window.storeProfileState || {};
@@ -7794,6 +8046,7 @@
             });
             lines.push('------------------------------');
             lines.push(`合計              ${String(rep.count).padStart(4)}  $${rep.total}`);
+            lines.push(`折扣合計：$${rep.discount || 0}`);
             lines.push(`零用金：$${rep.openingFloat}`);
             lines.push(`現金銷售：$${rep.cashSales}`);
             lines.push(`應有現金：$${rep.expectedCash}`);
@@ -7834,6 +8087,7 @@
                     <p class="text-[13px] text-stone-500 mt-1">填一次就好，之後的 LOG 與打卡都會記在這位操作者名下</p>
                 </div>
                 <input type="text" id="operator-name-input" list="operator-name-list" placeholder="例如：小王 / 阿明 / 老闆" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-cream-300 text-[15px]">
+                <input type="password" id="operator-pin-input" inputmode="numeric" placeholder="員工 PIN（店長／員工才需填）" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-cream-300 text-[15px]">
                 <datalist id="operator-name-list"></datalist>
                 <div class="flex items-center gap-2 text-[13px] text-stone-600">
                     <input type="checkbox" id="operator-remember" checked class="w-4 h-4 accent-wine-800">
@@ -7855,13 +8109,49 @@
                 <button type="button" onclick="closeShiftClose()" class="w-9 h-9 rounded-full bg-cream-100 border border-cream-300 font-bold">✕</button>
             </div>
             <div id="shift-summary" class="space-y-3"></div>
+            <div id="shift-discount-line" class="text-[12px] text-stone-500"></div>
             <div class="flex flex-wrap gap-2 text-[13px] font-bold">
                 <button type="button" onclick="printShiftReport('X')" class="px-3 py-2 rounded-xl bg-white border border-cream-300">🖨️ 列印 X 報表</button>
                 <button type="button" onclick="exportShiftCsv()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">⬇️ 匯出 CSV</button>
                 <button type="button" onclick="startNewShift()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">▶️ 開始新班</button>
                 <button type="button" onclick="endShift()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white">✅ 結束當班（Z）</button>
+                <button type="button" onclick="printDailyReport()" class="px-3 py-2 rounded-xl bg-indigo-700 text-white">📅 日結報表</button>
             </div>
             <p class="text-[12px] text-stone-500">X＝班中查看（不影響營運）；Z＝結束當班、鎖定報表編號並保存。只統計「已收款」訂單，依收款時間歸班。</p>
+        </div>
+    </div>
+
+    <!-- 🔐 主管授權 -->
+    <div id="approval-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-wine-950/80 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#fffcf7] text-wine-950 p-6 space-y-3 shadow-2xl">
+            <h3 class="font-serif text-lg font-bold">🔐 需要主管授權</h3>
+            <p id="approval-message" class="text-[13px] text-stone-600">請輸入店長 PIN 或老闆後台密碼</p>
+            <input type="password" id="approval-pin" inputmode="numeric" placeholder="店長 PIN／老闆密碼" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-cream-300">
+            <div class="grid grid-cols-2 gap-2 text-[13px] font-bold">
+                <button type="button" onclick="resolveApproval(false)" class="py-2.5 rounded-xl bg-white border border-stone-300 text-stone-600">取消</button>
+                <button type="button" onclick="resolveApproval(true)" class="py-2.5 rounded-xl bg-indigo-700 text-white">確認授權</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🏷️ 折扣／招待 -->
+    <div id="discount-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-wine-950/80 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#fffcf7] text-wine-950 p-6 space-y-3 shadow-2xl">
+            <input type="hidden" id="discount-order-id">
+            <h3 class="font-serif text-lg font-bold">🏷️ 折扣／招待</h3>
+            <div class="grid grid-cols-2 gap-2 text-[13px]">
+                <select id="discount-type" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                    <option value="amount">折現金</option>
+                    <option value="percent">打幾折（%）</option>
+                </select>
+                <input type="number" id="discount-value" placeholder="金額／百分比" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+            </div>
+            <input type="text" id="discount-reason" placeholder="原因（員工餐／熟客／補償…）" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-[13px]">
+            <p class="text-[12px] text-stone-500">員工操作時會跳出主管授權；折扣會記在 LOG 與當班報表。</p>
+            <div class="grid grid-cols-2 gap-2 text-[13px] font-bold">
+                <button type="button" onclick="closeDiscountModal()" class="py-2.5 rounded-xl bg-white border border-stone-300 text-stone-600">取消</button>
+                <button type="button" onclick="applyDiscount()" class="py-2.5 rounded-xl bg-indigo-700 text-white">套用折扣</button>
+            </div>
         </div>
     </div>
 </body>
