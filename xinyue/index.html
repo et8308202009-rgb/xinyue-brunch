@@ -8038,8 +8038,7 @@
             if (!db || !currentUser) return;
             await setDoc(toolsDoc(name), Object.assign({}, data, { updatedAt: Date.now() }), { merge: true });
         }
-        async function appendInventoryLog(entry) {
-            try {
+        async function appendInventoryLog(entry) {            try {
                 const data = await getToolsDoc('inventoryLogs');
                 const arr = (data.logs || []).slice(-199);
                 arr.push(Object.assign({ at: Date.now() }, entry));
@@ -8047,6 +8046,24 @@
                 renderInventoryLogs();
             } catch (e) {}
         }
+        function pushMemberHistory(m, entry) {
+            if (!m) return;
+            m.history = (m.history || []).slice(-49);
+            m.history.push(Object.assign({ at: Date.now() }, entry));
+        }
+        window.showMemberHistory = function (phone) {
+            const m = (toolsData.members || []).find(x => x.phone === phone);
+            if (!m) return;
+            const text = (m.history || []).slice().reverse().map(h => {
+                const t = new Date(h.at).toLocaleString('zh-TW', { hour12: false });
+                if (h.type === '儲值') return `${t} 儲值 ${h.amount >= 0 ? '+' : ''}$${h.amount}`;
+                if (h.type === '點數調整') return `${t} 點數 ${h.delta >= 0 ? '+' : ''}${h.delta}`;
+                if (h.type === '消費') return `${t} 消費 $${h.spend} · 得 ${h.points} 點${h.used ? ` · 折 ${h.used} 點` : ''}${h.coupon ? ` · 券 ${h.coupon}` : ''}`;
+                if (h.type === '優惠券') return `${t} 使用優惠券 ${h.code}`;
+                return `${t} ${h.type || '異動'}`;
+            }).join('\n') || '尚無紀錄';
+            prompt('會員異動紀錄（最近 50 筆）', text);
+        };
         window.renderInventoryLogs = function () {
             const box = document.getElementById('inventory-log-list');
             if (!box) return;
@@ -8152,6 +8169,7 @@
                     </div>
                     <div class="flex flex-wrap gap-1 text-[12px] justify-end">
                         <button onclick="topUpMember('${m.phone}')" class="px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">儲值</button>
+                        <button onclick="showMemberHistory('${m.phone}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">紀錄</button>
                         <button onclick="setMemberBirthday('${m.phone}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">生日</button>
                         <button onclick="adjustMemberPoints('${m.phone}',10)" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">+10</button>
                         <button onclick="adjustMemberPoints('${m.phone}',-10)" class="px-2 py-1 rounded bg-rose-700 text-white font-bold">-10</button>
@@ -8175,6 +8193,7 @@
             const m = (toolsData.members || []).find(x => x.phone === phone);
             if (!m) return;
             m.points = Math.max(0, Number(m.points || 0) + Number(delta));
+            pushMemberHistory(m, { type: '點數調整', delta: Number(delta) });
             await saveToolsDoc('members', { members: toolsData.members });
             renderMembers();
         };
@@ -8216,6 +8235,7 @@
             const v = prompt(`「${m.name || m.phone}」儲值金額（負數＝扣款）`, '500');
             if (v === null) return;
             m.balance = Math.max(0, Number(m.balance || 0) + Number(v || 0));
+            pushMemberHistory(m, { type: '儲值', amount: Number(v || 0) });
             await saveToolsDoc('members', { members: toolsData.members });
             await appendInventoryLog({ type: 'member_balance', name: m.phone, qty: Number(v || 0), note: '會員儲值／扣款' });
             renderMembers();
@@ -8521,6 +8541,13 @@
                     m.couponsUsed = Object.assign({}, m.couponsUsed || {});
                     m.couponsUsed[order.couponCode] = true;
                 }
+                pushMemberHistory(m, {
+                    type: '消費',
+                    spend: Number(order.totalPrice || 0),
+                    points: earned,
+                    used: Number(order.pointsUsed || 0),
+                    coupon: order.couponCode || ''
+                });
                 m.lastVisit = Date.now();
                 await setDoc(toolsDoc('members'), { members: arr, updatedAt: Date.now() }, { merge: true });
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), { memberPointsAwarded: true });
@@ -8829,7 +8856,8 @@
                 total += cost;
                 return `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div><div class="font-bold text-cream-100">${e.date} ${e.start}-${e.end} <span class="text-[12px] text-cream-200/60">${e.staff}</span></div>
-                    <div class="text-[12px] text-cream-200/60">排 ${h.toFixed(1)}h${clocked ? ` · 實 ${clocked.toFixed(1)}h（${diff >= 0 ? '+' : ''}${diff.toFixed(1)}）` : ''}${rate ? ` · $${cost}` : ''}</div></div>
+                    <div class="text-[12px] text-cream-200/60">排 ${h.toFixed(1)}h${clocked ? ` · 實 ${clocked.toFixed(1)}h（${diff >= 0 ? '+' : ''}${diff.toFixed(1)}）` : ''}${rate ? ` · $${cost}` : ''}</div>
+                    ${clocked ? (diff > 0.5 ? `<div class="text-[12px] text-amber-300 font-bold">加班 +${diff.toFixed(1)}h</div>` : diff < -0.5 ? `<div class="text-[12px] text-rose-300 font-bold">早退 ${diff.toFixed(1)}h</div>` : '') : ''}</div>
                     <button onclick="deleteScheduleEntry('${e.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 text-[12px] font-bold">刪除</button>
                 </div>`;
             });
