@@ -225,8 +225,7 @@ def make_table(doc, headers, rows, widths, header_fill="F4E9E2", font_size=9.5):
             p = cells[i].paragraphs[0]
             p.paragraph_format.space_after = Pt(0)
             p.paragraph_format.line_spacing = 1.2
-            r = p.add_run(str(text))
-            set_run_font(r, font_size, False, INK)
+            _rich_runs(p, str(text), font_size, INK)
 
     for row in table.rows:
         for i, width in enumerate(widths):
@@ -265,8 +264,10 @@ def note_box(doc, lines, fill="FBF6EF", border="D9C08B"):
         p = cell.paragraphs[0] if idx == 0 else cell.add_paragraph()
         p.paragraph_format.space_after = Pt(1)
         p.paragraph_format.line_spacing = 1.28
-        r = p.add_run(line)
-        set_run_font(r, 9.5, False, INK)
+        _rich_runs(p, line, 9.5, INK)
+
+    tr_pr = table.rows[0]._tr.get_or_add_trPr()
+    tr_pr.append(OxmlElement("w:cantSplit"))
 
     tbl_pr = table._tbl.tblPr
     borders = OxmlElement("w:tblBorders")

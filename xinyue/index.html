@@ -1858,7 +1858,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, updateDoc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const MY_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDEid2JR2qNEb9WiztnrvtWM-P2_Z7d8ko",
@@ -7596,18 +7596,26 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
-        // ===== 💵 當班結帳 =====
+        // ===== 💵 當班結帳（X / Z 報表）=====
         const SHIFT_PAY_LABELS = { counter: '現金', transfer: '轉帳', linepay: 'LINE Pay', jkopay: '街口支付', pxpay: '全支付', ipass: 'iPASS MONEY', twqr: '台灣Pay', easywallet: '悠遊付', opay: '歐付寶', ecpay: '綠界', newebpay: '藍新', platform_paid: '外送平台', tap: '感應刷卡' };
         function shiftPayLabel(m) { return SHIFT_PAY_LABELS[m] || (m ? m : '其他'); }
-        function shiftStartTs() {
-            const v = Number(localStorage.getItem('xinyue_shift_start') || 0);
-            if (v > 0) return v;
-            const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime();
+        function shiftState() {
+            try {
+                const s = JSON.parse(localStorage.getItem('xinyue_shift_state') || 'null');
+                if (s && s.start) return s;
+            } catch (e) {}
+            let start = Number(localStorage.getItem('xinyue_shift_start') || 0);
+            if (!start) { const d = new Date(); d.setHours(0, 0, 0, 0); start = d.getTime(); }
+            return { start, openingFloat: 0, counted: 0, operator: localStorage.getItem('xinyue_operator_name') || '' };
+        }
+        function saveShiftState(s) {
+            localStorage.setItem('xinyue_shift_state', JSON.stringify(s));
+            localStorage.setItem('xinyue_shift_start', String(s.start));
         }
         function shiftOrders() {
             const cloud = window.getCloudOrders ? window.getCloudOrders() : [];
             const list = cloud.concat(window.myLocalOrders || []);
-            const start = shiftStartTs();
+            const start = shiftState().start;
             const seen = new Set();
             return list.filter(o => {
                 if (!o || seen.has(o.id)) return false;
@@ -7626,6 +7634,16 @@
             });
             return map;
         }
+        function shiftTotals(orders) {
+            const map = shiftSummaryMap(orders);
+            const rows = Object.entries(map).sort((a, b) => b[1].amount - a[1].amount);
+            const total = rows.reduce((s, r) => s + r[1].amount, 0);
+            const cash = (map['counter'] || { amount: 0 }).amount;
+            return { map, rows, total, cash };
+        }
+        function shiftTime(ts) {
+            return new Date(ts).toLocaleString('zh-TW', { hour12: false });
+        }
         window.openShiftClose = function () {
             const m = document.getElementById('shift-close-modal');
             if (!m) return;
@@ -7640,37 +7658,57 @@
         window.renderShiftReport = function () {
             const box = document.getElementById('shift-summary');
             if (!box) return;
+            const state = shiftState();
             const orders = shiftOrders();
-            const map = shiftSummaryMap(orders);
-            const rows = Object.entries(map).sort((a, b) => b[1].amount - a[1].amount);
-            const total = rows.reduce((s, r) => s + r[1].amount, 0);
-            const cash = (map['counter'] || { amount: 0 }).amount;
-            const time = new Date(shiftStartTs()).toLocaleString('zh-TW', { hour12: false });
+            const { rows, total, cash } = shiftTotals(orders);
+            const expected = Number(state.openingFloat || 0) + cash;
+            const counted = Number(state.counted || 0);
+            const diff = counted > 0 ? counted - expected : 0;
             box.innerHTML = `
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">當班開始</div><div class="font-bold text-[13px]">${time}</div></div>
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">當班開始</div><div class="font-bold text-[13px]">${shiftTime(state.start)}</div></div>
                     <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">已收款筆數</div><div class="font-bold text-[15px]">${orders.length} 筆</div></div>
                     <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">總收入</div><div class="font-bold text-[15px] text-emerald-700">$${total.toLocaleString()}</div></div>
-                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">現金（抽屜）</div><div class="font-bold text-[15px]">$${cash.toLocaleString()}</div></div>
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">現金銷售</div><div class="font-bold text-[15px]">$${cash.toLocaleString()}</div></div>
                 </div>
                 <div class="rounded-xl border border-cream-300 overflow-hidden">
                     <table class="w-full text-[13px]">
                         <thead class="bg-cream-100"><tr><th class="text-left p-2">付款方式</th><th class="p-2">筆數</th><th class="p-2 text-right">金額</th></tr></thead>
                         <tbody>${rows.length ? rows.map(([k, v]) => `<tr class="border-t border-cream-200"><td class="p-2 font-bold">${shiftPayLabel(k)}</td><td class="p-2 text-center">${v.count}</td><td class="p-2 text-right">$${v.amount.toLocaleString()}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center text-stone-400">當班尚無已收款訂單</td></tr>'}</tbody>
                     </table>
+                </div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 space-y-2 text-[13px]">
+                    <div class="font-bold text-amber-900">💰 現金盤點（抽屜）</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+                        <label class="block"><span class="text-[12px] text-stone-500">零用金</span>
+                            <input type="number" id="shift-float" value="${Number(state.openingFloat || 0)}" oninput="updateShiftFloat(this.value)" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white">
+                        </label>
+                        <div><div class="text-[12px] text-stone-500">應有現金</div><div class="font-bold" id="shift-expected">$${expected.toLocaleString()}</div></div>
+                        <label class="block"><span class="text-[12px] text-stone-500">實際現金</span>
+                            <input type="number" id="shift-counted" value="${state.counted ? Number(state.counted) : ''}" placeholder="盤點金額" oninput="updateShiftCounted(this.value)" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 bg-white">
+                        </label>
+                        <div><div class="text-[12px] text-stone-500">長短腳</div><div id="shift-variance" class="font-bold ${diff === 0 ? 'text-stone-500' : (diff > 0 ? 'text-emerald-700' : 'text-rose-600')}">${counted > 0 ? (diff > 0 ? '+' : '') + diff.toLocaleString() : '—'}</div></div>
+                    </div>
                 </div>`;
+        };
+        window.updateShiftFloat = function (v) {
+            const s = shiftState(); s.openingFloat = Number(v) || 0; saveShiftState(s); renderShiftReport();
+        };
+        window.updateShiftCounted = function (v) {
+            const s = shiftState(); s.counted = Number(v) || 0; saveShiftState(s); renderShiftReport();
         };
         window.startNewShift = function () {
             if (!confirm('開始新班？統計會從現在重新計算（舊紀錄不會刪除）')) return;
-            localStorage.setItem('xinyue_shift_start', String(Date.now()));
+            const s = shiftState();
+            saveShiftState({ start: Date.now(), openingFloat: Number(s.counted || 0), counted: 0, operator: s.operator || '' });
             renderShiftReport();
-            showToast('▶️ 已開始新班');
+            showToast('▶️ 已開始新班（零用金帶入上次盤點現金）');
         };
         window.exportShiftCsv = function () {
             const orders = shiftOrders();
-            const map = shiftSummaryMap(orders);
+            const { rows } = shiftTotals(orders);
             const lines = ['班別開始,付款方式,筆數,金額'];
-            Object.entries(map).forEach(([k, v]) => lines.push(`${new Date(shiftStartTs()).toISOString()},${shiftPayLabel(k)},${v.count},${v.amount}`));
+            rows.forEach(([k, v]) => lines.push(`${new Date(shiftState().start).toISOString()},${shiftPayLabel(k)},${v.count},${v.amount}`));
             lines.push(`合計,,${orders.length},${orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0)}`);
             const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
             const a = document.createElement('a');
@@ -7679,26 +7717,100 @@
             a.click();
             URL.revokeObjectURL(a.href);
         };
-        window.endShift = function () {
-            if (!confirm('結束當班並保存紀錄？')) return;
+        async function saveShiftReportCloud(report) {
+            if (!db || !currentUser) return;
+            try {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'shiftReports');
+                const snap = await getDoc(ref);
+                const arr = (snap.exists() ? (snap.data().reports || []) : []).slice(-99);
+                arr.push(report);
+                await setDoc(ref, { reports: arr, updatedAt: Date.now() }, { merge: true });
+            } catch (e) {
+                console.warn('shift report cloud save failed', e);
+            }
+        }
+        window.endShift = async function () {
+            const state = shiftState();
             const orders = shiftOrders();
-            const map = shiftSummaryMap(orders);
+            const { rows, total, cash } = shiftTotals(orders);
+            const expected = Number(state.openingFloat || 0) + cash;
+            const counted = Number(state.counted || 0);
+            if (!counted && !confirm('尚未輸入實際現金，仍要結束當班？')) return;
+            if (!confirm('結束當班並產生 Z 報表？')) return;
+            const zNo = (Number(localStorage.getItem('xinyue_z_seq')) || 0) + 1;
             const report = {
-                start: shiftStartTs(),
+                zNo,
+                start: state.start,
                 end: Date.now(),
+                operator: state.operator || '',
+                openingFloat: Number(state.openingFloat || 0),
+                cashSales: cash,
+                expectedCash: expected,
+                countedCash: counted,
+                variance: counted > 0 ? counted - expected : 0,
                 count: orders.length,
-                total: orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0),
-                methods: map
+                total,
+                methods: Object.fromEntries(rows)
             };
+            localStorage.setItem('xinyue_z_seq', String(zNo));
             try {
                 const arr = JSON.parse(localStorage.getItem('xinyue_shift_reports') || '[]');
                 arr.push(report);
                 localStorage.setItem('xinyue_shift_reports', JSON.stringify(arr.slice(-50)));
             } catch (e) {}
-            localStorage.setItem('xinyue_shift_start', String(Date.now()));
-            showToast(`✅ 已結束當班：${orders.length} 筆 / $${report.total.toLocaleString()}`);
+            await saveShiftReportCloud(report);
+            printShiftReport('Z', report);
+            saveShiftState({ start: Date.now(), openingFloat: counted || 0, counted: 0, operator: state.operator || '' });
+            showToast(`✅ 已結束當班（Z-${String(zNo).padStart(3, '0')}）：${orders.length} 筆 / $${total.toLocaleString()}`);
             renderShiftReport();
         };
+        window.printShiftReport = function (kind, existing) {
+            const state = shiftState();
+            const orders = shiftOrders();
+            const { rows, total, cash } = shiftTotals(orders);
+            const expected = Number(state.openingFloat || 0) + cash;
+            const counted = Number(state.counted || 0);
+            const rep = existing || {
+                zNo: (Number(localStorage.getItem('xinyue_z_seq')) || 0),
+                start: state.start, end: Date.now(),
+                openingFloat: state.openingFloat, cashSales: cash,
+                expectedCash: expected, countedCash: counted,
+                variance: counted > 0 ? counted - expected : 0,
+                count: orders.length, total,
+                methods: Object.fromEntries(rows)
+            };
+            const p = window.storeProfileState || {};
+            const title = kind === 'Z' ? `Z 報表 Z-${String(rep.zNo).padStart(3, '0')}` : 'X 報表（班中）';
+            const lines = [
+                `==== ${title} ====`,
+                p.storeName || '',
+                `班別：${shiftTime(rep.start)}`,
+                `列印：${shiftTime(rep.end)}`,
+                '------------------------------',
+                '付款方式            筆數    金額'
+            ];
+            Object.entries(rep.methods || {}).forEach(([k, v]) => {
+                lines.push(`${shiftPayLabel(k).padEnd(8)} ${String(v.count).padStart(4)}  $${v.amount}`);
+            });
+            lines.push('------------------------------');
+            lines.push(`合計              ${String(rep.count).padStart(4)}  $${rep.total}`);
+            lines.push(`零用金：$${rep.openingFloat}`);
+            lines.push(`現金銷售：$${rep.cashSales}`);
+            lines.push(`應有現金：$${rep.expectedCash}`);
+            if (rep.countedCash > 0) {
+                lines.push(`實際現金：$${rep.countedCash}`);
+                lines.push(`長短腳：${rep.variance > 0 ? '+' : ''}${rep.variance}`);
+            }
+            lines.push('==============================');
+            const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            const w = window.open('', '_blank');
+            if (!w) { showToast('瀏覽器阻擋列印視窗'); return; }
+            w.document.write(`<html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:80mm auto;margin:4mm}body{font-family:monospace;font-size:12px;white-space:pre-wrap;margin:0}</style></head><body>${esc(lines.join('\n'))}</body></html>`);
+            w.document.close();
+            w.focus();
+            setTimeout(() => { try { w.print(); w.close(); } catch (e) {} }, 500);
+        };
+
 
         window.addEventListener('scroll', () => {
             const btn = document.getElementById('scroll-to-top-btn');
@@ -7744,12 +7856,12 @@
             </div>
             <div id="shift-summary" class="space-y-3"></div>
             <div class="flex flex-wrap gap-2 text-[13px] font-bold">
-                <button type="button" onclick="renderShiftReport()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">🔄 重新整理</button>
-                <button type="button" onclick="startNewShift()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">▶️ 開始新班</button>
+                <button type="button" onclick="printShiftReport('X')" class="px-3 py-2 rounded-xl bg-white border border-cream-300">🖨️ 列印 X 報表</button>
                 <button type="button" onclick="exportShiftCsv()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">⬇️ 匯出 CSV</button>
-                <button type="button" onclick="endShift()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white">✅ 結束當班</button>
+                <button type="button" onclick="startNewShift()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">▶️ 開始新班</button>
+                <button type="button" onclick="endShift()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white">✅ 結束當班（Z）</button>
             </div>
-            <p class="text-[12px] text-stone-500">只統計「已收款」訂單（現金／轉帳／LINE Pay／外送平台等），依收款時間歸班。</p>
+            <p class="text-[12px] text-stone-500">X＝班中查看（不影響營運）；Z＝結束當班、鎖定報表編號並保存。只統計「已收款」訂單，依收款時間歸班。</p>
         </div>
     </div>
 </body>
