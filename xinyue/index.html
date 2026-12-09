@@ -583,6 +583,8 @@
                         <label class="text-cream-200/70">$<input id="loyalty-value" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
                         <label class="text-cream-200/70">銀卡倍率 <input id="tier-silver" type="number" step="0.1" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
                         <label class="text-cream-200/70">金卡倍率 <input id="tier-gold" type="number" step="0.1" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                        <label class="text-cream-200/70">銀卡折扣% <input id="tier-silver-disc" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                        <label class="text-cream-200/70">金卡折扣% <input id="tier-gold-disc" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
                         <button type="button" onclick="saveLoyaltyConfig()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">儲存點數規則</button>
                     </div>
                     <div id="member-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
@@ -940,6 +942,7 @@
                             <input type="password" id="staff-pin" inputmode="numeric" placeholder="PIN（4～6 碼）" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <input type="number" id="staff-max-percent" placeholder="折扣上限 %" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <input type="number" id="staff-max-amount" placeholder="折扣上限 $" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                            <input type="number" id="staff-rate" placeholder="時薪 $" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <select id="staff-role" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                                 <option value="staff">員工</option>
                                 <option value="manager">店長</option>
@@ -2518,6 +2521,19 @@
                 } catch (e) {}
             }
             let memberNameVal = '';
+            let tierDiscount = 0;
+            if (memberPhoneVal) {
+                try {
+                    const mem = await window.findMemberByPhone(memberPhoneVal);
+                    const cfg = window.storeProfileState || {};
+                    const spent = Number(mem && mem.totalSpent || 0);
+                    const pct = spent >= 10000 ? Number(cfg.tierGoldDiscount || 0) : spent >= 3000 ? Number(cfg.tierSilverDiscount || 0) : 0;
+                    if (pct > 0 && totalPrice > 0) {
+                        tierDiscount = Math.min(totalPrice, Math.round(totalPrice * pct / 100));
+                        totalPrice = Math.max(0, totalPrice - tierDiscount);
+                    }
+                } catch (e) {}
+            }
             let orderCost = 0;
             try {
                 if (window.findMemberByPhone && memberPhoneVal) {
@@ -2555,6 +2571,7 @@
                 pointsUsed,
                 pointsDiscount,
                 balanceUsed,
+                tierDiscount,
                 cost: orderCost,
                 status: 'pending',
                 cancelReason: '',
@@ -2627,12 +2644,48 @@
             } catch (error) {
                 if (payWindowHandle) { try { payWindowHandle.close(); } catch (e) {} }
                 console.error("送出訂單失敗:", error);
-                window.showToast('訂單傳送失敗，請檢查網路或直接致電店舖');
+                try {
+                    queuePendingOrder(orderPayload);
+                    window.showToast('目前網路不穩，訂單已暫存；恢復連線會自動補送');
+                } catch (e) {
+                    window.showToast('訂單傳送失敗，請檢查網路或直接致電店舖');
+                }
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<span class="text-gold-400">✦</span><span>送出訂單給店家 (即時通知)</span>';
             }
         };
+
+        // ===== 📴 離線暫存與自動補送 =====
+        const PENDING_ORDERS_KEY = 'xinyue_pending_orders';
+        function queuePendingOrder(payload) {
+            const arr = JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]');
+            arr.push({ payload, at: Date.now() });
+            localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(arr.slice(-30)));
+        }
+        window.pendingOrderCount = function () {
+            try { return JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]').length; } catch (e) { return 0; }
+        };
+        window.flushPendingOrders = async function () {
+            if (!db || !currentUser) return;
+            let arr = [];
+            try { arr = JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]'); } catch (e) { return; }
+            if (!arr.length) return;
+            const remain = [];
+            let sent = 0;
+            for (const item of arr) {
+                try {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), item.payload);
+                    sent++;
+                } catch (e) {
+                    remain.push(item);
+                }
+            }
+            localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(remain.slice(-30)));
+            if (sent > 0) window.showToast(`📤 已補送 ${sent} 筆暫存訂單`);
+        };
+        window.addEventListener('online', () => { if (window.flushPendingOrders) window.flushPendingOrders(); });
+        setTimeout(() => { if (window.flushPendingOrders) window.flushPendingOrders(); }, 4000);
 
         window.updateOrderStatus = async function(orderId, newStatus, cancelReason = '') {
             const targetOrder = allCloudOrders.find(o => o.id === orderId);
@@ -3226,6 +3279,8 @@
             loyaltyRedeemValue: 30,
             tierSilverRate: 1.2,
             tierGoldRate: 1.5,
+            tierSilverDiscount: 0,
+            tierGoldDiscount: 5,
             invoiceSellerTaxId: '',
             invoicePrefix: '',
             dineInPayMode: 'postpay',
@@ -7972,6 +8027,10 @@
             const tg = document.getElementById('tier-gold');
             if (ts) ts.value = cfg.tierSilverRate || 1.2;
             if (tg) tg.value = cfg.tierGoldRate || 1.5;
+            const tsd = document.getElementById('tier-silver-disc');
+            const tgd = document.getElementById('tier-gold-disc');
+            if (tsd) tsd.value = cfg.tierSilverDiscount || 0;
+            if (tgd) tgd.value = cfg.tierGoldDiscount || 0;
             const it = document.getElementById('invoice-seller-taxid');
             const ip = document.getElementById('invoice-prefix');
             if (it) it.value = cfg.invoiceSellerTaxId || '';
@@ -8366,13 +8425,21 @@
             });
             const rows = Object.entries(map).sort((a, b) => b[1] - a[1])
                 .filter(([k]) => (window.currentRole || 'owner') !== 'staff' || k.split('|')[0] === (window.currentOperator || '未指定'));
+            const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
+            let totalPay = 0;
             box.innerHTML = rows.length ? rows.map(([k, ms]) => {
                 const [op, date] = k.split('|');
+                const hours = ms / 3600000;
+                const st = staffList.find(s => s.name === op);
+                const rate = Number(st && st.hourlyRate || 0);
+                const pay = Math.round(hours * rate);
+                totalPay += pay;
                 return `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div class="font-bold text-cream-100">${op} <span class="text-[12px] text-cream-200/60">${date}</span></div>
-                    <div class="font-mono text-emerald-300">${(ms / 3600000).toFixed(2)} 小時</div>
+                    <div class="font-mono text-emerald-300">${hours.toFixed(2)} 小時${rate ? ` · $${pay}` : ''}</div>
                 </div>`;
-            }).join('') : '<div class="text-cream-200/50">尚無打卡紀錄</div>';
+            }).join('') + `<div class="flex items-center justify-between p-2 rounded-xl bg-gold-500/15 border border-gold-400/30 font-bold text-gold-300"><span>合計</span><span>$${totalPay.toLocaleString()}</span></div>`
+                : '<div class="text-cream-200/50">尚無打卡紀錄</div>';
         };
         window.exportTimesheetCsv = function () {
             const logs = window.clockLogs || [];
@@ -8382,8 +8449,15 @@
                 const ms = (r.outAt || Date.now()) - r.inAt;
                 if (ms > 0) map[key] = (map[key] || 0) + ms;
             });
-            const lines = ['員工,日期,時數'];
-            Object.entries(map).forEach(([k, ms]) => lines.push(`${k},${(ms / 3600000).toFixed(2)}`));
+            const lines = ['員工,日期,時數,時薪,薪資'];
+            const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
+            Object.entries(map).forEach(([k, ms]) => {
+                const [op, date] = k.split(',');
+                const hours = ms / 3600000;
+                const st = staffList.find(s => s.name === op);
+                const rate = Number(st && st.hourlyRate || 0);
+                lines.push(`${op},${date},${hours.toFixed(2)},${rate},${Math.round(hours * rate)}`);
+            });
             const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
@@ -8411,7 +8485,9 @@
                 const blocks = Math.floor(Number(mem.points || 0) / unit);
                 if (box) {
                     box.classList.remove('hidden');
-                    box.textContent = `${mem.name || '會員'}：${mem.points || 0} 點${blocks ? `（可折 $${blocks * value}）` : ''} · 儲值金 $${Number(mem.balance || 0)}`;
+                    const memberCfg = window.storeProfileState || {};
+                    const pct = Number(mem.totalSpent || 0) >= 10000 ? Number(memberCfg.tierGoldDiscount || 0) : Number(mem.totalSpent || 0) >= 3000 ? Number(memberCfg.tierSilverDiscount || 0) : 0;
+                    box.textContent = `${mem.name || '會員'}：${mem.points || 0} 點${blocks ? `（可折 $${blocks * value}）` : ''} · 儲值金 $${Number(mem.balance || 0)}${pct ? ` · ${mem.tier || '會員'}折扣 ${pct}%` : ''}`;
                 }
                 const balInfo = document.getElementById('member-balance-info');
                 if (balInfo) balInfo.textContent = `（餘額 $${Number(mem.balance || 0)}）`;
@@ -8429,7 +8505,9 @@
                 loyaltyRedeemPoints: Math.max(1, Number(document.getElementById('loyalty-unit')?.value || 100)),
                 loyaltyRedeemValue: Math.max(1, Number(document.getElementById('loyalty-value')?.value || 30)),
                 tierSilverRate: Math.max(1, Number(document.getElementById('tier-silver')?.value || 1.2)),
-                tierGoldRate: Math.max(1, Number(document.getElementById('tier-gold')?.value || 1.5))
+                tierGoldRate: Math.max(1, Number(document.getElementById('tier-gold')?.value || 1.5)),
+                tierSilverDiscount: Math.max(0, Math.min(100, Number(document.getElementById('tier-silver-disc')?.value || 0))),
+                tierGoldDiscount: Math.max(0, Math.min(100, Number(document.getElementById('tier-gold-disc')?.value || 0)))
             });
             window.applyDynamicStoreProfile(p);
             if (window.saveDynamicStoreProfileToCloud) {
@@ -8649,9 +8727,11 @@
                         <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">${s.role === 'manager' ? '店長' : '員工'}</span>
                         ${s.maxDiscountPercent ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">折扣上限 ${s.maxDiscountPercent}%</span>` : ''}
                         ${s.maxDiscountAmount ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">$${s.maxDiscountAmount}</span>` : ''}
+                        ${s.hourlyRate ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[11px] font-bold">時薪 $${s.hourlyRate}</span>` : ''}
                     </div>
                     <div class="flex gap-2">
                         <button type="button" onclick="editStaffCap('${s.id}')" class="text-[12px] text-indigo-700 font-bold">上限</button>
+                        <button type="button" onclick="editStaffRate('${s.id}')" class="text-[12px] text-emerald-700 font-bold">時薪</button>
                         <button type="button" onclick="removeStaffMember('${s.id}')" class="text-[12px] text-rose-600 font-bold">刪除</button>
                     </div>
                 </div>`).join('') : '<div class="text-stone-400">尚未新增員工</div>';
@@ -8662,11 +8742,12 @@
             const role = document.getElementById('staff-role')?.value || 'staff';
             const maxPct = Number(document.getElementById('staff-max-percent')?.value || 0);
             const maxAmt = Number(document.getElementById('staff-max-amount')?.value || 0);
+            const hourlyRate = Number(document.getElementById('staff-rate')?.value || 0);
             if (!name) { showToast('請輸入員工姓名'); return; }
             if (!/^\d{4,6}$/.test(pin)) { showToast('PIN 請用 4～6 位數字'); return; }
             const pinHash = await sha256Hex(pin);
             window.tempStaff = window.tempStaff || [];
-            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct, maxDiscountAmount: maxAmt });
+            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct, maxDiscountAmount: maxAmt, hourlyRate });
             document.getElementById('staff-name').value = '';
             document.getElementById('staff-pin').value = '';
             renderStaffList();
@@ -8675,6 +8756,15 @@
         };
         window.removeStaffMember = function (id) {
             window.tempStaff = (window.tempStaff || []).filter(s => s.id !== id);
+            renderStaffList();
+            markOwnerHasUnsavedChanges();
+        };
+        window.editStaffRate = function (id) {
+            const s = (window.tempStaff || []).find(x => x.id === id);
+            if (!s) return;
+            const v = prompt('時薪 $（0 = 不計薪）', String(s.hourlyRate || 0));
+            if (v === null) return;
+            s.hourlyRate = Math.max(0, Number(v) || 0);
             renderStaffList();
             markOwnerHasUnsavedChanges();
         };
