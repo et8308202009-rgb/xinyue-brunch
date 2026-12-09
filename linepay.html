@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LINE Pay 申請代辦 | 創峰智慧餐飲系統</title>
-    <meta name="description" content="官網點餐直接收 LINE Pay。創峰協助商家送件、設定金鑰與測試，審核約 2–3 週；代辦設定費 NT$1,800。線上點餐、線下掃碼與 POS 三種類型說明。">
+    <meta name="description" content="官網點餐直接收 LINE Pay。創峰協助商家送件、設定金鑰與測試，審核約 2–3 週；加值設定費 NT$1,800、LINE Pay 代辦送件 NT$3,000。線上點餐、線下掃碼與 POS 三種類型說明。">
     <meta property="og:type" content="website">
     <meta property="og:title" content="LINE Pay 申請代辦 | 創峰智慧餐飲系統">
-    <meta property="og:description" content="官網點餐直接收 LINE Pay。創峰協助商家送件、設定金鑰與測試，審核約 2–3 週；代辦設定費 NT$1,800。線上點餐、線下掃碼與 POS 三種類型說明。">
+    <meta property="og:description" content="官網點餐直接收 LINE Pay。創峰協助商家送件、設定金鑰與測試，審核約 2–3 週；加值設定費 NT$1,800、LINE Pay 代辦送件 NT$3,000。線上點餐、線下掃碼與 POS 三種類型說明。">
     <meta property="og:locale" content="zh_TW">
     <link rel="canonical" href="https://chuangfeng.live/linepay.html">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070709'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='bold' fill='%23e2c06d' text-anchor='middle'%3E創%3C/text%3E%3C/svg%3E">
@@ -236,7 +236,8 @@
                 <div class="cf-glass-card rounded-3xl p-6 space-y-2.5">
                     <h3 class="font-serif text-lg font-bold text-white">費用與範圍</h3>
                     <ul class="text-[15px] text-zinc-400 leading-relaxed space-y-1.5">
-                        <li>• 代辦設定費 <strong class="text-champagne-300">NT$ 1,800</strong>（含送件、金鑰設定、測試）</li>
+                        <li>• 加值設定費 <strong class="text-champagne-300">NT$ 1,800</strong>（金鑰設定、系統串接、測試）</li>
+                        <li>• LINE Pay 代辦送件 <strong class="text-champagne-300">NT$ 3,000</strong>（協助備件、填寫與送交 LINE Pay 審核）</li>
                         <li>• 交易手續費由 LINE Pay 依行業別核定，直接從貨款扣，不經我們</li>
                         <li>• 審核約 2–3 週，時程與結果由 LINE Pay 決定</li>
                         <li>• <strong class="text-white">不保證核准</strong>；未通過時退費方式依報價單</li>
@@ -293,7 +294,7 @@
                     <span class="font-bold text-white text-[15px] sm:text-base">代辦費怎麼算？沒過會退嗎？</span>
                     <span class="faq-plus text-champagne-300 text-xl leading-none shrink-0">＋</span>
                 </summary>
-                <p class="text-[15px] text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">代辦設定費 <strong class="text-champagne-300">NT$ 1,800</strong>，於送件前收取；退費方式與未通過的處理依報價單約定，簽約前會先講清楚。</p>
+                <p class="text-[15px] text-zinc-400 leading-relaxed mt-3 pt-3 border-t border-white/10">分成兩筆：<strong class="text-champagne-300">加值設定費 NT$ 1,800</strong>（金鑰設定與系統串接）＋ <strong class="text-champagne-300">代辦送件 NT$ 3,000</strong>（協助備件、送交 LINE Pay 審核）。退費方式與未通過的處理依報價單約定，簽約前會先講清楚。</p>
             </details>
         </div>
     </section>
@@ -431,7 +432,7 @@
             const lines = [{ label: '基礎版點餐接單系統（現場結帳模式）', price: 9800 }];
 
             if (hasDelivPlat) { total += 3000; lines.push({ label: '外送平台接單整合（Uber Eats + Foodpanda）', price: 3000 }); }
-            if (hasPay) { total += 1800; lines.push({ label: '線上金流開通代辦（綠界／藍新／LINE Pay）', price: 1800 }); }
+            if (hasPay) { total += 1800; lines.push({ label: '線上金流加值（設定串接：綠界／藍新／LINE Pay）', price: 1800 }); }
             if (hasCourier) { total += 1500; lines.push({ label: '官網外送車隊串接（Lalamove／Uber Direct）', price: 1500 }); }
             if (hasInvoice) { lines.push({ label: '電子發票加值中心介接（依規模另行報價）', price: 0, note: '洽詢' }); }
 

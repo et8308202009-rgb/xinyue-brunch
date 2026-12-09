@@ -383,7 +383,7 @@
             const lines = [{ label: '基礎版點餐接單系統（現場結帳模式）', price: 9800 }];
 
             if (hasDelivPlat) { total += 3000; lines.push({ label: '外送平台接單整合（Uber Eats + Foodpanda）', price: 3000 }); }
-            if (hasPay) { total += 1800; lines.push({ label: '線上金流開通代辦（綠界／藍新／LINE Pay）', price: 1800 }); }
+            if (hasPay) { total += 1800; lines.push({ label: '線上金流加值（設定串接：綠界／藍新／LINE Pay）', price: 1800 }); }
             if (hasCourier) { total += 1500; lines.push({ label: '官網外送車隊串接（Lalamove／Uber Direct）', price: 1500 }); }
             if (hasInvoice) { lines.push({ label: '電子發票加值中心介接（依規模另行報價）', price: 0, note: '洽詢' }); }
 

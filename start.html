@@ -209,7 +209,7 @@
                         <ul class="text-sm text-zinc-400 space-y-1.5 pt-1">
                             <li>・基礎版 NT$9,800：現場櫃檯結帳就能開賣</li>
                             <li>・旗艦版 NT$15,800：加上兩大外送平台訂單匯入</li>
-                            <li>・加購：金流 1,800／外送 3,000／派司機 1,500</li>
+                            <li>・加購：金流加值 1,800／LINE Pay 代辦 3,000／外送 3,000／派司機 1,500</li>
                         </ul>
                         <p class="text-sm text-champagne-300/90 leading-relaxed">
                             💡 不確定要哪個？用 <a href="pricing.html#calculator" class="underline hover:text-champagne-200">費用試算</a> 勾一勾就知道總價。
@@ -457,7 +457,7 @@
             const lines = [{ label: '基礎版點餐接單系統（現場結帳模式）', price: 9800 }];
 
             if (hasDelivPlat) { total += 3000; lines.push({ label: '外送平台接單整合（Uber Eats + Foodpanda）', price: 3000 }); }
-            if (hasPay) { total += 1800; lines.push({ label: '線上金流開通代辦（綠界／藍新／LINE Pay）', price: 1800 }); }
+            if (hasPay) { total += 1800; lines.push({ label: '線上金流加值（設定串接：綠界／藍新／LINE Pay）', price: 1800 }); }
             if (hasCourier) { total += 1500; lines.push({ label: '官網外送車隊串接（Lalamove／Uber Direct）', price: 1500 }); }
             if (hasInvoice) { lines.push({ label: '電子發票加值中心介接（依規模另行報價）', price: 0, note: '洽詢' }); }
 
