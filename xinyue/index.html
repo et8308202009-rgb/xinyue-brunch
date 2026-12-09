@@ -189,6 +189,20 @@
             .pos-dock-tip { display: none; }
         }
         @media (min-width: 1024px) {
+            #owner-nav-aside {
+                position: sticky;
+                top: 5.5rem;
+                align-self: flex-start;
+                max-height: calc(100vh - 6.5rem);
+                overflow-y: auto;
+                overscroll-behavior: contain;
+                scrollbar-width: thin;
+            }
+            #owner-nav-aside #owner-nav {
+                position: static;
+                max-height: none;
+                overflow: visible;
+            }
             #owner-nav-aside button { width: 100%; justify-content: flex-start; text-align: left; }
         }
     </style>
