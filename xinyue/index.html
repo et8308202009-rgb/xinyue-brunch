@@ -882,16 +882,17 @@
                                 <input type="checkbox" id="cfg-station-print-enabled" onchange="markOwnerHasUnsavedChanges()" class="w-5 h-5 accent-indigo-600 cursor-pointer shrink-0 mt-1">
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13px]">
-                                <div>
-                                    <label class="block text-stone-600 mb-1">區域 1 名稱</label>
-                                    <input type="text" id="cfg-station-name-0" oninput="markOwnerHasUnsavedChanges()" placeholder="廚房" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 font-bold">
+                            <div class="space-y-2 text-[13px]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="font-bold text-stone-600">區域清單（可自行新增／改名／刪除）</label>
+                                    <div class="flex gap-2 shrink-0">
+                                        <button type="button" onclick="addStationRow()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[13px] font-bold">＋ 新增區域</button>
+                                        <button type="button" onclick="resetStationsDefault()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-300 text-indigo-800 text-[13px] font-bold">↺ 還原預設</button>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-stone-600 mb-1">區域 2 名稱</label>
-                                    <input type="text" id="cfg-station-name-1" oninput="markOwnerHasUnsavedChanges()" placeholder="飲料台" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 font-bold">
-                                </div>
-                                <div class="md:col-span-2">
+                                <div id="station-list-editor" class="space-y-2"></div>
+
+                                <div class="pt-2">
                                     <label class="block text-stone-600 mb-1">這台裝置負責的區域（多台出單機時再設定）</label>
                                     <select id="cfg-device-station" onchange="setDeviceStation(this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 font-bold"></select>
                                     <p class="text-[12px] text-stone-500 mt-1">只有一台出單機時選「全部」，系統會依區域分張印在同一台。</p>
@@ -4123,15 +4124,23 @@
                 lineOaId: document.getElementById('cfg-line-oa-id')?.value.trim() || '',
                 printCopies: Number(document.getElementById('cfg-print-copies')?.value || 1),
                 stationPrintEnabled: !!document.getElementById('cfg-station-print-enabled')?.checked,
-                stations: [
-                    { id: 'kitchen', name: document.getElementById('cfg-station-name-0')?.value.trim() || '廚房' },
-                    { id: 'drink', name: document.getElementById('cfg-station-name-1')?.value.trim() || '飲料台' }
-                ],
+                stations: ((window.tempStations && window.tempStations.length) ? window.tempStations : getPrintStations())
+                    .map(s => ({ id: s.id, name: String(s.name || '').trim() || '未命名區域' })),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
                 takeoutPhoneRequired: document.getElementById('cfg-takeout-phone-required') ? !!document.getElementById('cfg-takeout-phone-required').checked : true,
                 tableCount: Number(document.getElementById('cfg-dinein-table-count')?.value || 12),
                 takeoutDefaultPickup: document.getElementById('cfg-takeout-default-pickup')?.value || '30'
+            });
+
+            // 區域被刪除時，分類自動改回可用區域
+            const validStationIds = new Set((updatedProfile.stations || []).map(s => s.id));
+            const fallbackStationId = (updatedProfile.stations[0] || { id: 'kitchen' }).id;
+            menuData.forEach(c => {
+                if (!validStationIds.has(c.stationId)) {
+                    const isDrink = /飲|茶|咖啡|果汁|飲品|冷飲|熱飲/.test(String(c.name || ''));
+                    c.stationId = (isDrink && validStationIds.has('drink')) ? 'drink' : fallbackStationId;
+                }
             });
 
             window.applyDynamicStoreProfile(updatedProfile);
@@ -4252,11 +4261,9 @@
             setVal('cfg-line-oa-id', p.lineOaId || '');
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setChk('cfg-station-print-enabled', !!p.stationPrintEnabled);
-            const st = (Array.isArray(p.stations) && p.stations.length) ? p.stations : [{ name: '廚房' }, { name: '飲料台' }];
-            setVal('cfg-station-name-0', st[0]?.name || '廚房');
-            setVal('cfg-station-name-1', st[1]?.name || '飲料台');
-            if (window.renderStationDeviceSelect) window.renderStationDeviceSelect();
-            if (window.renderStationCategoryMap) window.renderStationCategoryMap();
+            const st = (Array.isArray(p.stations) && p.stations.length) ? p.stations : [{ id: 'kitchen', name: '廚房' }, { id: 'drink', name: '飲料台' }];
+            window.tempStations = st.map(s => ({ id: s.id, name: s.name }));
+            if (window.renderStationEditor) window.renderStationEditor();
             setVal('cfg-print-timing', p.printTiming || 'dinein_immediate_takeout_confirm');
             setVal('cfg-dinein-pay-mode', p.dineInPayMode || 'postpay');
             setChk('cfg-takeout-phone-required', p.takeoutPhoneRequired !== false);
@@ -4334,6 +4341,62 @@
                 ? p.stations
                 : [{ id: 'kitchen', name: '廚房' }, { id: 'drink', name: '飲料台' }];
         }
+        function getEditorStations() {
+            return (Array.isArray(window.tempStations) && window.tempStations.length)
+                ? window.tempStations
+                : getPrintStations();
+        }
+        function escAttr(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        }
+        window.renderStationEditor = function() {
+            const box = document.getElementById('station-list-editor');
+            if (!box) return;
+            const arr = getEditorStations();
+            box.innerHTML = arr.map((s, idx) => `
+                <div class="flex items-center gap-2">
+                    <span class="w-5 text-stone-400 text-[12px]">${idx + 1}</span>
+                    <input type="text" value="${escAttr(s.name)}" oninput="updateStationName('${s.id}', this.value)" class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 font-bold">
+                    <button type="button" onclick="removeStation('${s.id}')" class="px-2.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[13px] font-bold">刪除</button>
+                </div>`).join('');
+            window.renderStationDeviceSelect();
+            window.renderStationCategoryMap();
+        };
+        window.updateStationName = function(id, name) {
+            const s = (window.tempStations || []).find(x => x.id === id);
+            if (!s) return;
+            s.name = name;
+            if (window.markOwnerHasUnsavedChanges) markOwnerHasUnsavedChanges();
+            window.renderStationDeviceSelect();
+            window.renderStationCategoryMap();
+        };
+        window.addStationRow = function() {
+            window.tempStations = (window.tempStations || getPrintStations()).map(s => ({ ...s }));
+            window.tempStations.push({ id: 'st' + Date.now().toString(36), name: '新區域' });
+            window.renderStationEditor();
+            if (window.markOwnerHasUnsavedChanges) markOwnerHasUnsavedChanges();
+            showToast('已新增區域，改名後記得儲存');
+        };
+        window.removeStation = function(id) {
+            const arr = (window.tempStations || []).filter(s => s.id !== id);
+            if (!arr.length) { showToast('至少要保留一個區域'); return; }
+            window.tempStations = arr;
+            const fallback = arr[0].id;
+            menuData.forEach(c => { if (c.stationId === id) c.stationId = fallback; });
+            if (window.getDeviceStation() === id) window.setDeviceStation('all');
+            window.renderStationEditor();
+            if (window.markOwnerHasUnsavedChanges) markOwnerHasUnsavedChanges();
+        };
+        window.resetStationsDefault = function() {
+            window.tempStations = [{ id: 'kitchen', name: '廚房' }, { id: 'drink', name: '飲料台' }];
+            menuData.forEach(c => {
+                const n = String(c.name || '');
+                c.stationId = /飲|茶|咖啡|果汁|飲品|冷飲|熱飲/.test(n) ? 'drink' : 'kitchen';
+            });
+            window.renderStationEditor();
+            if (window.markOwnerHasUnsavedChanges) markOwnerHasUnsavedChanges();
+            showToast('已還原預設區域（廚房／飲料台）');
+        };
         window.setCategoryStation = function(catId, stationId) {
             const cat = menuData.find(c => c.id === catId);
             if (!cat) return;
@@ -4343,7 +4406,7 @@
         window.renderStationCategoryMap = function() {
             const box = document.getElementById('station-category-map');
             if (!box) return;
-            const stations = getPrintStations();
+            const stations = getEditorStations();
             box.innerHTML = menuData.map(cat => {
                 const chosen = defaultStationForCategory(cat);
                 const opts = stations.map(s => `<option value="${s.id}" ${chosen === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
@@ -4358,7 +4421,7 @@
             if (!sel) return;
             const cur = window.getDeviceStation();
             sel.innerHTML = `<option value="all">全部（同一台印所有區域）</option>` +
-                getPrintStations().map(s => `<option value="${s.id}" ${cur === s.id ? 'selected' : ''}>只印「${s.name}」</option>`).join('');
+                getEditorStations().map(s => `<option value="${s.id}" ${cur === s.id ? 'selected' : ''}>只印「${s.name}」</option>`).join('');
         };
         function defaultStationForCategory(cat) {
             if (cat && cat.stationId) return cat.stationId;
