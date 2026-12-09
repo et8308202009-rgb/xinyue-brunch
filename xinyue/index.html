@@ -571,6 +571,7 @@
                         </div>
                         <span id="member-count-badge" class="px-3 py-1 rounded-full bg-gold-500 text-wine-950 text-[12px] font-bold">0 位</span>
                     </div>
+                    <div id="birthday-banner" class="hidden p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[13px] text-amber-200"></div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
                         <input id="member-add-name" placeholder="姓名" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="member-add-phone" placeholder="手機號碼" inputmode="tel" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
@@ -620,6 +621,8 @@
                         <button type="button" onclick="addIngredient()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 原物料</button>
                     </div>
                     <div id="ingredient-list" class="space-y-2 text-[13px] max-h-64 overflow-y-auto"></div>
+                    <div class="text-[12px] font-bold text-cream-200/70 pt-1">最近進貨／盤點紀錄</div>
+                    <div id="inventory-log-list" class="space-y-1 text-[12px] max-h-32 overflow-y-auto"></div>
                     <div class="pt-2 border-t border-white/10 space-y-2">
                         <div class="text-[13px] font-bold text-cream-200">菜單配方（售出一份扣多少原物料）</div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
@@ -1738,6 +1741,10 @@
                             </label>
                         </div>
                         <div id="member-points-info" class="hidden text-[12px] text-emerald-800 font-bold"></div>
+                        <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 py-1.5 rounded-lg bg-white border border-cream-300">
+                            <input type="checkbox" id="use-balance" onchange="toggleUseBalance(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵儲值金
+                            <span id="member-balance-info" class="text-[12px] text-stone-500 font-normal"></span>
+                        </label>
                         <label class="block text-[13px] font-bold text-wine-900">付款方式 *</label>
                         <div id="payment-methods-grid" class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="setPaymentMethod('counter')" id="pay-btn-counter" class="py-2 px-2.5 rounded-xl text-[13px] font-bold bg-wine-800 text-cream-50 border border-wine-800 transition text-center">
@@ -2255,6 +2262,20 @@
             }
         };
 
+        window.markItemSoldOut = async function(itemName) {
+            if (!itemName) return;
+            if (!window.soldOutItems) window.soldOutItems = {};
+            if (window.soldOutItems[itemName]) return;
+            const updatedMap = Object.assign({}, window.soldOutItems);
+            updatedMap[itemName] = true;
+            window.soldOutItems = updatedMap;
+            if (window.onSoldOutItemsUpdated) window.onSoldOutItemsUpdated();
+            try {
+                await persistStockStateToCloud(updatedMap, window.itemStockLimits || {});
+                window.showToast(`庫存用盡，「${itemName}」已自動標記售完`);
+            } catch (e) {}
+        };
+
         window.toggleItemSoldOut = async function(itemName) {
             const nextState = !window.soldOutItems[itemName];
             const updatedMap = Object.assign({}, window.soldOutItems);
@@ -2467,10 +2488,18 @@
                     const cfg = window.storeProfileState || {};
                     const unit = Math.max(1, Number(cfg.loyaltyRedeemPoints || 100));
                     const value = Math.max(1, Number(cfg.loyaltyRedeemValue || 30));
-                    const blocks = mem ? Math.floor(Number(mem.points || 0) / unit) : 0;
+                    const validPoints = (mem && (!mem.pointsExpireAt || Number(mem.pointsExpireAt) > Date.now())) ? Number(mem.points || 0) : 0;
+                    const blocks = Math.floor(validPoints / unit);
                     pointsUsed = blocks * unit;
                     pointsDiscount = Math.min(blocks * value, totalPrice);
-                    totalPrice = Math.max(0, totalPrice - pointsDiscount);
+                    totalPrice = Math.max(0, totalPrice - pointsDiscount);                } catch (e) {}
+            }
+            let balanceUsed = 0;
+            if (window.useBalance && memberPhoneVal) {
+                try {
+                    const mem = await window.findMemberByPhone(memberPhoneVal);
+                    balanceUsed = mem ? Math.min(Number(mem.balance || 0), totalPrice) : 0;
+                    totalPrice = Math.max(0, totalPrice - balanceUsed);
                 } catch (e) {}
             }
             let memberNameVal = '';
@@ -2510,6 +2539,7 @@
                 couponDiscount,
                 pointsUsed,
                 pointsDiscount,
+                balanceUsed,
                 cost: orderCost,
                 status: 'pending',
                 cancelReason: '',
@@ -7855,6 +7885,21 @@
             if (!db || !currentUser) return;
             await setDoc(toolsDoc(name), Object.assign({}, data, { updatedAt: Date.now() }), { merge: true });
         }
+        async function appendInventoryLog(entry) {
+            try {
+                const data = await getToolsDoc('inventoryLogs');
+                const arr = (data.logs || []).slice(-199);
+                arr.push(Object.assign({ at: Date.now() }, entry));
+                await saveToolsDoc('inventoryLogs', { logs: arr });
+                renderInventoryLogs();
+            } catch (e) {}
+        }
+        window.renderInventoryLogs = function () {
+            const box = document.getElementById('inventory-log-list');
+            if (!box) return;
+            const logs = (window.inventoryLogsCache || []).slice(-30).reverse();
+            box.innerHTML = logs.length ? logs.map(l => `<div class="text-cream-200/60">${new Date(l.at).toLocaleString('zh-TW', { hour12: false })} · ${l.type === 'purchase' ? '進貨' : l.type === 'count' ? '盤點' : l.type === 'member_balance' ? '會員儲值' : '異動'} · ${l.name || ''} ${l.qty >= 0 ? '+' : ''}${l.qty || 0}</div>`).join('') : '<div class="text-cream-200/40">尚無紀錄</div>';
+        };
 
         window.loadToolsData = async function () {
             if (!db || !currentUser) return;
@@ -7864,6 +7909,8 @@
                     getToolsDoc('coupons'),
                     getToolsDoc('inventory')
                 ]);
+                const logsData = await getToolsDoc('inventoryLogs');
+                window.inventoryLogsCache = logsData.logs || [];
                 toolsData.members = m.members || [];
                 toolsData.coupons = c.coupons || [];
                 toolsData.ingredients = inv.ingredients || [];
@@ -7877,6 +7924,21 @@
             fillRecipeSelects();
             renderRecipes();
             renderTimesheet();
+            renderInventoryLogs();
+            const bd = (() => {
+                const d = new Date();
+                return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            })();
+            const bdMembers = (toolsData.members || []).filter(m => m.birthday === bd);
+            const bb = document.getElementById('birthday-banner');
+            if (bb) {
+                if (bdMembers.length) {
+                    bb.classList.remove('hidden');
+                    bb.innerHTML = `🎂 今日壽星：${bdMembers.map(m => m.name || m.phone).join('、')} <button type="button" onclick="issueBirthdayCoupons()" class="ml-1 px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">發生日券</button>`;
+                } else {
+                    bb.classList.add('hidden');
+                }
+            }
             const myName = document.getElementById('my-pin-name');
             if (myName) myName.textContent = window.currentOperator || '未指定';
             const cfg = window.storeProfileState || {};
@@ -7899,9 +7961,12 @@
                 <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div>
                         <div class="font-bold text-cream-100">${m.name || '會員'} <span class="font-mono text-cream-200/60">${m.phone}</span> <span class="px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 text-[11px] font-bold">${m.tier || '一般'}</span></div>
-                        <div class="text-[12px] text-cream-200/60">${m.points || 0} 點 · 消費 $${m.totalSpent || 0} · ${m.visits || 0} 次</div>
+                        <div class="text-[12px] text-cream-200/60">${m.points || 0} 點 · 消費 $${m.totalSpent || 0} · ${m.visits || 0} 次 · 儲值 $${m.balance || 0}</div>
+                        <div class="text-[12px] text-cream-200/60">${m.birthday ? '生日 ' + m.birthday : '未設生日'}${m.pointsExpireAt ? ' · 點數到期 ' + new Date(m.pointsExpireAt).toLocaleDateString('zh-TW') : ''}</div>
                     </div>
-                    <div class="flex gap-1 text-[12px]">
+                    <div class="flex flex-wrap gap-1 text-[12px] justify-end">
+                        <button onclick="topUpMember('${m.phone}')" class="px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">儲值</button>
+                        <button onclick="setMemberBirthday('${m.phone}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">生日</button>
                         <button onclick="adjustMemberPoints('${m.phone}',10)" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">+10</button>
                         <button onclick="adjustMemberPoints('${m.phone}',-10)" class="px-2 py-1 rounded bg-rose-700 text-white font-bold">-10</button>
                         <button onclick="deleteMember('${m.phone}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">刪除</button>
@@ -7937,6 +8002,52 @@
                 const data = await getToolsDoc('members');
                 return (data.members || []).find(m => m.phone === phone) || null;
             } catch (e) { return null; }
+        };
+        window.issueBirthdayCoupons = async function () {
+            const d = new Date();
+            const bd = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            const year = d.getFullYear();
+            const targets = (toolsData.members || []).filter(m => m.birthday === bd && Number(m.birthdayCouponYear || 0) !== year);
+            if (!targets.length) { showToast('今天沒有待發送的壽星'); return; }
+            targets.forEach(m => {
+                const code = 'BDAY' + String(m.phone).slice(-4);
+                if (!(toolsData.coupons || []).some(c => c.code === code)) {
+                    const exp = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+                    toolsData.coupons.push({ code, type: 'amount', value: 50, minSpend: 0, expire: exp, active: true, createdAt: Date.now() });
+                }
+                m.birthdayCouponYear = year;
+            });
+            await saveToolsDoc('coupons', { coupons: toolsData.coupons });
+            await saveToolsDoc('members', { members: toolsData.members });
+            renderCoupons();
+            renderMembers();
+            showToast(`已發送 ${targets.length} 張生日券`);
+        };
+
+        window.topUpMember = async function (phone) {
+            const m = (toolsData.members || []).find(x => x.phone === phone);
+            if (!m) return;
+            const v = prompt(`「${m.name || m.phone}」儲值金額（負數＝扣款）`, '500');
+            if (v === null) return;
+            m.balance = Math.max(0, Number(m.balance || 0) + Number(v || 0));
+            await saveToolsDoc('members', { members: toolsData.members });
+            await appendInventoryLog({ type: 'member_balance', name: m.phone, qty: Number(v || 0), note: '會員儲值／扣款' });
+            renderMembers();
+            showToast(`已更新儲值金：$${m.balance}`);
+        };
+        window.setMemberBirthday = async function (phone) {
+            const m = (toolsData.members || []).find(x => x.phone === phone);
+            if (!m) return;
+            const v = prompt('生日（MM-DD，例如 05-20）', m.birthday || '');
+            if (v === null) return;
+            if (!/^\d{2}-\d{2}$/.test(v)) { showToast('格式請用 MM-DD'); return; }
+            m.birthday = v;
+            await saveToolsDoc('members', { members: toolsData.members });
+            renderMembers();
+            showToast('已更新生日');
+        };
+        window.toggleUseBalance = function (checked) {
+            window.useBalance = !!checked;
         };
 
         // ---- 優惠券 ----
@@ -8043,6 +8154,7 @@
             if (!name) { showToast('請輸入原物料名稱'); return; }
             toolsData.ingredients.push({ id: 'ing' + Date.now(), name, unit, stock, cost, minStock });
             await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await appendInventoryLog({ type: 'purchase', name, qty: stock, note: '建立原物料' });
             document.getElementById('ing-name').value = '';
             document.getElementById('ing-stock').value = '';
             document.getElementById('ing-cost').value = '';
@@ -8057,6 +8169,7 @@
             if (v === null) return;
             g.stock = Number(g.stock || 0) + Number(v || 0);
             await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await appendInventoryLog({ type: 'purchase', name: g.name, qty: Number(v || 0) });
             renderIngredients();
         };
         window.countIngredientStock = async function (id) {
@@ -8066,6 +8179,7 @@
             if (v === null) return;
             g.stock = Number(v || 0);
             await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await appendInventoryLog({ type: 'count', name: g.name, qty: Number(v || 0), note: '盤點' });
             renderIngredients();
             showToast('已更新盤點數量');
         };
@@ -8150,16 +8264,19 @@
                 const ings = inv.ingredients || [];
                 const recipes = inv.recipes || {};
                 let changed = false;
+                const emptiedItems = new Set();
                 (cart || []).forEach(it => {
                     (recipes[it.name] || []).forEach(line => {
                         const g = ings.find(x => x.id === line.ingredientId);
                         if (g) {
                             g.stock = Math.max(0, Number(g.stock || 0) - Number(line.qty || 0) * Number(it.qty || 0));
                             changed = true;
+                            if (Number(g.stock) <= 0) emptiedItems.add(it.name);
                         }
                     });
                 });
                 if (changed) await saveToolsDoc('inventory', { ingredients: ings, recipes });
+                emptiedItems.forEach(n => { try { if (window.markItemSoldOut) window.markItemSoldOut(n); } catch (e) {} });
             } catch (e) {}
         };
 
@@ -8178,6 +8295,9 @@
                 const per = Math.max(1, Number(cfg.loyaltyPointsPer || 50));
                 const earned = Math.floor(Number(order.totalPrice || 0) / per);
                 m.points = Math.max(0, Number(m.points || 0) - Number(order.pointsUsed || 0)) + earned;
+                m.balance = Math.max(0, Number(m.balance || 0) - Number(order.balanceUsed || 0));
+                const expireDays = Math.max(1, Number(cfg.loyaltyExpireDays || 365));
+                m.pointsExpireAt = Date.now() + expireDays * 86400000;
                 m.visits = Number(m.visits || 0) + 1;
                 m.totalSpent = Number(m.totalSpent || 0) + Number(order.totalPrice || 0);
                 m.tier = m.totalSpent >= 10000 ? '金卡' : m.totalSpent >= 3000 ? '銀卡' : '一般';
@@ -8246,8 +8366,10 @@
                 const blocks = Math.floor(Number(mem.points || 0) / unit);
                 if (box) {
                     box.classList.remove('hidden');
-                    box.textContent = `${mem.name || '會員'}：${mem.points || 0} 點${blocks ? `（可折 $${blocks * value}）` : ''}`;
+                    box.textContent = `${mem.name || '會員'}：${mem.points || 0} 點${blocks ? `（可折 $${blocks * value}）` : ''} · 儲值金 $${Number(mem.balance || 0)}`;
                 }
+                const balInfo = document.getElementById('member-balance-info');
+                if (balInfo) balInfo.textContent = `（餘額 $${Number(mem.balance || 0)}）`;
             } catch (e) {
                 if (box) { box.classList.remove('hidden'); box.textContent = '讀取會員失敗'; }
             }

@@ -210,6 +210,8 @@ def make_table(doc, headers, rows, widths, header_fill="F4E9E2", font_size=9.5):
     cell_margins(table)
 
     hdr = table.rows[0].cells
+    tr_pr = table.rows[0]._tr.get_or_add_trPr()
+    tr_pr.append(OxmlElement("w:tblHeader"))
     for i, text in enumerate(headers):
         hdr[i].text = ""
         p = hdr[i].paragraphs[0]

@@ -33,6 +33,12 @@ def figure(doc, name, caption):
     set_run_font(r, 8.5, False, GRAY)
 
 
+def page_h1(doc, text):
+    p = h1(doc, text)
+    p.paragraph_format.page_break_before = True
+    return p
+
+
 def build(path):
     doc = Document()
     page_setup(doc)
@@ -54,12 +60,24 @@ def build(path):
     bullet(doc, "圖是示意圖，按鈕位置可能跟你的帳號版本略有不同；找不到就截圖問我們。")
     bullet(doc, "整份大約 20–30 分鐘；被 Uber 審核卡住是正常的，不是你做錯。")
 
-    h1(doc, "先看懂整個流程")
-    figure(doc, "fig1_flow.png", "圖 1：7 個步驟，前 4 步開帳號與綁卡，後 3 步拿號碼與設定")
+    h2(doc, "手冊包含")
+    make_table(
+        doc,
+        ["步驟", "你會做的事"],
+        [
+            ["1–2　登入與建立組織", "用 Uber 帳號登入，填公司與統編資料"],
+            ["3–4　建立門市與綁卡", "填取件地址、external_store_id，綁信用卡"],
+            ["5–6　拿憑證與設 Webhook", "三組號碼＋Signing Key（最重要的一段）"],
+            ["7–8　交件與切正式", "把 6 個值交給我們，試跑後上線"],
+        ],
+        [6.4, 10.2],
+    )
+
+    page_h1(doc, "先看懂整個流程")
     body(doc, "前 4 步都在「把帳號弄好」，第 5–7 步才是拿號碼與設定推播，第 8 步切正式。")
     body(doc, "**最容易卡的通常是第 4 步（綁卡）與第 6 步（Webhook）**，這兩步我寫得最細。")
+    figure(doc, "fig1_flow.png", "圖 1：7 個步驟，前 4 步開帳號與綁卡，後 3 步拿號碼與設定")
 
-    doc.add_page_break()
     h1(doc, "名詞小抄（看不懂就查這頁）")
     make_table(
         doc,
@@ -76,8 +94,7 @@ def build(path):
     )
     body(doc, "最常搞錯的是 **Customer ID 與 Client ID**：前者是組織 UUID（像 `cus_...`），後者是登入帳號。貼錯會出現 404。")
 
-    doc.add_page_break()
-    h1(doc, "步驟 1：登入 direct.uber.com")
+    page_h1(doc, "步驟 1：登入 direct.uber.com")
     figure(doc, "fig2_login.png", "圖 2：登入畫面；沒有帳號就按 Sign up")
     h2(doc, "你會看到")
     body(doc, "Uber 的登入頁，要 Email 與密碼；下面有一行「沒有帳號？Sign up」。")
@@ -90,8 +107,7 @@ def build(path):
         "**截圖給我們，不要重複註冊**，會跟既有組織衝突。",
     ])
 
-    doc.add_page_break()
-    h1(doc, "步驟 2：建立組織資料")
+    page_h1(doc, "步驟 2：建立組織資料")
     body(doc, "這頁填的是「簽約與開發票」用的公司資料，照營業登記填即可。")
     make_table(
         doc,
@@ -129,8 +145,7 @@ def build(path):
     body(doc, "系統靠這組代號把「Uber 的門市」對到「你的店」。之後搬家換地址，只要改地址、不用改程式。")
     note_box(doc, ["external_store_id 請填 `xinyue-brunch`，大小寫要一樣。"])
 
-    doc.add_page_break()
-    h1(doc, "步驟 4：綁定信用卡")
+    page_h1(doc, "步驟 4：綁定信用卡")
     figure(doc, "fig3_dashboard.png", "圖 3：左側選單的 Billing、Developer、Webhooks 對應後面三個步驟")
     h2(doc, "你會看到")
     body(doc, "登入後的 Dashboard，左側有一排選單：Home、Stores、Billing、Developer、Webhooks、Reports。")
@@ -144,8 +159,7 @@ def build(path):
     bullet(doc, "這張卡就是之後每趟運費扣款的卡，建議用公司卡。")
     note_box(doc, ["沒綁卡就只能用測試環境，**不能**拿正式憑證，這步不能跳。"])
 
-    doc.add_page_break()
-    h1(doc, "步驟 5：拿三組號碼")
+    page_h1(doc, "步驟 5：拿三組號碼")
     figure(doc, "fig4_developer.png", "圖 4：Developer 分頁的三組號碼；藍色橫幅代表你在測試環境")
     h2(doc, "你會看到")
     body(doc, "左側點 **Developer**，上方會有一條藍色橫幅寫 TEST MODE。下面有三個值，各有一個「複製」按鈕。")
@@ -166,8 +180,7 @@ def build(path):
     bullet(doc, "Test 與 Production 是兩套號碼，你現在拿的是 Test。")
     note_box(doc, ["Test 的號碼只能測試，**不會真的叫車、也不會扣款**；正式上線要再拿一次。"])
 
-    doc.add_page_break()
-    h1(doc, "步驟 6：建立 Webhook（最重要的一步）")
+    page_h1(doc, "步驟 6：建立 Webhook（最重要的一步）")
     body(doc, "Webhook 是「Uber 主動通知你貨態」的網址。沒有它，司機到哪、餐點有沒有送到，你都要自己查。")
     figure(doc, "fig5_webhook.png", "圖 5：建立 Webhook；網址照貼、只勾 delivery_status、複製 Signing Key")
     h2(doc, "你會看到")
@@ -191,7 +204,6 @@ def build(path):
     )
     note_box(doc, ["建好後跟我們說一聲，我們會送一筆測試推播，確認你這邊收得到。"])
 
-    doc.add_page_break()
     h1(doc, "步驟 7：把 6 個值交給我們")
     make_table(
         doc,
@@ -230,8 +242,14 @@ def build(path):
     )
     note_box(doc, ["**切換前先跟我們說**，我們要同步換金鑰；不要自己先切，會有一小段時間派車失敗。"])
 
-    doc.add_page_break()
-    h1(doc, "卡住怎麼辦（對照表）")
+    h1(doc, "安全與撤銷")
+    bullet(doc, "Client Secret 與 Signing Key 等於你的帳號密碼，不要貼群組、不要放共用雲端。")
+    bullet(doc, "離職員工若看過金鑰，請立刻到 Developer / Webhooks 重新產生一組。")
+    bullet(doc, "我們不會主動跟你要信用卡號；看到這種訊息請直接向我們求證。")
+    bullet(doc, "任何時候都可以在 Dashboard 撤銷憑證，撤銷後系統立即失效。")
+    bullet(doc, "不想用了：跟我們說一聲，我們會把金鑰撤掉並停止派車。")
+
+    page_h1(doc, "卡住怎麼辦（對照表）")
     make_table(
         doc,
         ["你看到什麼", "意思", "怎麼處理"],
@@ -247,13 +265,6 @@ def build(path):
         ],
         [6.2, 6.4, 4.0],
     )
-
-    h1(doc, "安全與撤銷")
-    bullet(doc, "Client Secret 與 Signing Key 等於你的帳號密碼，不要貼群組、不要放共用雲端。")
-    bullet(doc, "離職員工若看過金鑰，請立刻到 Developer / Webhooks 重新產生一組。")
-    bullet(doc, "我們不會主動跟你要信用卡號；看到這種訊息請直接向我們求證。")
-    bullet(doc, "任何時候都可以在 Dashboard 撤銷憑證，撤銷後系統立即失效。")
-    bullet(doc, "不想用了：跟我們說一聲，我們會把金鑰撤掉並停止派車。")
 
     h1(doc, "常見問題")
     h2(doc, "Q1：一定要公司才能申請嗎？")
@@ -273,8 +284,7 @@ def build(path):
     h2(doc, "Q8：之後換系統廠商怎麼辦？")
     body(doc, "在 Dashboard 撤銷授權即可，資料不會留在舊系統手上。", indent=0.6)
 
-    doc.add_page_break()
-    h1(doc, "一頁檢查表")
+    page_h1(doc, "一頁檢查表")
     body(doc, "全部打勾，就可以跟我們說「好了」。")
     make_table(
         doc,
