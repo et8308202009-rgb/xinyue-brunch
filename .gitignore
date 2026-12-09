@@ -4,3 +4,5 @@ _preview*.png
 line-worker/.admin-token.tmp
 
 line-worker/.wrangler/
+
+hq-portal/
