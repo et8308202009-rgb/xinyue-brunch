@@ -79,7 +79,7 @@ class RelayService : Service() {
                 }
 
                 val orders = FirestoreApi.fetchRecentOrders(20)
-                orders.filter { it.createdAt > now - 10 * 60 * 1000L }
+                orders.filter { it.createdAt > now - 30 * 60 * 1000L }
                     .sortedBy { it.createdAt }
                     .forEach { printOrder(it) }
 
@@ -98,8 +98,6 @@ class RelayService : Service() {
 
     private fun printOrder(order: PrintOrder) {
         if (order.status == "cancelled") return
-        val done = Prefs.processed(this)
-        if (done.contains(order.id)) return
         val printers = Prefs.printers(this)
         if (printers.isEmpty()) {
             log("有訂單 #${order.number} 但尚未設定印表機")
@@ -109,26 +107,32 @@ class RelayService : Service() {
         val groups = order.items.groupBy { itemStation[it.name] ?: stations.firstOrNull()?.id ?: "kitchen" }
         var printed = 0
         printers.forEach { printer ->
+            if (Prefs.isPrinted(this, order.id, printer.id)) return@forEach
             val targetItems = if (printer.stationId == "all") {
                 order.items
             } else {
                 groups[printer.stationId] ?: emptyList()
             }
             if (targetItems.isEmpty()) return@forEach
-            val stationName = if (printer.stationId == "all") "全部" else Prefs.stationName(this, printer.stationId)
-            val bytes = EscPos.toBytes(EscPos.ticket(order.copy(items = targetItems), stationName))
-            val err = BtPrinter.print(this, printer.mac, bytes)
+            val isCounter = printer.stationId == "all"
+            val stationName = if (isCounter) "櫃台" else Prefs.stationName(this, printer.stationId)
+            val bmp = if (isCounter) {
+                EscPos.counterTicket(order)
+            } else {
+                EscPos.ticket(order.copy(items = targetItems), stationName)
+            }
+            val err = BtPrinter.print(this, printer.mac, EscPos.toBytes(bmp))
             if (err == null) {
                 printed++
+                Prefs.markPrinted(this, order.id, printer.id)
                 log("已列印 #${order.number} → ${printer.name}（${stationName}）")
             } else {
-                log("列印失敗 #${order.number} → ${printer.name}：$err")
+                log("列印失敗 #${order.number} → ${printer.name}：$err（下次自動重試）")
             }
         }
         if (printed > 0) {
             handled++
             Prefs.setHandled(this, handled)
-            Prefs.markProcessed(this, order.id)
         }
     }
 

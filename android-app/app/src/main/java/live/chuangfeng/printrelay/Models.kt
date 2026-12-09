@@ -1,6 +1,6 @@
 package live.chuangfeng.printrelay
 
-data class PrintItem(val name: String, val qty: Int)
+data class PrintItem(val name: String, val qty: Int, val price: Int = 0)
 
 data class PrintOrder(
     val id: String,
@@ -10,7 +10,11 @@ data class PrintOrder(
     val table: String,
     val note: String,
     val status: String,
-    val items: List<PrintItem>
+    val items: List<PrintItem>,
+    val total: Int = 0,
+    val customer: String = "",
+    val phone: String = "",
+    val paid: Boolean = false
 )
 
 data class PrinterCfg(

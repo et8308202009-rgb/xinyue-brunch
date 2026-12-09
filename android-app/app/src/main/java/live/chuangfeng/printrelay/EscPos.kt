@@ -44,6 +44,34 @@ object EscPos {
         return render(lines)
     }
 
+    fun counterTicket(order: PrintOrder): Bitmap {
+        val lines = mutableListOf<Ln>()
+        lines.add(Ln("【櫃台】", 34f, true, Paint.Align.CENTER, 8f))
+        lines.add(Ln("#${order.number}", 44f, true, Paint.Align.CENTER, 6f))
+        val meta = buildString {
+            append(order.diningType.ifBlank { "內用" })
+            if (order.table.isNotBlank()) append(" · ").append(order.table)
+        }
+        lines.add(Ln(meta, 30f, true, Paint.Align.CENTER, 6f))
+        if (order.customer.isNotBlank()) {
+            lines.add(Ln("顧客：${order.customer}${if (order.phone.isNotBlank()) " (${order.phone})" else ""}", 26f, false, Paint.Align.CENTER, 6f))
+        }
+        lines.add(Ln("------------------------------", 26f, false, Paint.Align.CENTER, 8f))
+        order.items.forEach { item ->
+            val amount = if (item.price > 0) "   $${item.price * item.qty}" else ""
+            lines.add(Ln("${item.name} x${item.qty}$amount", 30f))
+        }
+        lines.add(Ln("------------------------------", 26f, false, Paint.Align.CENTER, 8f))
+        if (order.total > 0) {
+            lines.add(Ln("合計 NT$ ${order.total}", 34f, true, Paint.Align.CENTER, 8f))
+        }
+        lines.add(Ln(if (order.paid) "💰 已付款" else "⚠️ 未付款（請收款）", 30f, true, Paint.Align.CENTER, 6f))
+        if (order.note.isNotBlank()) {
+            lines.add(Ln("備註：${order.note}", 26f, false, Paint.Align.CENTER, 6f))
+        }
+        return render(lines)
+    }
+
     fun sample(title: String): Bitmap {
         val lines = listOf(
             Ln("創峰出單中繼", 36f, true, Paint.Align.CENTER, 10f),

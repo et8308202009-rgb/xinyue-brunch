@@ -127,6 +127,11 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { testAll() }
         })
 
+        root.addView(Button(this).apply {
+            text = "最近訂單／補印"
+            setOnClickListener { showRecentOrders() }
+        })
+
         root.addView(TextView(this).apply {
             text = "執行紀錄"
             textSize = 14f
@@ -249,8 +254,95 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun testAll() {
-        val list = Prefs.printers(this)
+    private fun showRecentOrders() {
+        toast("讀取最近訂單…")
+        Thread {
+            val orders = try {
+                if (!FirestoreApi.ensureAuth(this)) emptyList<PrintOrder>()
+                else FirestoreApi.fetchRecentOrders(10)
+            } catch (e: Exception) {
+                emptyList<PrintOrder>()
+            }
+            runOnUiThread {
+                if (orders.isEmpty()) {
+                    toast("讀不到最近訂單（請確認網路）")
+                    return@runOnUiThread
+                }
+                val labels = orders.map { o ->
+                    "#${o.number}  ${timeStr(o.createdAt)}  ${o.diningType}" +
+                        (if (o.table.isNotBlank()) " " + o.table else "") +
+                        "  ${o.items.size} 項"
+                }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("選擇要補印的訂單")
+                    .setItems(labels) { _, which -> choosePrinterFor(orders[which]) }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
+        }.start()
+    }
+
+    private fun choosePrinterFor(order: PrintOrder) {
+        val printers = Prefs.printers(this)
+        if (printers.isEmpty()) {
+            toast("請先新增印表機")
+            return
+        }
+        val labels = printers.map {
+            "${it.name}（${Prefs.stationName(this, it.stationId)}）"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("用哪一台補印 #${order.number}？")
+            .setItems(labels) { _, which -> printOrderTo(order, printers[which]) }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun printOrderTo(order: PrintOrder, printer: PrinterCfg) {
+        toast("補印中：${printer.name}")
+        Thread {
+            val err = try {
+                if (!FirestoreApi.ensureAuth(this)) {
+                    "Firebase 登入失敗"
+                } else if (printer.stationId == "all") {
+                    BtPrinter.print(this, printer.mac, EscPos.toBytes(EscPos.counterTicket(order)))
+                } else {
+                    val (_, map) = FirestoreApi.fetchStationsAndItemMap(this)
+                    val items = order.items.filter {
+                        (map[it.name] ?: stationsFirstId()) == printer.stationId
+                    }
+                    if (items.isEmpty()) {
+                        runOnUiThread {
+                            toast("這筆單沒有「${Prefs.stationName(this, printer.stationId)}」的品項")
+                        }
+                        return@Thread
+                    }
+                    BtPrinter.print(
+                        this,
+                        printer.mac,
+                        EscPos.toBytes(
+                            EscPos.ticket(
+                                order.copy(items = items),
+                                Prefs.stationName(this, printer.stationId)
+                            )
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                e.message ?: "補印失敗"
+            }
+            runOnUiThread {
+                toast(if (err == null) "已補印 #${order.number} → ${printer.name}" else err)
+            }
+        }.start()
+    }
+
+    private fun stationsFirstId(): String = Prefs.stations(this).firstOrNull()?.id ?: "kitchen"
+
+    private fun timeStr(ts: Long): String =
+        SimpleDateFormat("HH:mm", Locale.TAIWAN).format(Date(ts))
+
+    private fun testAll() {        val list = Prefs.printers(this)
         if (list.isEmpty()) {
             toast("請先新增印表機")
             return

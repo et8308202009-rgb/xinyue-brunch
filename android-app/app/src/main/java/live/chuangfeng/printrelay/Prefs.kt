@@ -107,6 +107,16 @@ object Prefs {
         sp(c).edit().putString(KEY_PROCESSED, trimmed.joinToString(",")).apply()
     }
 
+    fun isPrinted(c: Context, orderId: String, printerId: String): Boolean =
+        processed(c).contains("$orderId|$printerId")
+
+    fun markPrinted(c: Context, orderId: String, printerId: String) {
+        val set = processed(c)
+        set.add("$orderId|$printerId")
+        val trimmed = set.toList().takeLast(800)
+        sp(c).edit().putString(KEY_PROCESSED, trimmed.joinToString(",")).apply()
+    }
+
     // simple log ring buffer
     fun log(c: Context, line: String) {
         val cur = sp(c).getString(KEY_LOGS, "") ?: ""

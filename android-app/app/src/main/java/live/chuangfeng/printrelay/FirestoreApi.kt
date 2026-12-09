@@ -127,13 +127,15 @@ object FirestoreApi {
         val createdAt = longOf(f, "createdAt")
         val status = stringOf(f, "status")
         val items = mutableListOf<PrintItem>()
+
         val arr = f.optJSONObject("items")?.optJSONObject("arrayValue")?.optJSONArray("values")
         if (arr != null) {
             for (i in 0 until arr.length()) {
                 val itf = arr.optJSONObject(i)?.optJSONObject("mapValue")?.optJSONObject("fields") ?: continue
                 val n = stringOf(itf, "name")
                 val q = longOf(itf, "qty").toInt().let { if (it <= 0) 1 else it }
-                if (n.isNotBlank()) items.add(PrintItem(n, q))
+                val pr = longOf(itf, "price").toInt()
+                if (n.isNotBlank()) items.add(PrintItem(n, q, pr))
             }
         }
         return PrintOrder(
@@ -144,7 +146,11 @@ object FirestoreApi {
             table = stringOf(f, "tableNumber"),
             note = stringOf(f, "note"),
             status = status,
-            items = items
+            items = items,
+            total = longOf(f, "totalPrice").toInt(),
+            customer = stringOf(f, "customerName"),
+            phone = stringOf(f, "customerPhone"),
+            paid = stringOf(f, "paymentStatus") == "paid"
         )
     }
 
