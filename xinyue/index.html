@@ -6718,9 +6718,16 @@
             }
         }
 
-        window.clockIn = function () {
+        window.clockIn = async function () {
             const open = (window.clockLogs || []).find(r => !r.outAt && r.date === localDateStr());
             if (open) return;
+            try {
+                if (db && currentUser) {
+                    const data = await getToolsDoc('schedule');
+                    const onLeave = (data.entries || []).some(e => e.type === 'leave' && e.date === localDateStr() && e.staff === (window.currentOperator || ''));
+                    if (onLeave && !confirm('今天排休，仍要上班打卡嗎？')) return;
+                }
+            } catch (e) {}
             window.clockLogs.unshift({ op: window.currentOperator || '未指定', inAt: Date.now(), outAt: null, date: localDateStr() });
             if (window.clockLogs.length > 500) window.clockLogs.length = 500;
             writeJsonStore(CLOCK_KEY, window.clockLogs);
