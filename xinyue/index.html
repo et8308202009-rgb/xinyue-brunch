@@ -572,6 +572,7 @@
                         <span id="member-count-badge" class="px-3 py-1 rounded-full bg-gold-500 text-wine-950 text-[12px] font-bold">0 位</span>
                     </div>
                     <div id="birthday-banner" class="hidden p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-[13px] text-amber-200"></div>
+                    <div id="points-expiry-banner" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-[13px] text-rose-200"></div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
                         <input id="member-add-name" placeholder="姓名" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="member-add-phone" placeholder="手機號碼" inputmode="tel" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
@@ -667,6 +668,22 @@
                         </div>
                     </div>
                     <div id="payroll-list" class="space-y-2 text-[13px]"></div>
+                </div>
+
+                <!-- 排班表 -->
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                    <div>
+                        <h3 class="font-serif text-lg font-bold text-gold-400">📅 排班表</h3>
+                        <p class="text-[13px] text-cream-200/70">安排未來班別；依時薪估算人事成本。</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[13px]">
+                        <input id="schedule-date" type="date" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <select id="schedule-staff" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100"></select>
+                        <input id="schedule-start" type="time" value="08:00" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="schedule-end" type="time" value="14:00" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <button type="button" onclick="addScheduleEntry()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 排班</button>
+                    </div>
+                    <div id="schedule-list" class="space-y-2 text-[13px] max-h-64 overflow-y-auto"></div>
                 </div>
 
                 <!-- 電子發票 -->
@@ -1768,6 +1785,7 @@
                             <input type="text" id="coupon-code-input" placeholder="優惠券代碼（選填）" class="px-3 py-1.5 rounded-lg bg-white border border-cream-300 uppercase">
                         </div>
                         <button type="button" onclick="applyCouponCode()" class="w-full py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">🎟️ 套用優惠券</button>
+                        <button type="button" onclick="autoApplyBestCoupon()" class="w-full py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[13px] font-bold">✨ 自動套用最優惠券</button>
                         <div id="coupon-apply-msg" class="text-[12px] text-emerald-700 font-bold"></div>
                         <div class="flex gap-2">
                             <button type="button" onclick="lookupMemberPoints()" class="flex-1 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">👤 查會員點數</button>
@@ -8025,6 +8043,8 @@
                 ]);
                 const logsData = await getToolsDoc('inventoryLogs');
                 window.inventoryLogsCache = logsData.logs || [];
+                const schData = await getToolsDoc('schedule');
+                toolsData.schedule = schData.entries || [];
                 toolsData.members = m.members || [];
                 toolsData.coupons = c.coupons || [];
                 toolsData.ingredients = inv.ingredients || [];
@@ -8039,6 +8059,8 @@
             renderRecipes();
             renderTimesheet();
             renderPayroll();
+            fillScheduleStaff();
+            renderSchedule();
             renderInventoryLogs();
             fillCouponItems();
             const bd = (() => {
@@ -8053,6 +8075,16 @@
                     bb.innerHTML = `🎂 今日壽星：${bdMembers.map(m => m.name || m.phone).join('、')} <button type="button" onclick="issueBirthdayCoupons()" class="ml-1 px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">發生日券</button>`;
                 } else {
                     bb.classList.add('hidden');
+                }
+            }
+            const soon = (toolsData.members || []).filter(m => Number(m.points || 0) > 0 && m.pointsExpireAt && Number(m.pointsExpireAt) < Date.now() + 30 * 86400000);
+            const pe = document.getElementById('points-expiry-banner');
+            if (pe) {
+                if (soon.length) {
+                    pe.classList.remove('hidden');
+                    pe.textContent = `⚠️ ${soon.length} 位會員的點數將於 30 天內到期（共 ${soon.reduce((s, m) => s + Number(m.points || 0), 0)} 點）`;
+                } else {
+                    pe.classList.add('hidden');
                 }
             }
             const myName = document.getElementById('my-pin-name');
@@ -8703,6 +8735,92 @@
             }
             renderPayroll();
             showToast('已儲存加班倍率');
+        };
+
+        window.autoApplyBestCoupon = async function () {
+            const msg = document.getElementById('coupon-apply-msg');
+            try {
+                const subtotal = window.cart.reduce((s, i) => s + i.price * i.qty, 0);
+                const phone = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
+                const mem = phone ? await window.findMemberByPhone(phone) : null;
+                const used = (mem && mem.couponsUsed) ? mem.couponsUsed : {};
+                const data = await getToolsDoc('coupons');
+                let best = null;
+                (data.coupons || []).forEach(c => {
+                    if (c.active === false) return;
+                    if (c.expire && new Date(c.expire + 'T23:59:59').getTime() < Date.now()) return;
+                    if (c.oncePerMember && used[c.code]) return;
+                    if (c.minSpend && subtotal < Number(c.minSpend)) return;
+                    let base = subtotal;
+                    if (c.itemName) {
+                        const line = (window.cart || []).find(i => i.name === c.itemName);
+                        if (!line) return;
+                        base = line.price * line.qty;
+                    }
+                    const amount = c.type === 'percent' ? Math.round(base * Number(c.value) / 100) : Math.min(Number(c.value), base);
+                    if (!best || amount > best.amount) best = { code: c.code, amount };
+                });
+                if (!best) {
+                    if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = '目前沒有可用的優惠券'; }
+                    return;
+                }
+                const input = document.getElementById('coupon-code-input');
+                if (input) input.value = best.code;
+                await window.applyCouponCode();
+            } catch (e) {
+                if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = '優惠券讀取失敗'; }
+            }
+        };
+
+        // ===== 📅 排班 =====
+        window.fillScheduleStaff = function () {
+            const sel = document.getElementById('schedule-staff');
+            if (!sel) return;
+            const staff = (window.storeProfileState && window.storeProfileState.staff) || [];
+            sel.innerHTML = staff.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+        };
+        window.renderSchedule = function () {
+            const box = document.getElementById('schedule-list');
+            if (!box) return;
+            const today = new Date().toISOString().slice(0, 10);
+            const arr = (toolsData.schedule || []).filter(e => e.date >= today).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+            const staff = (window.storeProfileState && window.storeProfileState.staff) || [];
+            let total = 0;
+            const rows = arr.map(e => {
+                const st = staff.find(s => s.name === e.staff);
+                const rate = Number(st && st.hourlyRate || 0);
+                const h = Math.max(0, (toMin(e.end) - toMin(e.start)) / 60);
+                const cost = Math.round(h * rate);
+                total += cost;
+                return `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
+                    <div><div class="font-bold text-cream-100">${e.date} ${e.start}-${e.end} <span class="text-[12px] text-cream-200/60">${e.staff}</span></div>
+                    <div class="text-[12px] text-cream-200/60">${h.toFixed(1)} 小時${rate ? ` · 人事成本 $${cost}` : ''}</div></div>
+                    <button onclick="deleteScheduleEntry('${e.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 text-[12px] font-bold">刪除</button>
+                </div>`;
+            });
+            box.innerHTML = rows.length ? rows.join('') + `<div class="flex items-center justify-between p-2 rounded-xl bg-gold-500/15 border border-gold-400/30 font-bold text-gold-300"><span>排班人事成本合計</span><span>$${total.toLocaleString()}</span></div>` : '<div class="text-cream-200/50">尚無排班</div>';
+            function toMin(t) {
+                const [h, m] = String(t || '0:0').split(':').map(Number);
+                return (h || 0) * 60 + (m || 0);
+            }
+        };
+        window.addScheduleEntry = async function () {
+            const date = document.getElementById('schedule-date')?.value;
+            const staff = document.getElementById('schedule-staff')?.value;
+            const start = document.getElementById('schedule-start')?.value;
+            const end = document.getElementById('schedule-end')?.value;
+            if (!date || !staff || !start || !end) { showToast('請填日期、人員、起訖時間'); return; }
+            if (end <= start) { showToast('結束時間要晚於開始'); return; }
+            toolsData.schedule = toolsData.schedule || [];
+            toolsData.schedule.push({ id: 'sch' + Date.now(), date, staff, start, end });
+            await saveToolsDoc('schedule', { entries: toolsData.schedule });
+            renderSchedule();
+            showToast('已加入排班');
+        };
+        window.deleteScheduleEntry = async function (id) {
+            toolsData.schedule = (toolsData.schedule || []).filter(e => e.id !== id);
+            await saveToolsDoc('schedule', { entries: toolsData.schedule });
+            renderSchedule();
         };
 
         window.changeMyPin = async function () {
