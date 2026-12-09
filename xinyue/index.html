@@ -840,8 +840,8 @@
                             <div class="p-3.5 rounded-2xl bg-cream-100/80 border border-cream-300 space-y-1">
                                 <label class="block font-bold text-wine-950">出單機列印引擎</label>
                                 <select id="cfg-printer-mode" onchange="markOwnerHasUnsavedChanges()" class="w-full px-3 py-1.5 rounded-lg bg-white border border-cream-300 font-medium text-wine-950">
-                                    <option value="bitmap">中文點陣圖列印 (RawBT 列印服務 / AirPrint / USB，繁體中文零亂碼，推薦)</option>
-                                    <option value="rawbt_escpos">RawBT 傳統純文字指令 (僅限已內建 Big5 字集之出單機)</option>
+                                    <option value="bitmap">中文點陣圖列印（系統列印 / AirPrint / USB，繁體中文零亂碼，推薦）</option>
+                                    <option value="rawbt_escpos">RawBT 純文字（舊機相容；建議改用創峰出單中繼 App）</option>
                                 </select>
                             </div>
 
@@ -906,9 +906,10 @@
                         </div>
 
                         <div class="p-3.5 rounded-2xl bg-sky-50/90 border border-sky-200 text-[13px] text-sky-950 leading-relaxed space-y-1">
-                            <div><strong>📱 方案 B（iPad 點餐 ＋ 舊安卓手機自動印單）接線步驟：</strong></div>
-                            <div>1. <strong>舊安卓手機</strong>：安裝 <strong>RawBT App</strong> 並藍牙配對出單機 ➔ 開啟本網頁登入後台 ➔ 勾選上方<strong>「此裝置作為雲端自動出單機」</strong>並保持畫面開啟。</div>
-                            <div>2. <strong>櫃檯 iPad</strong>：免裝任何 App，直接用 Safari 開啟前台點餐頁放櫃檯。客人點完按送出 ➔ 雲端通知舊安卓手機 ➔ 出單機立刻無聲自動吐收據！</div>
+                            <div><strong>📱 建議出單方式：創峰出單中繼 App（多台印表機、分區出單）</strong></div>
+                            <div>1. 平板／舊手機安裝 <strong>創峰出單中繼</strong> App → 新增印表機（藍牙 MAC＋負責區域）→ 開啟「自動出單」。</div>
+                            <div>2. 櫃檯用瀏覽器點餐；本頁的「自動出單」請<strong>關閉</strong>，避免重複列印。</div>
+                            <div>3. 尚未安裝 App：可先用舊版 <strong>RawBT</strong>（一次只能連一台印表機）。</div>
                         </div>
                     </div>
 
@@ -4302,7 +4303,7 @@
             } catch (e) {}
             updateCloudRelayBadgeUi();
             showToast(enabled
-                ? '🖨️ 本機已成為「雲端自動出單中繼站」，請保持畫面開啟並確認 RawBT 已連線'
+                ? '🖨️ 本機已成為「雲端自動出單中繼站」，請保持畫面開啟並確認出單 App 已連線'
                 : '已關閉本機的雲端自動出單中繼功能');
         };
 
@@ -4716,7 +4717,7 @@
                     document.body.appendChild(iframe);
                     setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 2000);
                     if (!isSilentAuto) {
-                        showToast(`🖨️ 已發送收據 #${order.orderNumber} 至 RawBT 出單機！`);
+                        showToast(`🖨️ 已發送收據 #${order.orderNumber} 至出單機！`);
                     }
                 } catch (e) {
                     triggerBrowserThermalPrint(order);
