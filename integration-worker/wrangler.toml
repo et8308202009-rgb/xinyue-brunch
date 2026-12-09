@@ -36,15 +36,24 @@ LINEPAY_ENV = "production"
 #   LINEPAY_CHANNEL_ID       Channel ID
 #   LINEPAY_CHANNEL_SECRET   Channel Secret
 #
-# UberEats（需平台審核通過）
-#   UBEREATS_STORE_ID        Store ID
-#   UBEREATS_ACCESS_TOKEN    OAuth Access Token
-#   UBEREATS_WEBHOOK_SECRET  自訂推播密鑰（貼到 UberEats 後台 webhook 設定）
+# UberEats（需平台審核通過；用 OAuth 自動換 token，不用手動貼 access token）
+#   UBEREATS_STORE_ID        門市 UUID（平台夥伴經理給）
+#   UBEREATS_CLIENT_ID       App Client ID（developer.uber.com）
+#   UBEREATS_CLIENT_SECRET   App Client Secret（同時用來驗 webhook X-Uber-Signature）
+#   UBEREATS_SCOPES          選填，預設 eats.store eats.order eats.menu
+#   UBEREATS_AUTO_ACCEPT     選填，預設 true（11.5 分鐘內沒接單會被取消）
 #
 # foodpanda（需平台審核通過）
-#   FOODPANDA_VENDOR_ID      Vendor ID
-#   FOODPANDA_ACCESS_TOKEN   Access Token
-#   FOODPANDA_WEBHOOK_SECRET 自訂推播密鑰
+#   FOODPANDA_VENDOR_ID       門市代號（Partner Portal → Vendor Identifier）
+#   FOODPANDA_CHAIN_ID        取單明細用（Partner Portal 網址上的 UUID）
+#   FOODPANDA_CLIENT_ID       Partner Portal → Secret Management
+#   FOODPANDA_CLIENT_SECRET   同上
+#   FOODPANDA_WEBHOOK_SECRET  Webhook Settings 的 HMAC 簽章密鑰（X-DH-Signature）
+#
+# 選填：想讓 token 快取跨 isolate 共用，可綁 KV 後把 binding 取名 INTEGRATION_KV
+#   [[kv_namespaces]]
+#   binding = "INTEGRATION_KV"
+#   id = "貼上你的 KV namespace id"
 #
 # 管理
 #   ADMIN_TOKEN              總部管理用權杖（呼叫 /admin/*、/store/status 用）

@@ -74,6 +74,7 @@ function makeFetch(state) {
 
     if (u.hostname === 'api.uber.com') {
       if (method === 'GET' && /\/v[12]\/eats\/order\//.test(u.pathname)) {
+        if (state.uberOrderFails) return jsonRes(500, { error: { message: 'boom' } });
         return jsonRes(200, { order: state.uberOrder });
       }
       if (u.pathname.includes('accept_pos_order')) {
@@ -331,4 +332,41 @@ test('foodpanda 簽章錯誤 → 401', async () => {
   });
 
   assert.equal(state.created.length, 0);
+});
+
+test('foodpanda 推播沒帶品項時，會用 chain id 回頭取單', async () => {
+  const state = newState();
+  const body = JSON.stringify({ order_id: 'fp-order-2', status: 'RECEIVED' });
+  const signature = hmacHex(ENV.FOODPANDA_WEBHOOK_SECRET, body);
+
+  await withFetch(state, async () => {
+    const res = await worker.fetch(
+      webhookRequest('/webhook/foodpanda', body, { 'X-DH-Signature': signature }),
+      { ...ENV, FOODPANDA_CHAIN_ID: 'chain-1' }
+    );
+    const data = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(data.itemCount, 2);
+    assert.equal(data.totalPrice, 90);
+  });
+
+  assert.equal(state.fpTokenRequests, 1, 'foodpanda 也應該用 client_id/secret 換 token');
+  assert.ok(state.calls.some(c => c.path === '/v2/chains/chain-1/orders/fp-order-2'));
+});
+
+test('Uber 取不到明細時回 502（讓 Uber 重送），不寫入 0 元假單', async () => {
+  const state = newState();
+  state.uberOrderFails = true;
+  const body = JSON.stringify({ event_type: 'orders.notification', resource_id: 'order-xyz', meta: { user_id: 'store-1' } });
+  const signature = hmacHex(ENV.UBEREATS_CLIENT_SECRET, body);
+
+  await withFetch(state, async () => {
+    const res = await worker.fetch(webhookRequest('/webhook/ubereats', body, { 'X-Uber-Signature': signature }), ENV);
+    const data = await res.json();
+    assert.equal(res.status, 502);
+    assert.equal(data.error, 'ORDER_FETCH_FAILED');
+  });
+
+  assert.equal(state.created.length, 0);
+  assert.equal(state.accepted.length, 0);
 });

@@ -1011,8 +1011,8 @@
                                     <input type="text" id="cfg-ue-client-id" oninput="markOwnerHasUnsavedChanges()" placeholder="UE Client ID" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-stone-600 mb-1">Client Secret</label>
-                                    <input type="password" id="cfg-ue-client-secret" oninput="markOwnerHasUnsavedChanges()" placeholder="••••••••••••" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 font-mono">
+                                    <label class="block text-stone-600 mb-1">Client Secret（只放 Cloudflare）</label>
+                                    <input type="password" id="cfg-ue-client-secret" disabled placeholder="請設在 Worker 環境變數" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-cream-300 font-mono text-stone-400 cursor-not-allowed">
                                 </div>
                                 <div class="flex items-center gap-2 pt-5">
                                     <input type="checkbox" id="cfg-ue-auto-accept" onchange="markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-wine-800 cursor-pointer">
@@ -1042,8 +1042,8 @@
                                     <input type="text" id="cfg-fp-client-id" oninput="markOwnerHasUnsavedChanges()" placeholder="FP Client ID" class="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 font-mono">
                                 </div>
                                 <div>
-                                    <label class="block text-stone-600 mb-1">Client Secret</label>
-                                    <input type="password" id="cfg-fp-client-secret" oninput="markOwnerHasUnsavedChanges()" placeholder="••••••••••••" class="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 font-mono">
+                                    <label class="block text-stone-600 mb-1">Client Secret（只放 Cloudflare）</label>
+                                    <input type="password" id="cfg-fp-client-secret" disabled placeholder="請設在 Worker 環境變數" class="w-full px-3 py-2 rounded-xl bg-cream-100 border border-rose-200 font-mono text-stone-400 cursor-not-allowed">
                                 </div>
                                 <div class="flex items-center gap-2 pt-5">
                                     <input type="checkbox" id="cfg-fp-auto-accept" onchange="markOwnerHasUnsavedChanges()" class="w-4 h-4 accent-pink-600 cursor-pointer">
@@ -4062,12 +4062,12 @@
                 ueEnabled: !!document.getElementById('cfg-ue-enabled')?.checked,
                 ueStoreId: document.getElementById('cfg-ue-store-id')?.value.trim() || '',
                 ueClientId: document.getElementById('cfg-ue-client-id')?.value.trim() || '',
-                ueClientSecret: document.getElementById('cfg-ue-client-secret')?.value.trim() || '',
+                ueClientSecret: '', // 機密只存 Cloudflare Secrets，不寫進資料庫（後台欄位已停用）
                 ueAutoAccept: !!document.getElementById('cfg-ue-auto-accept')?.checked,
                 fpEnabled: !!document.getElementById('cfg-fp-enabled')?.checked,
                 fpVendorId: document.getElementById('cfg-fp-vendor-id')?.value.trim() || '',
                 fpClientId: document.getElementById('cfg-fp-client-id')?.value.trim() || '',
-                fpClientSecret: document.getElementById('cfg-fp-client-secret')?.value.trim() || '',
+                fpClientSecret: '', // 機密只存 Cloudflare Secrets，不寫進資料庫（後台欄位已停用）
                 fpAutoAccept: !!document.getElementById('cfg-fp-auto-accept')?.checked,
                 lalamoveEnabled: !!document.getElementById('cfg-llm-enabled')?.checked,
                 lalamoveApiKey: document.getElementById('cfg-llm-api-key')?.value.trim() || '',
@@ -4192,12 +4192,12 @@
             setChk('cfg-ue-enabled', p.ueEnabled);
             setVal('cfg-ue-store-id', p.ueStoreId);
             setVal('cfg-ue-client-id', p.ueClientId);
-            setVal('cfg-ue-client-secret', p.ueClientSecret);
+            // Client Secret 不再從資料庫回填（機密只存在 Cloudflare Secrets）
             setChk('cfg-ue-auto-accept', p.ueAutoAccept);
             setChk('cfg-fp-enabled', p.fpEnabled);
             setVal('cfg-fp-vendor-id', p.fpVendorId);
             setVal('cfg-fp-client-id', p.fpClientId);
-            setVal('cfg-fp-client-secret', p.fpClientSecret);
+            // Client Secret 不再從資料庫回填（機密只存在 Cloudflare Secrets）
             setVal('cfg-lp-channel-id', p.linepayChannelId);
             setVal('cfg-lp-channel-secret', p.linepayChannelSecret);
             setVal('cfg-jko-merchant-id', p.jkopayMerchantId);
@@ -4849,7 +4849,7 @@
                 if (data.integrations && data.integrations[key]) {
                     showToast(`${label} 已接通 ✅ 商家權限與 webhook 都已設定，平台訂單會自動進看板。`);
                 } else {
-                    showToast(`${label} 尚未設定：伺服器上還缺 ${platform === 'ubereats' ? 'UBEREATS_STORE_ID / UBEREATS_ACCESS_TOKEN' : 'FOODPANDA_VENDOR_ID / FOODPANDA_ACCESS_TOKEN'}${data.integrations && data.integrations[webhookKey] ? '' : ' 及 webhook 密鑰'}。`);
+                    showToast(`${label} 尚未設定：伺服器上還缺 ${platform === 'ubereats' ? 'UBEREATS_STORE_ID / UBEREATS_CLIENT_ID / UBEREATS_CLIENT_SECRET' : 'FOODPANDA_VENDOR_ID / FOODPANDA_CLIENT_ID / FOODPANDA_CLIENT_SECRET'}${data.integrations && data.integrations[webhookKey] ? '' : ' 及 webhook 密鑰'}。`);
                 }
             } catch (e) {
                 showToast(`${label} 連線失敗：${e.message}`);
