@@ -54,3 +54,14 @@ jobs:
           name: cf-print-relay-debug
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK to apk branch
+        if: steps.build.outcome == 'success'
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk cf-print-relay-debug.apk
+          git checkout -B apk
+          git add -f cf-print-relay-debug.apk
+          git commit -m "APK build ${GITHUB_RUN_NUMBER}" || true
+          git push origin apk --force

@@ -5,8 +5,8 @@
  *
  * 支援：
  *   金流  ECPay 綠界（AioCheckOut）、NewebPay 藍新（MPG）、LINE Pay（Online v3）
- *   外送  UberEats / foodpanda 訂單推播接收（webhook）
- *   開關  一鍵暫停／恢復外送平台接單
+ *   外送  UberEats Marketplace API / foodpanda Partner API（訂單推播 + 取單 + 自動接單）
+ *   開關  暫停／恢復外送平台接單
  *
  * 端點：
  *   GET  /health                     健康檢查：回報「哪些金鑰已設定」（不會回傳金鑰內容）
@@ -14,10 +14,16 @@
  *   POST /payment/callback/ecpay     綠界付款完成通知（ReturnURL）
  *   POST /payment/callback/newebpay  藍新付款完成通知（NotifyURL）
  *   GET  /payment/linepay/confirm    LINE Pay 付款完成導回（confirmUrl）
- *   POST /webhook/ubereats           UberEats 訂單推播
- *   POST /webhook/foodpanda          foodpanda 訂單推播
+ *   POST /webhook/ubereats           UberEats 訂單推播（X-Uber-Signature 驗簽）
+ *   POST /webhook/foodpanda          foodpanda 訂單推播（X-DH-Signature 驗簽）
  *   POST /store/status               暫停／恢復外送平台接單
  *   POST /admin/keys                 總部寫入某店專屬金鑰（需 x-admin-token）
+ *
+ * 外送平台規格（2026-12 對照官方文件）：
+ *   Uber     OAuth2 client_credentials → access token 30 天；webhook 只給 order id，
+ *            要再 GET order 取明細，並在 11.5 分鐘內 POST accept_pos_order 否則自動取消。
+ *   foodpanda OAuth2 client_credentials → access token 2 小時；webhook 帶 RECEIVED 訂單，
+ *            HMAC 簽章為 X-DH-Signature（64 碼小寫 hex）。
  *
  * 所有寫入資料庫的動作都走 Firebase REST（匿名登入取得 ID token），
  * 不需要 service account，符合現有 Firestore 規則。
@@ -31,7 +37,7 @@ const STORE_ID_DEFAULT = 'xinyue-brunch';
 const CORS = (env) => ({
   'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN || '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,x-admin-token,x-webhook-token,x-line-signature',
+  'Access-Control-Allow-Headers': 'Content-Type,x-admin-token,x-webhook-token,x-store-key,x-line-signature,x-signature,x-uber-signature,x-dh-signature',
   'Access-Control-Max-Age': '86400'
 });
 
@@ -498,55 +504,364 @@ async function linePayConfirm(env, request) {
 
 /* ============================ 外送平台 webhook ============================ */
 
-function normalizeExternalOrder(platform, body) {
-  const items = Array.isArray(body.items) ? body.items.map(i => ({
-    name: String(i.name || i.title || '外送餐點'),
-    price: Number(i.price || 0),
-    qty: Number(i.quantity || i.qty || 1)
-  })) : [];
-  const total = Number(body.total || body.totalPrice || body.amount ||
-    items.reduce((s, i) => s + i.price * i.qty, 0));
+/* ---------- 訂單文件編號：用平台單號當 Firestore 文件 ID，重複推播不會重複建單 ---------- */
+
+function platformDocId(platform, orderId) {
+  const prefix = platform === 'ubereats' ? 'ue_' : 'fp_';
+  const safe = String(orderId || '').replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 180);
+  return `${prefix}${safe || Date.now()}`;
+}
+
+function taipeiTimeString(ts) {
+  return new Date(Number(ts) || Date.now()).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false
+  });
+}
+
+/* ---------- OAuth 2.0 權杖：自動換發 + 快取（Uber 30 天 / foodpanda 2 小時） ---------- */
+
+const UBER_AUTH_URL_DEFAULT = 'https://login.uber.com/oauth/v2/token';
+const UBER_API_BASE_DEFAULT = 'https://api.uber.com';
+const FP_TOKEN_URL_DEFAULT = 'https://foodpanda.partner.deliveryhero.io/v2/oauth/token';
+const FP_API_BASE_DEFAULT = 'https://foodpanda.partner.deliveryhero.io';
+
+const memoryTokens = new Map();
+
+async function tokenCacheGet(env, key) {
+  try {
+    if (env.INTEGRATION_KV) {
+      const v = await env.INTEGRATION_KV.get(key);
+      if (v) return v;
+    }
+  } catch (e) { /* KV 沒綁定或讀取失敗：退回單一 isolate 記憶體快取 */ }
+  const hit = memoryTokens.get(key);
+  if (hit && hit.exp > Date.now()) return hit.value;
+  return '';
+}
+
+async function tokenCachePut(env, key, value, ttlSeconds) {
+  const ttl = Math.max(60, Math.floor(Number(ttlSeconds) || 60));
+  memoryTokens.set(key, { value, exp: Date.now() + ttl * 1000 });
+  try {
+    if (env.INTEGRATION_KV) await env.INTEGRATION_KV.put(key, value, { expirationTtl: ttl });
+  } catch (e) { /* 快取失敗不影響流程 */ }
+}
+
+async function fetchOAuthToken(url, clientId, clientSecret, scope) {
+  const body = new URLSearchParams({
+    grant_type: 'client_credentials',
+    client_id: clientId,
+    client_secret: clientSecret
+  });
+  if (scope) body.set('scope', scope);
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    throw new Error(`HTTP ${res.status} ${data.error_description || data.error || 'access_token 取得失敗'}`);
+  }
+  return data;
+}
+
+async function getUberToken(env) {
+  if (env.UBEREATS_CLIENT_ID && env.UBEREATS_CLIENT_SECRET) {
+    const cached = await tokenCacheGet(env, 'uber:access_token');
+    if (cached) return cached;
+    const data = await fetchOAuthToken(
+      env.UBEREATS_AUTH_URL || UBER_AUTH_URL_DEFAULT,
+      env.UBEREATS_CLIENT_ID,
+      env.UBEREATS_CLIENT_SECRET,
+      env.UBEREATS_SCOPES || 'eats.store eats.order eats.menu'
+    );
+    const ttl = Number(data.expires_in || 2592000) - 120;
+    await tokenCachePut(env, 'uber:access_token', data.access_token, ttl);
+    return data.access_token;
+  }
+  // 手動貼上的短期 token（測試用；正式請用 client_id / client_secret）
+  return env.UBEREATS_ACCESS_TOKEN || '';
+}
+
+async function getFoodpandaToken(env) {
+  if (env.FOODPANDA_CLIENT_ID && env.FOODPANDA_CLIENT_SECRET) {
+    const cached = await tokenCacheGet(env, 'fp:access_token');
+    if (cached) return cached;
+    const data = await fetchOAuthToken(
+      env.FOODPANDA_AUTH_URL || FP_TOKEN_URL_DEFAULT,
+      env.FOODPANDA_CLIENT_ID,
+      env.FOODPANDA_CLIENT_SECRET,
+      env.FOODPANDA_SCOPES || ''
+    );
+    const ttl = Number(data.expires_in || 7200) - 120;
+    await tokenCachePut(env, 'fp:access_token', data.access_token, ttl);
+    return data.access_token;
+  }
+  return env.FOODPANDA_ACCESS_TOKEN || '';
+}
+
+/* ---------- 平台 API 呼叫 ---------- */
+
+async function uberApi(env, method, path, payload) {
+  const base = String(env.UBEREATS_API_BASE || UBER_API_BASE_DEFAULT).replace(/\/+$/, '');
+  const token = await getUberToken(env);
+  if (!token) return { ok: false, status: 0, data: { error: 'UBEREATS_TOKEN_NOT_CONFIGURED' } };
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: payload === undefined ? undefined : JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+async function foodpandaApi(env, method, path, payload) {
+  const base = String(env.FOODPANDA_API_BASE || FP_API_BASE_DEFAULT).replace(/\/+$/, '');
+  const token = await getFoodpandaToken(env);
+  if (!token) return { ok: false, status: 0, data: { error: 'FOODPANDA_TOKEN_NOT_CONFIGURED' } };
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+    body: payload === undefined ? undefined : JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+/* ---------- Webhook 驗簽 ---------- */
+
+async function verifyUberWebhook(env, request, raw) {
+  const secret = env.UBEREATS_CLIENT_SECRET || env.UBEREATS_WEBHOOK_SECRET || '';
+  const header = String(request.headers.get('x-uber-signature') || '').trim().toLowerCase().replace(/^sha256=/, '');
+  if (secret && header) {
+    // 官方規格：client_secret 對原始 body 做 HMAC-SHA256，輸出小寫 hex
+    const expected = await hmacHex(secret, raw);
+    if (timingSafeEqual(header, expected)) return true;
+  }
+  // 相容自訂靜態 token（測試、或尚未取得 client_secret 時）
+  const token = request.headers.get('x-webhook-token') || '';
+  if (env.UBEREATS_WEBHOOK_SECRET && token && timingSafeEqual(token, env.UBEREATS_WEBHOOK_SECRET)) return true;
+  return false;
+}
+
+async function verifyFoodpandaWebhook(env, request, raw) {
+  const secret = env.FOODPANDA_WEBHOOK_SECRET || env.FOODPANDA_CLIENT_SECRET || '';
+  const header = String(request.headers.get('x-dh-signature') || '').trim().toLowerCase();
+  if (secret && /^[0-9a-f]{64}$/.test(header)) {
+    // 官方規格：簽章 secret 對原始 body bytes 做 HMAC-SHA256，64 碼小寫 hex
+    const expected = await hmacHex(secret, raw);
+    if (timingSafeEqual(header, expected)) return true;
+  }
+  const token = request.headers.get('x-webhook-token') || '';
+  if (env.FOODPANDA_WEBHOOK_SECRET && token && timingSafeEqual(token, env.FOODPANDA_WEBHOOK_SECRET)) return true;
+  return false;
+}
+
+/* ---------- 金額與品項正規化 ---------- */
+
+// Uber 的金額可能是 {amount} 最小貨幣單位，或新版 {amount_e5}（1/100000）。
+// 台幣沒有小數，amount 直接當元使用；其他幣別若為 2 位小數則需 /100。
+function uberMoney(v) {
+  if (v === null || v === undefined) return 0;
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string') return Number(v) || 0;
+  if (typeof v === 'object') {
+    if (v.amount_e5 !== undefined) return Number(v.amount_e5) / 100000;
+    if (v.amount !== undefined) return Number(v.amount) || 0;
+    if (v.total !== undefined) return Number(v.total) || 0;
+    if (v.value !== undefined) return Number(v.value) || 0;
+  }
+  return 0;
+}
+
+function uberItems(order) {
+  const list = (order && (order.cart?.items || order.carts?.[0]?.items || order.items)) || [];
+  return (Array.isArray(list) ? list : []).map(it => {
+    const mods = [];
+    const groups = it.selected_modifier_groups || it.modifier_groups || [];
+    for (const g of groups) {
+      for (const s of (g.selected_items || g.items || [])) {
+        const title = s.title || s.name;
+        if (title) mods.push(String(title));
+      }
+    }
+    const unit = uberMoney(it.price?.unit_price ?? it.unit_price ?? it.price);
+    return {
+      name: `${it.title || it.name || '外送餐點'}${mods.length ? `（${mods.join('、')}）` : ''}`,
+      price: Math.round(unit),
+      qty: Number(it.quantity || it.qty || 1)
+    };
+  });
+}
+
+function normalizeUberOrder(raw, fallbackId) {
+  const order = (raw && (raw.order || raw)) || {};
+  const items = uberItems(order);
+  const total = uberMoney(order.payment?.charges?.total)
+    || uberMoney(order.payment?.total)
+    || uberMoney(order.total)
+    || items.reduce((s, i) => s + i.price * i.qty, 0);
+  const isPickup = String(order.type || order.delivery?.type || '').toUpperCase().includes('PICKUP');
+  const externalId = String(order.id || order.order_id || fallbackId || '');
+  const eater = order.eater || order.customer || {};
+  const note = order.cart?.special_instructions || order.special_instructions
+    || order.delivery?.special_instructions || '';
   return {
-    source: platform,
-    orderNumber: String(body.order_id || body.orderId || body.id || `${platform.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`),
-    customerName: String(body.customer_name || body.customerName || `${platform} 顧客`),
-    customerPhone: String(body.customer_phone || body.customerPhone || '平台隱碼轉接'),
-    diningType: platform === 'ubereats' ? 'UberEats 外送' : 'Foodpanda 外送',
+    source: 'ubereats',
+    platform: 'ubereats',
+    externalOrderId: externalId,
+    orderNumber: String(order.display_id || order.displayId || externalId),
+    customerName: String([eater.first_name, eater.last_name].filter(Boolean).join(' ') || 'UberEats 顧客'),
+    customerPhone: String(eater.phone || '平台隱碼轉接'),
+    diningType: isPickup ? 'UberEats 自取' : 'UberEats 外送',
     tableNumber: '',
-    deliveryAddress: String(body.delivery_address || body.address || ''),
-    pickupTime: String(body.pickup_time || '外送員預計 15 分鐘後取餐'),
-    note: String(body.note || ''),
+    deliveryAddress: String(order.delivery?.location?.address || order.delivery?.location?.formatted_address || ''),
+    pickupTime: String(order.delivery?.estimated_pickup_time || '外送員預計 15 分鐘後取餐'),
+    note: String(note),
     paymentMethod: 'platform_paid',
     transferLast5: '',
     paymentStatus: 'paid',
-    needUtensils: body.need_utensils === true,
+    needUtensils: false,
     invoiceType: 'paper',
     invoiceCarrier: '',
     invoiceBuyerTaxId: '',
     items,
-    totalPrice: total,
+    totalPrice: Math.round(total),
     status: 'pending',
     cancelReason: '',
     createdAt: Date.now(),
-    timeString: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(11, 16)
+    timeString: taipeiTimeString()
   };
 }
 
+function foodpandaItems(order) {
+  const list = (order && (order.items || order.products || order.cart?.items)) || [];
+  return (Array.isArray(list) ? list : []).map(it => {
+    const qty = Number(it.quantity || it.pricing?.quantity || 1);
+    const unit = Number(it.pricing?.unit_price ?? it.unit_price ?? it.price ?? it.total_price ?? 0) || 0;
+    return {
+      name: String(it.name || it.title || it.product_name || it.sku || '外送餐點'),
+      price: Math.round(unit),
+      qty
+    };
+  });
+}
+
+function normalizeFoodpandaOrder(raw, fallbackId) {
+  const order = (raw && (raw.order || raw)) || {};
+  const items = foodpandaItems(order);
+  const declaredTotal = Number(order.total?.amount ?? order.total ?? order.payment?.total ?? 0) || 0;
+  const customer = order.customer || order.eater || {};
+  const externalId = String(order.order_id || order.id || fallbackId || '');
+  return {
+    source: 'foodpanda',
+    platform: 'foodpanda',
+    externalOrderId: externalId,
+    orderNumber: String(order.display_id || order.displayId || externalId),
+    customerName: String(customer.name || [customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'foodpanda 顧客'),
+    customerPhone: String(customer.phone || order.customer_phone || '平台隱碼轉接'),
+    diningType: String(order.delivery_type || '').toUpperCase() === 'PICKUP' ? 'Foodpanda 自取' : 'Foodpanda 外送',
+    tableNumber: '',
+    deliveryAddress: String(order.delivery?.address || order.delivery_address || order.address || ''),
+    pickupTime: String(order.pickup_time || '外送員預計 15 分鐘後取餐'),
+    note: String(order.special_instructions || order.note || ''),
+    paymentMethod: 'platform_paid',
+    transferLast5: '',
+    paymentStatus: 'paid',
+    needUtensils: false,
+    invoiceType: 'paper',
+    invoiceCarrier: '',
+    invoiceBuyerTaxId: '',
+    items,
+    totalPrice: Math.round(declaredTotal || items.reduce((s, i) => s + i.price * i.qty, 0)),
+    status: 'pending',
+    cancelReason: '',
+    createdAt: Date.now(),
+    timeString: taipeiTimeString()
+  };
+}
+
+/* ---------- Firestore：平台訂單讀寫（固定文件 ID 以支援冪等） ---------- */
+
+async function fsGetOrder(env, docId) {
+  const appId = env.APP_ID || APP_ID_DEFAULT;
+  const project = env.PROJECT_ID || 'xinyue-brunch';
+  try {
+    const token = await getIdToken(env);
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/artifacts/${appId}/public/data/orders/${encodeURIComponent(docId)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (res.status === 404) return null;
+    const data = await res.json().catch(() => ({}));
+    return res.ok ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fsCreateOrderWithId(env, appId, docId, fields) {
+  const body = { fields: {} };
+  Object.keys(fields).forEach(k => { body.fields[k] = toFirestoreValue(fields[k]); });
+  return fsRequest(env, 'POST', `artifacts/${appId}/public/data/orders?documentId=${encodeURIComponent(docId)}`, body);
+}
+
+/* ---------- Uber Eats 取單 / 接單 ---------- */
+
+async function fetchUberOrder(env, orderId, resourceHref) {
+  const candidates = [];
+  // webhook 提供的 resource_href 最準，但只接受 Uber 網域，避免被導到別的地方
+  if (resourceHref && /^https:\/\/([a-z0-9-]+\.)?uber\.com\//i.test(String(resourceHref))) {
+    try {
+      const u = new URL(resourceHref);
+      candidates.push(`${u.pathname}${u.search}`);
+    } catch (e) { /* 忽略格式錯誤的 href */ }
+  }
+  candidates.push(`/v2/eats/order/${encodeURIComponent(orderId)}`);
+  candidates.push(`/v1/eats/order/${encodeURIComponent(orderId)}`);
+
+  for (const path of candidates) {
+    const res = await uberApi(env, 'GET', path);
+    if (res.ok && res.data) return res.data.order || res.data;
+    if (res.status === 401 || res.status === 403) break; // 權限問題，換路徑也沒用
+  }
+  return null;
+}
+
+async function acceptUberOrder(env, orderId) {
+  const id = encodeURIComponent(orderId);
+  const v2 = await uberApi(env, 'POST', `/v2/eats/orders/${id}/accept_pos_order`, {});
+  if (v2.ok) return v2;
+  if (v2.status === 404 || v2.status === 405) {
+    return uberApi(env, 'POST', `/v1/eats/orders/${id}/accept_pos_order`, {});
+  }
+  return v2;
+}
+
+async function fetchFoodpandaOrder(env, orderId) {
+  const chainId = env.FOODPANDA_CHAIN_ID;
+  if (!chainId) return null;
+  const res = await foodpandaApi(env, 'GET', `/v2/chains/${encodeURIComponent(chainId)}/orders/${encodeURIComponent(orderId)}`);
+  return res.ok && res.data ? (res.data.order || res.data) : null;
+}
+
+/* ---------- Webhook 主流程 ---------- */
+
 async function handlePlatformWebhook(env, request, platform) {
-  const secret = platform === 'ubereats' ? env.UBEREATS_WEBHOOK_SECRET : env.FOODPANDA_WEBHOOK_SECRET;
-  if (!secret) {
+  const secretConfigured = platform === 'ubereats'
+    ? !!(env.UBEREATS_CLIENT_SECRET || env.UBEREATS_WEBHOOK_SECRET)
+    : !!(env.FOODPANDA_WEBHOOK_SECRET || env.FOODPANDA_CLIENT_SECRET);
+  if (!secretConfigured) {
     return json({ ok: false, error: 'WEBHOOK_NOT_CONFIGURED', platform }, 503, env);
   }
 
   const raw = await request.text();
-  const headerToken = request.headers.get('x-webhook-token') || '';
-  const headerSig = request.headers.get('x-line-signature') || request.headers.get('x-signature') || '';
-  const expectedSig = await hmacHex(secret, raw);
-
-  const tokenOk = headerToken && timingSafeEqual(headerToken, secret);
-  const sigOk = headerSig && timingSafeEqual(headerSig.toLowerCase(), expectedSig);
-  if (!tokenOk && !sigOk) {
-    return json({ ok: false, error: 'INVALID_SIGNATURE' }, 401, env);
+  const verified = platform === 'ubereats'
+    ? await verifyUberWebhook(env, request, raw)
+    : await verifyFoodpandaWebhook(env, request, raw);
+  if (!verified) {
+    return json({ ok: false, error: 'INVALID_SIGNATURE', platform }, 401, env);
   }
 
   let body;
@@ -554,73 +869,168 @@ async function handlePlatformWebhook(env, request, platform) {
     return json({ ok: false, error: 'INVALID_JSON' }, 400, env);
   }
 
-  const storeId = body.store_id || body.storeId || STORE_ID_DEFAULT;
-  const enabledField = platform === 'ubereats' ? 'ueEnabled' : 'fpEnabled';
-  const autoField = platform === 'ubereats' ? 'ueAutoAccept' : 'fpAutoAccept';
-
-  const order = normalizeExternalOrder(platform, body);
-  if (body.auto_accept === true) order.status = 'preparing';
-
   try {
-    const created = await fsCreateOrder(env, env.APP_ID || APP_ID_DEFAULT, order);
-    return json({
-      ok: true,
-      platform,
-      storeId,
-      orderNumber: order.orderNumber,
-      documentId: (created.name || '').split('/').pop(),
-      note: `已寫入接單看板（平台設定 ${enabledField} / ${autoField} 由店家端控制）`
-    }, 200, env);
+    return platform === 'ubereats'
+      ? await handleUberEvent(env, body)
+      : await handleFoodpandaEvent(env, body);
   } catch (e) {
-    return json({ ok: false, error: 'FIRESTORE_WRITE_FAILED', message: e.message }, 500, env);
+    return json({ ok: false, error: 'PROCESSING_FAILED', message: e.message }, 500, env);
   }
+}
+
+async function handleUberEvent(env, body) {
+  const eventType = String(body.event_type || body.meta?.event_type || '');
+  if (eventType && !eventType.startsWith('orders.')) {
+    // store.status.changed、store.provisioned 等事件：不需建單，回 200 讓 Uber 停止重送
+    return json({ ok: true, platform: 'ubereats', ignored: eventType }, 200, env);
+  }
+
+  const storeId = String(body.meta?.user_id || body.store_id || '');
+  if (env.UBEREATS_STORE_ID && storeId && storeId !== env.UBEREATS_STORE_ID) {
+    return json({ ok: true, platform: 'ubereats', ignored: 'OTHER_STORE', storeId }, 200, env);
+  }
+
+  const orderId = String(body.resource_id || body.meta?.resource_id || body.order_id || '');
+  if (!orderId) return json({ ok: false, error: 'MISSING_ORDER_ID' }, 400, env);
+
+  const appId = env.APP_ID || APP_ID_DEFAULT;
+  const docId = platformDocId('ubereats', orderId);
+  const existing = await fsGetOrder(env, docId);
+
+  if (/cancel|failure/i.test(eventType)) {
+    if (existing) {
+      await fsPatchOrder(env, appId, docId, {
+        status: 'cancelled',
+        cancelReason: '平台取消（UberEats）'
+      });
+    }
+    return json({ ok: true, platform: 'ubereats', cancelled: orderId }, 200, env);
+  }
+
+  if (existing) {
+    return json({ ok: true, platform: 'ubereats', duplicate: true, orderId, documentId: docId }, 200, env);
+  }
+
+  const details = await fetchUberOrder(env, orderId, body.resource_href);
+  if (!details) {
+    // 取不到明細（憑證過期／權限不足）→ 回 502 讓 Uber 重送，避免寫入 0 元的假單
+    return json({
+      ok: false,
+      error: 'ORDER_FETCH_FAILED',
+      orderId,
+      hint: '請確認 UBEREATS_CLIENT_ID / UBEREATS_CLIENT_SECRET 有效，且 App 已被門市授權'
+    }, 502, env);
+  }
+
+  const order = normalizeUberOrder(details, orderId);
+  await fsCreateOrderWithId(env, appId, docId, order);
+
+  let accepted = null;
+  if ((env.UBEREATS_AUTO_ACCEPT || 'true') !== 'false') {
+    const res = await acceptUberOrder(env, orderId);
+    accepted = res.ok;
+    if (!res.ok) {
+      try {
+        await fsPatchOrder(env, appId, docId, {
+          platformAcceptError: `HTTP ${res.status} ${String(res.data?.message || res.data?.error || '').slice(0, 160)}`.trim()
+        });
+      } catch (e) { /* 記錄失敗不影響回覆 */ }
+    }
+  }
+
+  return json({
+    ok: true,
+    platform: 'ubereats',
+    orderNumber: order.orderNumber,
+    externalOrderId: order.externalOrderId,
+    documentId: docId,
+    itemCount: order.items.length,
+    accepted
+  }, 200, env);
+}
+
+async function handleFoodpandaEvent(env, body) {
+  const payload = body.order || body.data || body;
+  const status = String(payload.status || body.status || body.event_type || '').toUpperCase();
+  const orderId = String(payload.order_id || payload.id || body.order_id || '');
+  if (!orderId) return json({ ok: false, error: 'MISSING_ORDER_ID' }, 400, env);
+
+  const appId = env.APP_ID || APP_ID_DEFAULT;
+  const docId = platformDocId('foodpanda', orderId);
+  const existing = await fsGetOrder(env, docId);
+
+  if (status === 'CANCELLED') {
+    if (existing) {
+      await fsPatchOrder(env, appId, docId, {
+        status: 'cancelled',
+        cancelReason: '平台取消（foodpanda）'
+      });
+    }
+    return json({ ok: true, platform: 'foodpanda', cancelled: orderId }, 200, env);
+  }
+
+  if (existing) {
+    return json({ ok: true, platform: 'foodpanda', duplicate: true, orderId, documentId: docId }, 200, env);
+  }
+
+  // 只在新單（RECEIVED / 未帶狀態）時建單；READY_FOR_PICKUP、DISPATCHED 等狀態更新不重複建單
+  if (status && status !== 'RECEIVED' && status !== 'UPDATE_CART') {
+    return json({ ok: true, platform: 'foodpanda', ignored: status }, 200, env);
+  }
+
+  let order = normalizeFoodpandaOrder(payload, orderId);
+  if (!order.items.length) {
+    const details = await fetchFoodpandaOrder(env, orderId).catch(() => null);
+    if (details) order = normalizeFoodpandaOrder(details, orderId);
+  }
+
+  await fsCreateOrderWithId(env, appId, docId, order);
+  return json({
+    ok: true,
+    platform: 'foodpanda',
+    orderNumber: order.orderNumber,
+    externalOrderId: order.externalOrderId,
+    documentId: docId,
+    itemCount: order.items.length,
+    totalPrice: order.totalPrice
+  }, 200, env);
 }
 
 /* ============================ 外送平台開關 ============================ */
 
 async function setPlatformStatus(env, platform, open) {
   if (platform === 'ubereats') {
-    const storeId = env.UBEREATS_STORE_ID;
-    const token = env.UBEREATS_ACCESS_TOKEN;
-    if (!storeId || !token) {
-      return { platform, ok: false, error: 'UBEREATS_NOT_CONFIGURED', message: 'UberEats 商家權限尚未設定' };
+    if (!env.UBEREATS_STORE_ID) {
+      return { platform, ok: false, error: 'UBEREATS_NOT_CONFIGURED', message: 'UberEats Store ID 尚未設定' };
     }
+    const id = encodeURIComponent(env.UBEREATS_STORE_ID);
+    const status = open ? 'ONLINE' : 'PAUSED';
     try {
-      const res = await fetch(`https://api.uber.com/v1/eats/stores/${storeId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ status: open ? 'ONLINE' : 'PAUSED' })
-      });
-      if (!res.ok) {
-        const t = await res.text();
-        return { platform, ok: false, error: 'UBEREATS_API_ERROR', message: `HTTP ${res.status} ${t.slice(0, 120)}` };
+      const v2 = await uberApi(env, 'PUT', `/v2/eats/stores/${id}/status`, { status });
+      if (v2.ok) return { platform, ok: true, status, api: 'v2' };
+      if (v2.status === 404 || v2.status === 405) {
+        const v1 = await uberApi(env, 'POST', `/v1/eats/stores/${id}/status`, { status });
+        if (v1.ok) return { platform, ok: true, status, api: 'v1' };
+        return {
+          platform, ok: false, error: 'UBEREATS_API_ERROR',
+          message: `HTTP ${v1.status} ${String(v1.data?.message || v1.data?.error || '').slice(0, 120)}`
+        };
       }
-      return { platform, ok: true, status: open ? 'ONLINE' : 'PAUSED' };
+      return {
+        platform, ok: false, error: 'UBEREATS_API_ERROR',
+        message: `HTTP ${v2.status} ${String(v2.data?.message || v2.data?.error || '').slice(0, 120)}`
+      };
     } catch (e) {
       return { platform, ok: false, error: 'UBEREATS_NETWORK', message: e.message };
     }
   }
 
   if (platform === 'foodpanda') {
-    const vendorId = env.FOODPANDA_VENDOR_ID;
-    const token = env.FOODPANDA_ACCESS_TOKEN;
-    if (!vendorId || !token) {
-      return { platform, ok: false, error: 'FOODPANDA_NOT_CONFIGURED', message: 'foodpanda 商家權限尚未設定' };
-    }
-    try {
-      const res = await fetch(`https://api.foodpanda.com/v1/vendors/${vendorId}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ is_accepting_orders: !!open })
-      });
-      if (!res.ok) {
-        const t = await res.text();
-        return { platform, ok: false, error: 'FOODPANDA_API_ERROR', message: `HTTP ${res.status} ${t.slice(0, 120)}` };
-      }
-      return { platform, ok: true, status: open ? 'open' : 'paused' };
-    } catch (e) {
-      return { platform, ok: false, error: 'FOODPANDA_NETWORK', message: e.message };
-    }
+    // 訂單 API 沒有「開關店」端點；開關店要從 Partner Portal 操作（本 Worker 尚未接 Outlet API）
+    return {
+      platform, ok: false, error: 'FOODPANDA_STATUS_NOT_SUPPORTED',
+      message: 'foodpanda 的開關店請用 Partner Portal；本 Worker 只處理訂單，不代送開關店'
+    };
   }
 
   return { platform, ok: false, error: 'UNKNOWN_PLATFORM' };
@@ -630,14 +1040,22 @@ async function setPlatformStatus(env, platform, open) {
 
 function integrationStatus(env) {
   const has = (...keys) => keys.every(k => !!env[k]);
+  const uberAuth = (env.UBEREATS_CLIENT_ID && env.UBEREATS_CLIENT_SECRET)
+    ? 'oauth'
+    : (env.UBEREATS_ACCESS_TOKEN ? 'static_token' : 'none');
+  const fpAuth = (env.FOODPANDA_CLIENT_ID && env.FOODPANDA_CLIENT_SECRET)
+    ? 'oauth'
+    : (env.FOODPANDA_ACCESS_TOKEN ? 'static_token' : 'none');
   return {
     ecpay: has('ECPAY_MERCHANT_ID', 'ECPAY_HASH_KEY', 'ECPAY_HASH_IV'),
     newebpay: has('NEWEBPAY_MERCHANT_ID', 'NEWEBPAY_HASH_KEY', 'NEWEBPAY_HASH_IV'),
     linepay: has('LINEPAY_CHANNEL_ID', 'LINEPAY_CHANNEL_SECRET'),
-    ubereats: has('UBEREATS_STORE_ID', 'UBEREATS_ACCESS_TOKEN'),
-    ubereatsWebhook: has('UBEREATS_WEBHOOK_SECRET'),
-    foodpanda: has('FOODPANDA_VENDOR_ID', 'FOODPANDA_ACCESS_TOKEN'),
-    foodpandaWebhook: has('FOODPANDA_WEBHOOK_SECRET'),
+    ubereats: !!env.UBEREATS_STORE_ID && uberAuth !== 'none',
+    ubereatsAuth: uberAuth,
+    ubereatsWebhook: !!(env.UBEREATS_CLIENT_SECRET || env.UBEREATS_WEBHOOK_SECRET),
+    foodpanda: !!env.FOODPANDA_VENDOR_ID && fpAuth !== 'none',
+    foodpandaAuth: fpAuth,
+    foodpandaWebhook: !!(env.FOODPANDA_WEBHOOK_SECRET || env.FOODPANDA_CLIENT_SECRET),
     firestore: has('FIREBASE_API_KEY')
   };
 }
@@ -654,11 +1072,11 @@ export default {
     try {
       if (path === '/' || path === '/health') {
         const s = integrationStatus(env);
-        const ready = Object.values(s).filter(Boolean).length;
+        const ready = Object.values(s).filter(v => v === true).length;
         return json({
           ok: true,
           service: 'xinyue-integration-worker',
-          version: 1,
+          version: 2,
           storeId: env.STORE_ID || STORE_ID_DEFAULT,
           integrations: s,
           readyCount: ready,
