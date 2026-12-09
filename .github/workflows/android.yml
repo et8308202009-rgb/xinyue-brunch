@@ -7,6 +7,9 @@ on:
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,9 +26,29 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build debug APK
-        run: gradle -p android-app assembleDebug --no-daemon --stacktrace
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle -p android-app assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Publish build log on failure
+        if: steps.build.outcome == 'failure'
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          cp build.log android-build.log
+          git checkout -B build-log
+          git add -f android-build.log
+          git commit -m "CI build log" || true
+          git push origin build-log --force
+
+      - name: Fail the job if build failed
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: Upload APK
+        if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: cf-print-relay-debug
