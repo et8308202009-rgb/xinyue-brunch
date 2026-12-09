@@ -296,6 +296,7 @@
                 <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition">📋 即時接單管理</button>
                 <button onclick="switchOwnerTab('stock')" id="owner-tab-stock" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🍽️ 菜單與售完管理 <span id="sold-out-count-badge" class="ml-1 px-1.5 py-0.5 text-[12px] rounded-full bg-rose-600 text-white hidden">0</span></button>
                 <button onclick="switchOwnerTab('reports')" id="owner-tab-reports" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📊 營運財務報表</button>
+                <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-emerald-700 text-white border border-emerald-400/40 hover:bg-emerald-600 whitespace-nowrap transition">💵 當班結帳</button>
                 <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">LOG 紀錄</button>
                 <button onclick="switchOwnerTab('settings')" id="owner-tab-settings" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">⚙️ 店舖與 API 設定</button>
             </div>
@@ -2417,7 +2418,7 @@
         window.togglePaymentStatus = async function(orderId, currentPayStatus, customPaidMethod = null) {
             if (!db || !currentUser) return;
             const nextPay = currentPayStatus === 'paid' ? 'unpaid' : 'paid';
-            const updateFields = { paymentStatus: nextPay };
+            const updateFields = { paymentStatus: nextPay, paidAt: nextPay === 'paid' ? Date.now() : null };
             if (nextPay === 'paid' && customPaidMethod) updateFields.paymentMethod = customPaidMethod;
             await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), updateFields);
             window.showToast(currentPayStatus === 'paid' ? '已改回待收款' : '💰 已確認收到款項！');
@@ -7595,6 +7596,110 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
+        // ===== 💵 當班結帳 =====
+        const SHIFT_PAY_LABELS = { counter: '現金', transfer: '轉帳', linepay: 'LINE Pay', jkopay: '街口支付', pxpay: '全支付', ipass: 'iPASS MONEY', twqr: '台灣Pay', easywallet: '悠遊付', opay: '歐付寶', ecpay: '綠界', newebpay: '藍新', platform_paid: '外送平台', tap: '感應刷卡' };
+        function shiftPayLabel(m) { return SHIFT_PAY_LABELS[m] || (m ? m : '其他'); }
+        function shiftStartTs() {
+            const v = Number(localStorage.getItem('xinyue_shift_start') || 0);
+            if (v > 0) return v;
+            const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime();
+        }
+        function shiftOrders() {
+            const cloud = window.getCloudOrders ? window.getCloudOrders() : [];
+            const list = cloud.concat(window.myLocalOrders || []);
+            const start = shiftStartTs();
+            const seen = new Set();
+            return list.filter(o => {
+                if (!o || seen.has(o.id)) return false;
+                seen.add(o.id);
+                return o.paymentStatus === 'paid' && o.status !== 'cancelled' &&
+                    Number(o.paidAt || o.createdAt || 0) >= start;
+            });
+        }
+        function shiftSummaryMap(orders) {
+            const map = {};
+            orders.forEach(o => {
+                const k = o.paymentMethod || 'counter';
+                const rec = map[k] || (map[k] = { count: 0, amount: 0 });
+                rec.count += 1;
+                rec.amount += Number(o.totalPrice || 0);
+            });
+            return map;
+        }
+        window.openShiftClose = function () {
+            const m = document.getElementById('shift-close-modal');
+            if (!m) return;
+            m.classList.remove('hidden'); m.classList.add('flex');
+            renderShiftReport();
+        };
+        window.closeShiftClose = function () {
+            const m = document.getElementById('shift-close-modal');
+            if (!m) return;
+            m.classList.add('hidden'); m.classList.remove('flex');
+        };
+        window.renderShiftReport = function () {
+            const box = document.getElementById('shift-summary');
+            if (!box) return;
+            const orders = shiftOrders();
+            const map = shiftSummaryMap(orders);
+            const rows = Object.entries(map).sort((a, b) => b[1].amount - a[1].amount);
+            const total = rows.reduce((s, r) => s + r[1].amount, 0);
+            const cash = (map['counter'] || { amount: 0 }).amount;
+            const time = new Date(shiftStartTs()).toLocaleString('zh-TW', { hour12: false });
+            box.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">當班開始</div><div class="font-bold text-[13px]">${time}</div></div>
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">已收款筆數</div><div class="font-bold text-[15px]">${orders.length} 筆</div></div>
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">總收入</div><div class="font-bold text-[15px] text-emerald-700">$${total.toLocaleString()}</div></div>
+                    <div class="p-3 rounded-xl bg-cream-100 border border-cream-300"><div class="text-[12px] text-stone-500">現金（抽屜）</div><div class="font-bold text-[15px]">$${cash.toLocaleString()}</div></div>
+                </div>
+                <div class="rounded-xl border border-cream-300 overflow-hidden">
+                    <table class="w-full text-[13px]">
+                        <thead class="bg-cream-100"><tr><th class="text-left p-2">付款方式</th><th class="p-2">筆數</th><th class="p-2 text-right">金額</th></tr></thead>
+                        <tbody>${rows.length ? rows.map(([k, v]) => `<tr class="border-t border-cream-200"><td class="p-2 font-bold">${shiftPayLabel(k)}</td><td class="p-2 text-center">${v.count}</td><td class="p-2 text-right">$${v.amount.toLocaleString()}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center text-stone-400">當班尚無已收款訂單</td></tr>'}</tbody>
+                    </table>
+                </div>`;
+        };
+        window.startNewShift = function () {
+            if (!confirm('開始新班？統計會從現在重新計算（舊紀錄不會刪除）')) return;
+            localStorage.setItem('xinyue_shift_start', String(Date.now()));
+            renderShiftReport();
+            showToast('▶️ 已開始新班');
+        };
+        window.exportShiftCsv = function () {
+            const orders = shiftOrders();
+            const map = shiftSummaryMap(orders);
+            const lines = ['班別開始,付款方式,筆數,金額'];
+            Object.entries(map).forEach(([k, v]) => lines.push(`${new Date(shiftStartTs()).toISOString()},${shiftPayLabel(k)},${v.count},${v.amount}`));
+            lines.push(`合計,,${orders.length},${orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0)}`);
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `當班結帳_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        };
+        window.endShift = function () {
+            if (!confirm('結束當班並保存紀錄？')) return;
+            const orders = shiftOrders();
+            const map = shiftSummaryMap(orders);
+            const report = {
+                start: shiftStartTs(),
+                end: Date.now(),
+                count: orders.length,
+                total: orders.reduce((s, o) => s + Number(o.totalPrice || 0), 0),
+                methods: map
+            };
+            try {
+                const arr = JSON.parse(localStorage.getItem('xinyue_shift_reports') || '[]');
+                arr.push(report);
+                localStorage.setItem('xinyue_shift_reports', JSON.stringify(arr.slice(-50)));
+            } catch (e) {}
+            localStorage.setItem('xinyue_shift_start', String(Date.now()));
+            showToast(`✅ 已結束當班：${orders.length} 筆 / $${report.total.toLocaleString()}`);
+            renderShiftReport();
+        };
+
         window.addEventListener('scroll', () => {
             const btn = document.getElementById('scroll-to-top-btn');
             if (!btn) return;
@@ -7627,6 +7732,24 @@
                     <button type="button" onclick="confirmOperatorName()" class="py-2.5 rounded-xl bg-wine-900 hover:bg-wine-800 text-cream-50 text-[13px] font-black">確認並打卡</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 💵 當班結帳 -->
+    <div id="shift-close-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-wine-950/80 p-4">
+        <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl bg-[#fffcf7] text-wine-950 p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-xl font-bold">💵 當班結帳</h3>
+                <button type="button" onclick="closeShiftClose()" class="w-9 h-9 rounded-full bg-cream-100 border border-cream-300 font-bold">✕</button>
+            </div>
+            <div id="shift-summary" class="space-y-3"></div>
+            <div class="flex flex-wrap gap-2 text-[13px] font-bold">
+                <button type="button" onclick="renderShiftReport()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">🔄 重新整理</button>
+                <button type="button" onclick="startNewShift()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">▶️ 開始新班</button>
+                <button type="button" onclick="exportShiftCsv()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">⬇️ 匯出 CSV</button>
+                <button type="button" onclick="endShift()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white">✅ 結束當班</button>
+            </div>
+            <p class="text-[12px] text-stone-500">只統計「已收款」訂單（現金／轉帳／LINE Pay／外送平台等），依收款時間歸班。</p>
         </div>
     </div>
 </body>
