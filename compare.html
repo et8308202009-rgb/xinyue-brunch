@@ -100,7 +100,13 @@
         details > summary::-webkit-details-marker { display: none; }
         details[open] .faq-plus { transform: rotate(45deg); }
         .faq-plus { transition: transform .25s; }
-        .compare-table th, .compare-table td { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .compare-table th, .compare-table td { border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+        .compare-table th:nth-child(2), .compare-table td:nth-child(2) { min-width: 230px; font-size: 15px; }
+        .compare-table tbody tr:nth-child(even) td { background-color: rgba(255,255,255,0.015); }
+        .compare-table tbody tr:nth-child(even) td:nth-child(2) { background-color: rgba(212,175,55,0.10); }
+        @media (max-width: 767px) {
+            .compare-table th, .compare-table td { padding-left: .7rem !important; padding-right: .7rem !important; }
+        }
         section[id], div[id] { scroll-margin-top: 130px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -187,7 +193,7 @@
     </section>
 
     <!-- 比較表 -->
-    <section class="py-12 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6">
+    <section class="py-12 sm:py-16 max-w-[1560px] mx-auto px-4 sm:px-6">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
             <div class="space-y-1.5">
                 <span class="text-champagne-400 text-[14px] font-bold tracking-[0.28em] uppercase">SIDE BY SIDE</span>
@@ -206,7 +212,7 @@
 
         <div class="rounded-3xl border border-white/10 overflow-hidden cf-glass-card">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1200px] compare-table text-[16px]">
+                <table class="w-full min-w-[1500px] compare-table text-[14px]">
                     <thead>
                         <tr class="bg-white/[0.04]">
                             <th class="sticky left-0 z-20 bg-[#12141a] text-left py-4 px-4 font-bold text-zinc-400 text-[14px] whitespace-nowrap">項目</th>
@@ -283,7 +289,7 @@
                             <td class="sticky left-0 z-10 bg-[#12141a] py-3.5 px-4 font-bold text-white text-[16px] whitespace-nowrap">硬體</td>
                             <td class="py-3.5 px-4 bg-champagne-400/10">
                                 <span class="block font-bold text-emerald-300">現有手機平板</span>
-                                <span class="block text-[14px] text-zinc-400">方案含一台出單機</span>
+                                <span class="block text-[14px] text-zinc-400">含一台出單機</span>
                             </td>
                             <td class="py-3.5 px-4">iPad<span class="block text-[14px] text-zinc-500">可用現有；出單機買斷</span></td>
                             <td class="py-3.5 px-4">可用現有裝置<span class="block text-[14px] text-zinc-500">官網另有販售</span></td>
@@ -311,7 +317,7 @@
                             <td class="sticky left-0 z-10 bg-[#12141a] py-3.5 px-4 font-bold text-white text-[16px] whitespace-nowrap">外送平台訂單<span class="block text-[14px] font-normal text-zinc-500">匯入同一個後台</span></td>
                             <td class="py-3.5 px-4 bg-champagne-400/10">
                                 <span class="block font-bold text-emerald-300">可</span>
-                                <span class="block text-[14px] text-zinc-400">旗艦版含，需平台審核</span>
+                                <span class="block text-[14px] text-zinc-400">旗艦版含<span class="block text-[13px] text-zinc-500">需平台審核</span></span>
                             </td>
                             <td class="py-3.5 px-4">有<span class="block text-[14px] text-zinc-500">依方案</span></td>
                             <td class="py-3.5 px-4">有<span class="block text-[14px] text-zinc-500">通路訂單整合</span></td>
