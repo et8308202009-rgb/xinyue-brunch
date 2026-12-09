@@ -316,6 +316,10 @@
                 <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-emerald-700 text-white border border-emerald-400/40 hover:bg-emerald-600 whitespace-nowrap transition">💵 當班結帳</button>
                 <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">LOG 紀錄</button>
                 <button onclick="switchOwnerTab('tools')" id="owner-tab-tools" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧰 營運工具</button>
+                <button onclick="switchOwnerTab('members')" id="owner-tab-members" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">👥 會員與行銷</button>
+                <button onclick="switchOwnerTab('inventory')" id="owner-tab-inventory" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📦 庫存與成本</button>
+                <button onclick="switchOwnerTab('hr')" id="owner-tab-hr" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧑‍💼 人事與薪資</button>
+                <button onclick="switchOwnerTab('invoice')" id="owner-tab-invoice" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧾 電子發票</button>
                 <button onclick="switchOwnerTab('settings')" id="owner-tab-settings" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">⚙️ 店舖與 API 設定</button>
             </div>
 
@@ -667,7 +671,7 @@
                 </div>
 
                 <!-- 薪時報表 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-timesheet-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="font-serif text-lg font-bold text-gold-400">🕐 薪時報表</h3>
@@ -679,7 +683,7 @@
                 </div>
 
                 <!-- 薪資月結 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-payroll-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="font-serif text-lg font-bold text-gold-400">💵 薪資月結</h3>
@@ -695,7 +699,7 @@
                 </div>
 
                 <!-- 排班表 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-schedule-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div>
                         <h3 class="font-serif text-lg font-bold text-gold-400">📅 排班表</h3>
                         <p class="text-[13px] text-cream-200/70">安排未來班別；依時薪估算人事成本。</p>
@@ -716,7 +720,7 @@
                 </div>
 
                 <!-- 電子發票 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-invoice-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <h3 class="font-serif text-lg font-bold text-gold-400">🧾 電子發票</h3>
                     <p class="text-[13px] text-cream-200/70">訂單收款後可輸入發票號碼開立；作廢會保留紀錄。此模組記錄欄位，實際開立仍由加值中心／事務所處理。</p>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
@@ -728,7 +732,7 @@
                 </div>
 
                 <!-- 修改我的 PIN -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-pin-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <h3 class="font-serif text-lg font-bold text-gold-400">🔑 修改我的 PIN</h3>
                     <p class="text-[13px] text-cream-200/70">目前操作人：<span id="my-pin-name" class="font-bold text-cream-100">—</span>（只有員工／店長可自助修改）</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
@@ -739,6 +743,11 @@
                     <button type="button" onclick="changeMyPin()" class="px-4 py-2 rounded-xl bg-gold-500 text-wine-950 text-[13px] font-bold">更新我的 PIN</button>
                 </div>
             </div>
+
+            <div id="owner-members-panel" class="hidden space-y-6"></div>
+            <div id="owner-inventory-panel" class="hidden space-y-6"></div>
+            <div id="owner-hr-panel" class="hidden space-y-6"></div>
+            <div id="owner-invoice-panel" class="hidden space-y-6"></div>
 
             <div id="owner-store-settings-panel" class="hidden space-y-6">
                 <div class="p-2 rounded-2xl bg-wine-900/80 border border-gold-400/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -6226,7 +6235,11 @@
                 reports: 'owner-reports-panel',
                 settings: 'owner-store-settings-panel',
                 log: 'owner-log-panel',
-                tools: 'owner-tools-panel'
+                tools: 'owner-tools-panel',
+                members: 'owner-members-panel',
+                inventory: 'owner-inventory-panel',
+                hr: 'owner-hr-panel',
+                invoice: 'owner-invoice-panel'
             };
             Object.keys(sections).forEach(k => {
                 const sec = document.getElementById(sections[k]);
@@ -6246,6 +6259,7 @@
             }
             if (tab === 'log') renderLogPanel();
             if (tab === 'tools') loadToolsData();
+            if (tab === 'members' || tab === 'inventory' || tab === 'hr' || tab === 'invoice') loadToolsData();
         }
 
         function switchSettingsSubTab(subKey) {
@@ -8073,6 +8087,24 @@
             aside.appendChild(nav);
             wrapper.appendChild(main);
             kids.forEach(k => { if (k !== nav) main.appendChild(k); });
+            const moveCard = (id, target) => {
+                const el = document.getElementById(id);
+                const t = document.getElementById(target);
+                if (el && t) t.appendChild(el);
+            };
+            moveCard('tools-members-card', 'owner-members-panel');
+            moveCard('tools-coupons-card', 'owner-members-panel');
+            moveCard('tools-inventory-card', 'owner-inventory-panel');
+            moveCard('cfg-card-staff', 'owner-hr-panel');
+            moveCard('tools-schedule-card', 'owner-hr-panel');
+            moveCard('tools-timesheet-card', 'owner-hr-panel');
+            moveCard('tools-payroll-card', 'owner-hr-panel');
+            moveCard('tools-pin-card', 'owner-hr-panel');
+            moveCard('tools-invoice-card', 'owner-invoice-panel');
+            const toolsBtn = document.getElementById('owner-tab-tools');
+            if (toolsBtn) toolsBtn.style.display = 'none';
+            const toolsPanel = document.getElementById('owner-tools-panel');
+            if (toolsPanel) toolsPanel.classList.add('hidden');
             container.classList.remove('max-w-6xl');
             container.classList.add('max-w-7xl');
         })();
@@ -9220,6 +9252,14 @@
             if (settingsTab) settingsTab.classList.toggle('hidden', isStaff);
             if (reportsTab) reportsTab.classList.toggle('hidden', isStaff);
             ['tools-members-card', 'tools-coupons-card', 'tools-inventory-card'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', isStaff);
+            });
+            ['owner-tab-members', 'owner-tab-inventory', 'owner-tab-invoice'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', isStaff);
+            });
+            ['cfg-card-staff', 'tools-schedule-card', 'tools-payroll-card'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', isStaff);
             });
