@@ -683,6 +683,11 @@
                         <input id="schedule-end" type="time" value="14:00" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <button type="button" onclick="addScheduleEntry()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 排班</button>
                     </div>
+                    <div class="flex flex-wrap gap-2 text-[12px] font-bold">
+                        <button type="button" onclick="addScheduleLeave()" class="px-2 py-1.5 rounded-lg bg-rose-600/80 text-white">＋ 排休假</button>
+                        <button type="button" onclick="copyLastWeekSchedule()" class="px-2 py-1.5 rounded-lg bg-white/10 border border-gold-400/30 text-cream-100">複製上週</button>
+                        <button type="button" onclick="exportScheduleCsv()" class="px-2 py-1.5 rounded-lg bg-white/10 border border-gold-400/30 text-cream-100">⬇️ 匯出排班</button>
+                    </div>
                     <div id="schedule-list" class="space-y-2 text-[13px] max-h-64 overflow-y-auto"></div>
                 </div>
 
@@ -3773,6 +3778,7 @@
             if (!Array.isArray(newMenus)) return;
             menuData.length = 0;
             newMenus.forEach(c => menuData.push(c));
+            try { localStorage.setItem('xinyue_custom_menu_data', JSON.stringify(newMenus)); } catch (e) {}
             renderCategoryTabs();
             renderMenu();
             renderOwnerStockManager();
@@ -8760,7 +8766,9 @@
                         base = line.price * line.qty;
                     }
                     const amount = c.type === 'percent' ? Math.round(base * Number(c.value) / 100) : Math.min(Number(c.value), base);
-                    if (!best || amount > best.amount) best = { code: c.code, amount };
+                    if (!best || amount > best.amount || (amount === best.amount && String(c.expire || '9999').localeCompare(String(best.expire || '9999')) < 0)) {
+                        best = { code: c.code, amount, expire: c.expire || '' };
+                    }
                 });
                 if (!best) {
                     if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = '目前沒有可用的優惠券'; }
@@ -8789,6 +8797,12 @@
             const staff = (window.storeProfileState && window.storeProfileState.staff) || [];
             let total = 0;
             const rows = arr.map(e => {
+                if (e.type === 'leave') {
+                    return `<div class="flex items-center justify-between p-2 rounded-xl bg-rose-950/40 border border-rose-400/30">
+                        <div class="font-bold text-rose-200">${e.date} 休假 <span class="text-[12px] text-rose-200/60">${e.staff}</span></div>
+                        <button onclick="deleteScheduleEntry('${e.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 text-[12px] font-bold">刪除</button>
+                    </div>`;
+                }
                 const st = staff.find(s => s.name === e.staff);
                 const rate = Number(st && st.hourlyRate || 0);
                 const h = Math.max(0, (toMin(e.end) - toMin(e.start)) / 60);
@@ -8823,6 +8837,48 @@
             toolsData.schedule = (toolsData.schedule || []).filter(e => e.id !== id);
             await saveToolsDoc('schedule', { entries: toolsData.schedule });
             renderSchedule();
+        };
+        window.addScheduleLeave = async function () {
+            const date = document.getElementById('schedule-date')?.value;
+            const staff = document.getElementById('schedule-staff')?.value;
+            if (!date || !staff) { showToast('請選日期與人員'); return; }
+            toolsData.schedule = toolsData.schedule || [];
+            toolsData.schedule.push({ id: 'sch' + Date.now(), date, staff, type: 'leave' });
+            await saveToolsDoc('schedule', { entries: toolsData.schedule });
+            renderSchedule();
+            showToast('已加入休假');
+        };
+        window.copyLastWeekSchedule = async function () {
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const base = today.getTime();
+            const weekAgo = base - 7 * 86400000;
+            const arr = toolsData.schedule || [];
+            const copies = [];
+            arr.forEach(e => {
+                const t = new Date(e.date + 'T00:00:00').getTime();
+                if (t >= weekAgo && t < base) {
+                    const nd = new Date(t + 7 * 86400000).toISOString().slice(0, 10);
+                    const dup = arr.some(x => x.date === nd && x.staff === e.staff && (x.start || '') === (e.start || '') && (x.type || '') === (e.type || ''));
+                    if (!dup) copies.push(Object.assign({}, e, { id: 'sch' + Math.random().toString(36).slice(2, 8), date: nd }));
+                }
+            });
+            if (!copies.length) { showToast('上週沒有可複製的排班'); return; }
+            toolsData.schedule = arr.concat(copies);
+            await saveToolsDoc('schedule', { entries: toolsData.schedule });
+            renderSchedule();
+            showToast(`已複製 ${copies.length} 筆排班`);
+        };
+        window.exportScheduleCsv = function () {
+            const arr = (toolsData.schedule || []).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
+            if (!arr.length) { showToast('尚無排班'); return; }
+            const lines = ['日期,員工,類型,開始,結束'];
+            arr.forEach(e => lines.push(`${e.date},${e.staff},${e.type === 'leave' ? '休假' : '上班'},${e.start || ''},${e.end || ''}`));
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `排班表_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
         };
 
         window.changeMyPin = async function () {
