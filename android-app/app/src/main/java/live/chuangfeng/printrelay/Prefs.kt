@@ -128,3 +128,23 @@ object Prefs {
         sp(c).edit().putBoolean(KEY_AUTO, v).apply()
     }
 }
+
+    // 服務狀態（給主畫面顯示）
+    fun setStatus(c: Context, ok: Boolean, msg: String) {
+        sp(c).edit()
+            .putBoolean("st_ok", ok)
+            .putLong("st_at", System.currentTimeMillis())
+            .putString("st_msg", msg)
+            .apply()
+    }
+
+    fun status(c: Context): Triple<Boolean, Long, String> {
+        val p = sp(c)
+        return Triple(p.getBoolean("st_ok", false), p.getLong("st_at", 0L), p.getString("st_msg", "") ?: "")
+    }
+
+    fun setHandled(c: Context, n: Int) {
+        sp(c).edit().putInt("handled", n).apply()
+    }
+
+    fun handled(c: Context): Int = sp(c).getInt("handled", 0)

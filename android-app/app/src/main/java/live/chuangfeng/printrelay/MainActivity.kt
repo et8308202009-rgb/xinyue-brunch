@@ -22,6 +22,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
@@ -34,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
+            refreshStatus()
             refreshLog()
             handler.postDelayed(this, 2000)
         }
@@ -281,6 +285,23 @@ class MainActivity : AppCompatActivity() {
     private fun refreshLog() {
         val lines = Prefs.logs(this)
         logText.text = if (lines.isEmpty()) "（尚無紀錄）" else lines.takeLast(60).joinToString("\n")
+    }
+
+    private fun refreshStatus() {
+        if (!Prefs.autoPrint(this)) {
+            statusText.text = "狀態：未啟動（請開啟下方「自動出單」）"
+            statusText.setTextColor(0xFF7A6A55.toInt())
+            return
+        }
+        val (ok, at, msg) = Prefs.status(this)
+        val t = if (at > 0) SimpleDateFormat("HH:mm:ss", Locale.TAIWAN).format(Date(at)) else "—"
+        if (ok) {
+            statusText.text = "🟢 已連線 Firebase · 最後同步 $t · 已印 ${Prefs.handled(this)} 筆"
+            statusText.setTextColor(0xFF1F5C3A.toInt())
+        } else {
+            statusText.text = "🔴 無法連線：$msg（最後成功 $t）"
+            statusText.setTextColor(0xFFB3261E.toInt())
+        }
     }
 
     private fun requestNeededPermissions() {

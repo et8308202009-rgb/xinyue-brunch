@@ -34,6 +34,7 @@ class RelayService : Service() {
         super.onCreate()
         createChannel()
         startForeground(1, buildNotification("準備中…"))
+        handled = Prefs.handled(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -59,6 +60,7 @@ class RelayService : Service() {
         while (running) {
             try {
                 if (!FirestoreApi.ensureAuth(this)) {
+                    Prefs.setStatus(this, false, "Firebase 登入失敗")
                     log("Firebase 登入失敗，稍後重試")
                     Thread.sleep(5000)
                     continue
@@ -73,6 +75,7 @@ class RelayService : Service() {
                     itemStation = map
                     lastSettingsAt = now
                     log("已同步設定：${stations.size} 個區域、${itemStation.size} 個品項")
+                    Prefs.setStatus(this, true, "已同步設定")
                 }
 
                 val orders = FirestoreApi.fetchRecentOrders(20)
@@ -82,6 +85,7 @@ class RelayService : Service() {
 
                 updateNotification()
             } catch (e: Exception) {
+                Prefs.setStatus(this, false, e.message ?: "連線錯誤")
                 log("連線錯誤：${e.message}")
             }
             try {
@@ -123,6 +127,7 @@ class RelayService : Service() {
         }
         if (printed > 0) {
             handled++
+            Prefs.setHandled(this, handled)
             Prefs.markProcessed(this, order.id)
         }
     }
