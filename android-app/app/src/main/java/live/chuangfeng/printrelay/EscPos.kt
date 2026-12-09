@@ -18,7 +18,7 @@ object EscPos {
         val text: String,
         val size: Float,
         val bold: Boolean = false,
-        val align: Int = Paint.Align.LEFT,
+        val align: Paint.Align = Paint.Align.LEFT,
         val gapAfter: Float = 6f
     )
 

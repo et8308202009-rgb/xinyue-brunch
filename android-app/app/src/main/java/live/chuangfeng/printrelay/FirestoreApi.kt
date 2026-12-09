@@ -41,10 +41,11 @@ object FirestoreApi {
                 val body = JSONObject().put("returnSecureToken", true).toString()
                 postJson("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$API_KEY", body)
             }
-            idToken = json.optString("idToken").ifBlank { json.optString("id_token") }
-            val newRefresh = json.optString("refreshToken").ifBlank { json.optString("refresh_token") }
+            val obj = JSONObject(json)
+            idToken = obj.optString("idToken").ifBlank { obj.optString("id_token") }
+            val newRefresh = obj.optString("refreshToken").ifBlank { obj.optString("refresh_token") }
             if (newRefresh.isNotBlank()) refreshToken = newRefresh
-            val expiresIn = json.optString("expiresIn").ifBlank { json.optString("expires_in") }.toLongOrNull() ?: 3600
+            val expiresIn = obj.optString("expiresIn").ifBlank { obj.optString("expires_in") }.toLongOrNull() ?: 3600
             expiresAt = System.currentTimeMillis() + expiresIn * 1000
             sp.edit()
                 .putString("id_token", idToken)
