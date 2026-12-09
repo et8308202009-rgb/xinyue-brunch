@@ -606,6 +606,7 @@
                         <input id="coupon-min" type="number" placeholder="最低消費" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="coupon-expire" type="date" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <label class="flex items-center gap-1 text-[12px] text-cream-200/70"><input id="coupon-once" type="checkbox" class="w-4 h-4 accent-amber-500"> 每人限1次</label>
+                        <select id="coupon-item" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100"><option value="">全部品項</option></select>
                         <button type="button" onclick="addCoupon()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 新增</button>
                     </div>
                     <div id="coupon-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
@@ -650,6 +651,22 @@
                         <button type="button" onclick="exportTimesheetCsv()" class="px-3 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 text-[13px] font-bold">⬇️ 匯出 CSV</button>
                     </div>
                     <div id="timesheet-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
+                </div>
+
+                <!-- 薪資月結 -->
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-serif text-lg font-bold text-gold-400">💵 薪資月結</h3>
+                            <p class="text-[13px] text-cream-200/70">本月 <span id="payroll-month">—</span>；每日超過 8 小時以加班倍率計算。</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-[13px]">
+                            <label class="text-cream-200/70">加班倍率 <input id="overtime-rate" type="number" step="0.01" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                            <button type="button" onclick="saveOvertimeRate()" class="px-2 py-1 rounded bg-white/10 border border-gold-400/30 text-cream-100 font-bold">儲存</button>
+                            <button type="button" onclick="exportPayrollCsv()" class="px-2 py-1 rounded bg-gold-500 text-wine-950 font-bold">⬇️ 匯出</button>
+                        </div>
+                    </div>
+                    <div id="payroll-list" class="space-y-2 text-[13px]"></div>
                 </div>
 
                 <!-- 電子發票 -->
@@ -2662,6 +2679,7 @@
             const arr = JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]');
             arr.push({ payload, at: Date.now() });
             localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(arr.slice(-30)));
+            try { window.renderPendingBar(); } catch (e) {}
         }
         window.pendingOrderCount = function () {
             try { return JSON.parse(localStorage.getItem(PENDING_ORDERS_KEY) || '[]').length; } catch (e) { return 0; }
@@ -2683,9 +2701,29 @@
             }
             localStorage.setItem(PENDING_ORDERS_KEY, JSON.stringify(remain.slice(-30)));
             if (sent > 0) window.showToast(`📤 已補送 ${sent} 筆暫存訂單`);
+            try { window.renderPendingBar(); } catch (e) {}
         };
         window.addEventListener('online', () => { if (window.flushPendingOrders) window.flushPendingOrders(); });
         setTimeout(() => { if (window.flushPendingOrders) window.flushPendingOrders(); }, 4000);
+        window.renderPendingBar = function () {
+            const bar = document.getElementById('pending-orders-bar');
+            const txt = document.getElementById('pending-orders-text');
+            if (!bar) return;
+            const n = window.pendingOrderCount ? window.pendingOrderCount() : 0;
+            if (n > 0) {
+                bar.classList.remove('hidden');
+                if (txt) txt.textContent = `📤 有 ${n} 筆訂單待補送`;
+            } else {
+                bar.classList.add('hidden');
+            }
+        };
+        window.discardPendingOrders = function () {
+            if (!confirm('確定要清除所有待補送訂單？')) return;
+            localStorage.removeItem(PENDING_ORDERS_KEY);
+            window.renderPendingBar();
+        };
+        setInterval(() => { try { window.renderPendingBar(); } catch (e) {} }, 10000);
+        setTimeout(() => { try { window.renderPendingBar(); } catch (e) {} }, 2000);
 
         window.updateOrderStatus = async function(orderId, newStatus, cancelReason = '') {
             const targetOrder = allCloudOrders.find(o => o.id === orderId);
@@ -3281,6 +3319,7 @@
             tierGoldRate: 1.5,
             tierSilverDiscount: 0,
             tierGoldDiscount: 5,
+            overtimeRate: 1.34,
             invoiceSellerTaxId: '',
             invoicePrefix: '',
             dineInPayMode: 'postpay',
@@ -7999,7 +8038,9 @@
             fillRecipeSelects();
             renderRecipes();
             renderTimesheet();
+            renderPayroll();
             renderInventoryLogs();
+            fillCouponItems();
             const bd = (() => {
                 const d = new Date();
                 return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -8031,6 +8072,8 @@
             const tgd = document.getElementById('tier-gold-disc');
             if (tsd) tsd.value = cfg.tierSilverDiscount || 0;
             if (tgd) tgd.value = cfg.tierGoldDiscount || 0;
+            const otEl = document.getElementById('overtime-rate');
+            if (otEl) otEl.value = cfg.overtimeRate || 1.34;
             const it = document.getElementById('invoice-seller-taxid');
             const ip = document.getElementById('invoice-prefix');
             if (it) it.value = cfg.invoiceSellerTaxId || '';
@@ -8147,7 +8190,7 @@
                 return `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div>
                         <div class="font-bold text-cream-100 font-mono">${c.code}</div>
-                        <div class="text-[12px] text-cream-200/60">${desc} · 低消 $${c.minSpend || 0}${c.expire ? ' · 到期 ' + c.expire : ''}${c.oncePerMember ? ' · 每人限1次' : ''}</div>
+                        <div class="text-[12px] text-cream-200/60">${desc} · 低消 $${c.minSpend || 0}${c.expire ? ' · 到期 ' + c.expire : ''}${c.oncePerMember ? ' · 每人限1次' : ''}${c.itemName ? ' · 限 ' + c.itemName : ''}</div>
                     </div>
                     <div class="flex gap-1 text-[12px]">
                         <button onclick="toggleCoupon('${c.code}')" class="px-2 py-1 rounded ${c.active === false ? 'bg-white/10 text-cream-300' : 'bg-emerald-700 text-white'} font-bold">${c.active === false ? '啟用' : '停用'}</button>
@@ -8156,6 +8199,13 @@
                 </div>`;
             }).join('') : '<div class="text-cream-200/50">尚無優惠券</div>';
         };
+        window.fillCouponItems = function () {
+            const sel = document.getElementById('coupon-item');
+            if (!sel) return;
+            const names = [];
+            (typeof menuData !== 'undefined' ? menuData : []).forEach(c => (c.items || []).forEach(i => names.push(i.name)));
+            sel.innerHTML = '<option value="">全部品項</option>' + names.map(n => `<option value="${n}">${n}</option>`).join('');
+        };
         window.addCoupon = async function () {
             const code = (document.getElementById('coupon-code')?.value || '').trim().toUpperCase();
             const type = document.getElementById('coupon-type')?.value || 'amount';
@@ -8163,11 +8213,12 @@
             const minSpend = Number(document.getElementById('coupon-min')?.value || 0);
             const expire = document.getElementById('coupon-expire')?.value || '';
             const oncePerMember = !!document.getElementById('coupon-once')?.checked;
+            const itemName = document.getElementById('coupon-item')?.value || '';
             if (!code) { showToast('請輸入優惠券代碼'); return; }
             if (value <= 0) { showToast('請輸入折扣金額或百分比'); return; }
             if (type === 'percent' && value > 100) { showToast('百分比不可超過 100'); return; }
             if ((toolsData.coupons || []).some(c => c.code === code)) { showToast('代碼重複'); return; }
-            toolsData.coupons.push({ code, type, value, minSpend, expire, oncePerMember, active: true, createdAt: Date.now() });
+            toolsData.coupons.push({ code, type, value, minSpend, expire, oncePerMember, itemName, active: true, createdAt: Date.now() });
             await saveToolsDoc('coupons', { coupons: toolsData.coupons });
             document.getElementById('coupon-code').value = '';
             document.getElementById('coupon-value').value = '';
@@ -8205,6 +8256,15 @@
                     if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = `未達最低消費 $${c.minSpend}`; }
                     return;
                 }
+                let base = subtotal;
+                if (c.itemName) {
+                    const line = (window.cart || []).find(i => i.name === c.itemName);
+                    if (!line) {
+                        if (msg) { msg.className = 'text-[12px] text-rose-600 font-bold'; msg.textContent = `此券限購「${c.itemName}」`; }
+                        return;
+                    }
+                    base = line.price * line.qty;
+                }
                 if (c.oncePerMember) {
                     const phone = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
                     if (phone) {
@@ -8215,7 +8275,7 @@
                         }
                     }
                 }
-                const amount = c.type === 'percent' ? Math.round(subtotal * Number(c.value) / 100) : Math.min(Number(c.value), subtotal);
+                const amount = c.type === 'percent' ? Math.round(base * Number(c.value) / 100) : Math.min(Number(c.value), base);
                 window.appliedCoupon = { code: c.code, type: c.type, value: Number(c.value), amount };
                 if (msg) { msg.className = 'text-[12px] text-emerald-700 font-bold'; msg.textContent = `已套用 ${c.code}：折 $${amount}`; }
             } catch (e) {
@@ -8582,6 +8642,67 @@
                 try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
             }
             showToast('已儲存發票設定');
+        };
+
+        window.renderPayroll = function () {
+            const box = document.getElementById('payroll-list');
+            const monthEl = document.getElementById('payroll-month');
+            if (!box) return;
+            const month = new Date().toISOString().slice(0, 7);
+            if (monthEl) monthEl.textContent = month;
+            const cfg = window.storeProfileState || {};
+            const otRate = Math.max(1, Number(cfg.overtimeRate || 1.34));
+            const staffList = (cfg.staff && Array.isArray(cfg.staff)) ? cfg.staff : [];
+            const logs = (window.clockLogs || []).filter(r => String(r.date || '').startsWith(month));
+            const perDay = {};
+            logs.forEach(r => {
+                const key = (r.op || '未指定') + '|' + (r.date || '');
+                const ms = (r.outAt || Date.now()) - r.inAt;
+                if (ms > 0) perDay[key] = (perDay[key] || 0) + ms;
+            });
+            const perOp = {};
+            Object.entries(perDay).forEach(([k, ms]) => {
+                const [op] = k.split('|');
+                const h = ms / 3600000;
+                const st = staffList.find(s => s.name === op);
+                const rate = Number(st && st.hourlyRate || 0);
+                const baseH = Math.min(8, h);
+                const otH = Math.max(0, h - 8);
+                const pay = Math.round(baseH * rate + otH * rate * otRate);
+                const rec = perOp[op] || (perOp[op] = { hours: 0, pay: 0, rate });
+                rec.hours += h;
+                rec.pay += pay;
+            });
+            const rows = Object.entries(perOp).sort((a, b) => b[1].pay - a[1].pay);
+            const total = rows.reduce((s, r) => s + r[1].pay, 0);
+            window.payrollRows = rows;
+            box.innerHTML = rows.length ? rows.map(([op, v]) => `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
+                    <div class="font-bold text-cream-100">${op} <span class="text-[12px] text-cream-200/60">時薪 $${v.rate}</span></div>
+                    <div class="font-mono text-emerald-300">${v.hours.toFixed(2)} 小時 · $${v.pay.toLocaleString()}</div>
+                </div>`).join('') + `<div class="flex items-center justify-between p-2 rounded-xl bg-gold-500/15 border border-gold-400/30 font-bold text-gold-300"><span>本月薪資合計</span><span>$${total.toLocaleString()}</span></div>`
+                : '<div class="text-cream-200/50">本月尚無打卡紀錄</div>';
+        };
+        window.exportPayrollCsv = function () {
+            const rows = window.payrollRows || [];
+            const lines = ['員工,時數,薪資'];
+            rows.forEach(([op, v]) => lines.push(`${op},${v.hours.toFixed(2)},${v.pay}`));
+            lines.push(`合計,,${rows.reduce((s, r) => s + r[1].pay, 0)}`);
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `薪資月結_${new Date().toISOString().slice(0, 7)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        };
+        window.saveOvertimeRate = async function () {
+            const v = Math.max(1, Number(document.getElementById('overtime-rate')?.value || 1.34));
+            const p = Object.assign({}, window.storeProfileState || {}, { overtimeRate: v });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            renderPayroll();
+            showToast('已儲存加班倍率');
         };
 
         window.changeMyPin = async function () {
@@ -9255,6 +9376,15 @@
     </div>
 
     <div id="ordering-paused-banner" class="hidden fixed top-0 left-0 right-0 z-[65] bg-rose-700 text-white text-center text-[13px] font-bold py-2 px-3"></div>
+    <div id="pending-orders-bar" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-[60] p-3 rounded-2xl bg-amber-400 text-wine-950 shadow-xl text-[13px] font-bold">
+        <div class="flex items-center justify-between gap-2">
+            <span id="pending-orders-text"></span>
+            <span class="flex gap-1">
+                <button type="button" onclick="flushPendingOrders()" class="px-2 py-1 rounded bg-wine-900 text-cream-50">補送</button>
+                <button type="button" onclick="discardPendingOrders()" class="px-2 py-1 rounded bg-white/60">清除</button>
+            </span>
+        </div>
+    </div>
 
     <!-- ⏸️ 暫停接單 -->
     <div id="pause-order-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-wine-950/80 p-4">
