@@ -563,7 +563,7 @@
             <!-- ================= 分頁 5：店舖資料、公休日、密碼安全與 API 設定 ================= -->
             <div id="owner-tools-panel" class="hidden space-y-6">
                 <!-- 會員 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-members-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h3 class="font-serif text-lg font-bold text-gold-400">👥 會員與點數</h3>
@@ -576,11 +576,17 @@
                         <input id="member-add-phone" placeholder="手機號碼" inputmode="tel" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <button type="button" onclick="addMemberManual()" class="px-3 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 新增會員</button>
                     </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px] items-center">
+                        <label class="text-cream-200/70">每 <input id="loyalty-per" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"> 元 1 點</label>
+                        <label class="text-cream-200/70"><input id="loyalty-unit" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"> 點折</label>
+                        <label class="text-cream-200/70">$<input id="loyalty-value" type="number" class="w-16 px-2 py-1 rounded bg-wine-950 border border-gold-400/30 text-cream-100"></label>
+                        <button type="button" onclick="saveLoyaltyConfig()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">儲存點數規則</button>
+                    </div>
                     <div id="member-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
                 </div>
 
                 <!-- 優惠券 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-coupons-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div>
                         <h3 class="font-serif text-lg font-bold text-gold-400">🎟️ 優惠券</h3>
                         <p class="text-[13px] text-cream-200/70">客人結帳輸入代碼即可折抵；可設最低消費與到期日。</p>
@@ -600,7 +606,7 @@
                 </div>
 
                 <!-- 庫存與成本 -->
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
+                <div id="tools-inventory-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-3">
                     <div>
                         <h3 class="font-serif text-lg font-bold text-gold-400">📦 庫存、食材成本與毛利</h3>
                         <p class="text-[13px] text-cream-200/70">建立原物料與菜單配方；售出自動扣庫存，報表可看成本與毛利。</p>
@@ -610,6 +616,7 @@
                         <input id="ing-unit" placeholder="單位（份／克）" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="ing-stock" type="number" placeholder="目前庫存" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="ing-cost" type="number" placeholder="單位成本" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="ing-min" type="number" placeholder="低庫存警示" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <button type="button" onclick="addIngredient()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 原物料</button>
                     </div>
                     <div id="ingredient-list" class="space-y-2 text-[13px] max-h-64 overflow-y-auto"></div>
@@ -914,6 +921,7 @@
                             <input type="text" id="staff-name" placeholder="員工姓名" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <input type="password" id="staff-pin" inputmode="numeric" placeholder="PIN（4～6 碼）" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <input type="number" id="staff-max-percent" placeholder="折扣上限 %" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
+                            <input type="number" id="staff-max-amount" placeholder="折扣上限 $" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                             <select id="staff-role" class="px-3 py-2 rounded-xl bg-white border border-cream-300">
                                 <option value="staff">員工</option>
                                 <option value="manager">店長</option>
@@ -1723,6 +1731,13 @@
                         </div>
                         <button type="button" onclick="applyCouponCode()" class="w-full py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">🎟️ 套用優惠券</button>
                         <div id="coupon-apply-msg" class="text-[12px] text-emerald-700 font-bold"></div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="lookupMemberPoints()" class="flex-1 py-1.5 rounded-lg bg-cream-200 hover:bg-cream-300 text-wine-900 text-[13px] font-bold">👤 查會員點數</button>
+                            <label class="flex items-center gap-1.5 text-[13px] text-wine-900 font-bold px-2 rounded-lg bg-white border border-cream-300">
+                                <input type="checkbox" id="use-points" onchange="toggleUsePoints(this.checked)" class="w-4 h-4 accent-emerald-600"> 折抵點數
+                            </label>
+                        </div>
+                        <div id="member-points-info" class="hidden text-[12px] text-emerald-800 font-bold"></div>
                         <label class="block text-[13px] font-bold text-wine-900">付款方式 *</label>
                         <div id="payment-methods-grid" class="grid grid-cols-2 gap-2">
                             <button type="button" onclick="setPaymentMethod('counter')" id="pay-btn-counter" class="py-2 px-2.5 rounded-xl text-[13px] font-bold bg-wine-800 text-cream-50 border border-wine-800 transition text-center">
@@ -2444,6 +2459,20 @@
                 totalPrice = Math.max(0, totalPrice - couponDiscount);
             }
             const memberPhoneVal = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
+            let pointsUsed = 0;
+            let pointsDiscount = 0;
+            if (window.usePoints && memberPhoneVal) {
+                try {
+                    const mem = await window.findMemberByPhone(memberPhoneVal);
+                    const cfg = window.storeProfileState || {};
+                    const unit = Math.max(1, Number(cfg.loyaltyRedeemPoints || 100));
+                    const value = Math.max(1, Number(cfg.loyaltyRedeemValue || 30));
+                    const blocks = mem ? Math.floor(Number(mem.points || 0) / unit) : 0;
+                    pointsUsed = blocks * unit;
+                    pointsDiscount = Math.min(blocks * value, totalPrice);
+                    totalPrice = Math.max(0, totalPrice - pointsDiscount);
+                } catch (e) {}
+            }
             let memberNameVal = '';
             let orderCost = 0;
             try {
@@ -2479,6 +2508,8 @@
                 memberName: memberNameVal,
                 couponCode,
                 couponDiscount,
+                pointsUsed,
+                pointsDiscount,
                 cost: orderCost,
                 status: 'pending',
                 cancelReason: '',
@@ -3145,6 +3176,9 @@
             pauseMessage: '目前現場繁忙，暫停線上點餐；請稍後再試或直接來電訂購。',
             autoResume: true,
             remindReopen: true,
+            loyaltyPointsPer: 50,
+            loyaltyRedeemPoints: 100,
+            loyaltyRedeemValue: 30,
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
             tableCount: 12,
@@ -7845,6 +7879,13 @@
             renderTimesheet();
             const myName = document.getElementById('my-pin-name');
             if (myName) myName.textContent = window.currentOperator || '未指定';
+            const cfg = window.storeProfileState || {};
+            const lp = document.getElementById('loyalty-per');
+            const lu = document.getElementById('loyalty-unit');
+            const lv = document.getElementById('loyalty-value');
+            if (lp) lp.value = cfg.loyaltyPointsPer || 50;
+            if (lu) lu.value = cfg.loyaltyRedeemPoints || 100;
+            if (lv) lv.value = cfg.loyaltyRedeemValue || 30;
         };
 
         // ---- 會員 ----
@@ -7857,7 +7898,7 @@
             box.innerHTML = arr.length ? arr.map(m => `
                 <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div>
-                        <div class="font-bold text-cream-100">${m.name || '會員'} <span class="font-mono text-cream-200/60">${m.phone}</span></div>
+                        <div class="font-bold text-cream-100">${m.name || '會員'} <span class="font-mono text-cream-200/60">${m.phone}</span> <span class="px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 text-[11px] font-bold">${m.tier || '一般'}</span></div>
                         <div class="text-[12px] text-cream-200/60">${m.points || 0} 點 · 消費 $${m.totalSpent || 0} · ${m.visits || 0} 次</div>
                     </div>
                     <div class="flex gap-1 text-[12px]">
@@ -7981,11 +8022,14 @@
             box.innerHTML = arr.length ? arr.map(g => `
                 <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
                     <div>
-                        <div class="font-bold text-cream-100">${g.name} <span class="text-[12px] text-cream-200/60">${g.unit || ''}</span></div>
-                        <div class="text-[12px] text-cream-200/60">庫存 ${g.stock} · 成本 $${g.cost}/${g.unit || '單位'}</div>
+                        <div class="font-bold text-cream-100">${g.name} <span class="text-[12px] text-cream-200/60">${g.unit || ''}</span>
+                            ${Number(g.minStock || 0) > 0 && Number(g.stock) <= Number(g.minStock) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">低庫存</span>' : ''}
+                        </div>
+                        <div class="text-[12px] text-cream-200/60">庫存 ${g.stock} · 成本 $${g.cost}/${g.unit || '單位'}${g.minStock ? ' · 警示 ' + g.minStock : ''}</div>
                     </div>
                     <div class="flex gap-1 text-[12px]">
-                        <button onclick="updateIngredientStock('${g.id}')" class="px-2 py-1 rounded bg-indigo-700 text-white font-bold">補貨</button>
+                        <button onclick="updateIngredientStock('${g.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">進貨</button>
+                        <button onclick="countIngredientStock('${g.id}')" class="px-2 py-1 rounded bg-indigo-700 text-white font-bold">盤點</button>
                         <button onclick="deleteIngredient('${g.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">刪除</button>
                     </div>
                 </div>`).join('') : '<div class="text-cream-200/50">尚無原物料</div>';
@@ -7995,8 +8039,9 @@
             const unit = (document.getElementById('ing-unit')?.value || '').trim() || '份';
             const stock = Number(document.getElementById('ing-stock')?.value || 0);
             const cost = Number(document.getElementById('ing-cost')?.value || 0);
+            const minStock = Number(document.getElementById('ing-min')?.value || 0);
             if (!name) { showToast('請輸入原物料名稱'); return; }
-            toolsData.ingredients.push({ id: 'ing' + Date.now(), name, unit, stock, cost });
+            toolsData.ingredients.push({ id: 'ing' + Date.now(), name, unit, stock, cost, minStock });
             await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
             document.getElementById('ing-name').value = '';
             document.getElementById('ing-stock').value = '';
@@ -8013,6 +8058,16 @@
             g.stock = Number(g.stock || 0) + Number(v || 0);
             await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
             renderIngredients();
+        };
+        window.countIngredientStock = async function (id) {
+            const g = (toolsData.ingredients || []).find(x => x.id === id);
+            if (!g) return;
+            const v = prompt(`「${g.name}」盤點後數量`, String(g.stock || 0));
+            if (v === null) return;
+            g.stock = Number(v || 0);
+            await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            renderIngredients();
+            showToast('已更新盤點數量');
         };
         window.deleteIngredient = async function (id) {
             toolsData.ingredients = (toolsData.ingredients || []).filter(x => x.id !== id);
@@ -8119,9 +8174,13 @@
                     m = { phone: order.memberPhone, name: order.memberName || '', points: 0, visits: 0, totalSpent: 0, createdAt: Date.now() };
                     arr.push(m);
                 }
-                m.points = Number(m.points || 0) + Math.floor(Number(order.totalPrice || 0) / 50);
+                const cfg = window.storeProfileState || {};
+                const per = Math.max(1, Number(cfg.loyaltyPointsPer || 50));
+                const earned = Math.floor(Number(order.totalPrice || 0) / per);
+                m.points = Math.max(0, Number(m.points || 0) - Number(order.pointsUsed || 0)) + earned;
                 m.visits = Number(m.visits || 0) + 1;
                 m.totalSpent = Number(m.totalSpent || 0) + Number(order.totalPrice || 0);
+                m.tier = m.totalSpent >= 10000 ? '金卡' : m.totalSpent >= 3000 ? '銀卡' : '一般';
                 m.lastVisit = Date.now();
                 await setDoc(toolsDoc('members'), { members: arr, updatedAt: Date.now() }, { merge: true });
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id), { memberPointsAwarded: true });
@@ -8140,7 +8199,8 @@
                 const ms = (r.outAt || Date.now()) - r.inAt;
                 if (ms > 0) map[key] = (map[key] || 0) + ms;
             });
-            const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+            const rows = Object.entries(map).sort((a, b) => b[1] - a[1])
+                .filter(([k]) => (window.currentRole || 'owner') !== 'staff' || k.split('|')[0] === (window.currentOperator || '未指定'));
             box.innerHTML = rows.length ? rows.map(([k, ms]) => {
                 const [op, date] = k.split('|');
                 return `<div class="flex items-center justify-between p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
@@ -8165,6 +8225,48 @@
             a.download = `薪時報表_${new Date().toISOString().slice(0, 10)}.csv`;
             a.click();
             URL.revokeObjectURL(a.href);
+        };
+
+        window.lookupMemberPoints = async function () {
+            const phone = (document.getElementById('member-phone')?.value || '').replace(/\D/g, '').slice(-10);
+            const box = document.getElementById('member-points-info');
+            const cb = document.getElementById('use-points');
+            window.usePoints = false;
+            if (cb) cb.checked = false;
+            if (!phone || phone.length < 9) { if (box) { box.classList.remove('hidden'); box.textContent = '請先填會員手機'; } return; }
+            try {
+                const mem = await window.findMemberByPhone(phone);
+                const cfg = window.storeProfileState || {};
+                const unit = Number(cfg.loyaltyRedeemPoints || 100);
+                const value = Number(cfg.loyaltyRedeemValue || 30);
+                if (!mem) {
+                    if (box) { box.classList.remove('hidden'); box.textContent = '查無此會員，結帳後會自動建檔'; }
+                    return;
+                }
+                const blocks = Math.floor(Number(mem.points || 0) / unit);
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.textContent = `${mem.name || '會員'}：${mem.points || 0} 點${blocks ? `（可折 $${blocks * value}）` : ''}`;
+                }
+            } catch (e) {
+                if (box) { box.classList.remove('hidden'); box.textContent = '讀取會員失敗'; }
+            }
+        };
+        window.toggleUsePoints = function (checked) {
+            window.usePoints = !!checked;
+        };
+
+        window.saveLoyaltyConfig = async function () {
+            const p = Object.assign({}, window.storeProfileState || {}, {
+                loyaltyPointsPer: Math.max(1, Number(document.getElementById('loyalty-per')?.value || 50)),
+                loyaltyRedeemPoints: Math.max(1, Number(document.getElementById('loyalty-unit')?.value || 100)),
+                loyaltyRedeemValue: Math.max(1, Number(document.getElementById('loyalty-value')?.value || 30))
+            });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            showToast('已儲存點數規則');
         };
 
         window.changeMyPin = async function () {
@@ -8309,6 +8411,7 @@
                         <span class="font-bold">${s.name}</span>
                         <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[11px] font-bold">${s.role === 'manager' ? '店長' : '員工'}</span>
                         ${s.maxDiscountPercent ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">折扣上限 ${s.maxDiscountPercent}%</span>` : ''}
+                        ${s.maxDiscountAmount ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">$${s.maxDiscountAmount}</span>` : ''}
                     </div>
                     <div class="flex gap-2">
                         <button type="button" onclick="editStaffCap('${s.id}')" class="text-[12px] text-indigo-700 font-bold">上限</button>
@@ -8321,11 +8424,12 @@
             const pin = (document.getElementById('staff-pin')?.value || '').trim();
             const role = document.getElementById('staff-role')?.value || 'staff';
             const maxPct = Number(document.getElementById('staff-max-percent')?.value || 0);
+            const maxAmt = Number(document.getElementById('staff-max-amount')?.value || 0);
             if (!name) { showToast('請輸入員工姓名'); return; }
             if (!/^\d{4,6}$/.test(pin)) { showToast('PIN 請用 4～6 位數字'); return; }
             const pinHash = await sha256Hex(pin);
             window.tempStaff = window.tempStaff || [];
-            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct });
+            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct, maxDiscountAmount: maxAmt });
             document.getElementById('staff-name').value = '';
             document.getElementById('staff-pin').value = '';
             renderStaffList();
@@ -8343,6 +8447,8 @@
             const v = prompt('折扣上限 %（0 = 不限）', String(s.maxDiscountPercent || 0));
             if (v === null) return;
             s.maxDiscountPercent = Math.max(0, Math.min(100, Number(v) || 0));
+            const a = prompt('折扣上限金額 $（0 = 不限）', String(s.maxDiscountAmount || 0));
+            if (a !== null) s.maxDiscountAmount = Math.max(0, Number(a) || 0);
             renderStaffList();
             markOwnerHasUnsavedChanges();
         };
@@ -8354,8 +8460,10 @@
             const reportsTab = document.getElementById('owner-tab-reports');
             if (settingsTab) settingsTab.classList.toggle('hidden', isStaff);
             if (reportsTab) reportsTab.classList.toggle('hidden', isStaff);
-            const toolsTab = document.getElementById('owner-tab-tools');
-            if (toolsTab) toolsTab.classList.toggle('hidden', isStaff);
+            ['tools-members-card', 'tools-coupons-card', 'tools-inventory-card'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', isStaff);
+            });
         };
         try {
             window.currentRole = localStorage.getItem('xinyue_operator_role') || 'owner';
@@ -8430,9 +8538,11 @@
                 const staffList = (window.storeProfileState && Array.isArray(window.storeProfileState.staff)) ? window.storeProfileState.staff : [];
                 const me = staffList.find(s => s.name === window.currentOperator);
                 const capPct = Number(me && me.maxDiscountPercent || 0);
+                const capAmt = Number(me && me.maxDiscountAmount || 0);
                 const pct = base > 0 ? (amount / base) * 100 : 0;
-                if (capPct && pct > capPct) {
-                    const ok = await askApproval(`超過你的折扣上限 ${capPct}%，需要店長或老闆授權`);
+                const overCap = (capPct && pct > capPct) || (capAmt && amount > capAmt);
+                if (overCap) {
+                    const ok = await askApproval(`超過你的折扣上限（${capPct ? capPct + '%' : ''}${capAmt ? ' $' + capAmt : ''}），需要店長或老闆授權`);
                     if (!ok) return;
                 }
             }
