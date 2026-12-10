@@ -549,6 +549,8 @@
                         <button onclick="switchReportType('paymentTypes')" id="rep-tab-paymentTypes" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">付款類型分析</button>
                         <button onclick="switchReportType('staffSales')" id="rep-tab-staffSales" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">員工銷售排行</button>
                         <button onclick="switchReportType('voids')" id="rep-tab-voids" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">作廢清單</button>
+                        <button onclick="switchReportType('cashVariance')" id="rep-tab-cashVariance" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">營收短溢</button>
+                        <button onclick="switchReportType('pnl')" id="rep-tab-pnl" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">損益表</button>
                     </div>
                 </div>
 
@@ -7664,7 +7666,7 @@
 
         function switchReportType(type) {
             activeReportType = type;
-            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices', 'attendance', 'paymentTypes', 'staffSales', 'voids'].forEach(t => {
+            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices', 'attendance', 'paymentTypes', 'staffSales', 'voids', 'cashVariance', 'pnl'].forEach(t => {
                 const btn = document.getElementById(`rep-tab-${t}`);
                 if (btn) btn.className = t === type
                     ? 'px-3.5 py-2 rounded-xl text-[13px] font-bold bg-cream-100 text-wine-950 whitespace-nowrap'
@@ -7677,6 +7679,12 @@
             const rawOrders = window.getCloudOrders ? window.getCloudOrders() : [];
             const orders = filterOrdersByDateTime(rawOrders, 'report-date-start', 'report-date-end', 'report-time-start', 'report-time-end');
             const validOrders = orders.filter(o => o.status !== 'cancelled');
+            const ds = document.getElementById('report-date-start')?.value;
+            const de = document.getElementById('report-date-end')?.value;
+            const ts = document.getElementById('report-time-start')?.value || '00:00';
+            const te = document.getElementById('report-time-end')?.value || '23:59';
+            const startMs = ds ? new Date(ds + 'T' + ts).getTime() : 0;
+            const endMs = de ? new Date(de + 'T' + te).getTime() : Date.now() + 86400000;
 
             if (activeReportType === 'itemSales') {
                 const map = {};
@@ -7757,6 +7765,40 @@
                     o.cancelBy || o.operator || '未指定'
                 ]);
                 return { title: '作廢清單', headers: ['時間', '訂單', '顧客', '金額', '原因', '作廢人'], rows };
+            }
+
+            if (activeReportType === 'cashVariance') {
+                let reports = [];
+                try { reports = JSON.parse(localStorage.getItem('xinyue_shift_reports') || '[]'); } catch (e) {}
+                const rows = reports.slice().reverse().map(r => [
+                    `Z-${String(r.zNo || 0).padStart(3, '0')}`,
+                    new Date(r.start || 0).toLocaleString('zh-TW'),
+                    `$${Number(r.expectedCash || 0).toLocaleString()}`,
+                    `$${Number(r.countedCash || 0).toLocaleString()}`,
+                    `${Number(r.variance || 0) > 0 ? '+' : ''}$${Number(r.variance || 0).toLocaleString()}`,
+                    Number(r.variance || 0) === 0 ? '相符' : (Number(r.variance || 0) > 0 ? '溢收' : '短收')
+                ]);
+                return { title: '營收短溢表（Z 報表）', headers: ['班別', '開始時間', '應有現金', '實際現金', '長短腳', '結果'], rows };
+            }
+
+            if (activeReportType === 'pnl') {
+                let expenses = [];
+                try { expenses = JSON.parse(localStorage.getItem('xinyue_expenses') || '[]'); } catch (e) {}
+                const revenue = validOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+                const cost = validOrders.reduce((s, o) => s + Number(o.cost || 0), 0);
+                const discount = validOrders.reduce((s, o) => s + Number(o.discountAmount || 0), 0);
+                const expense = expenses.filter(x => Number(x.at || 0) >= startMs && Number(x.at || 0) <= endMs)
+                    .reduce((s, x) => s + Number(x.amount || 0), 0);
+                const net = revenue - cost - discount - expense;
+                const rows = [
+                    ['營業收入', `$${revenue.toLocaleString()}`],
+                    ['食材成本', `-$${cost.toLocaleString()}`],
+                    ['折扣合計', `-$${discount.toLocaleString()}`],
+                    ['臨時支出', `-$${expense.toLocaleString()}`],
+                    ['淨利（毛利－支出）', `$${net.toLocaleString()}`],
+                    ['毛利率', revenue > 0 ? ((net / revenue) * 100).toFixed(1) + '%' : '—']
+                ];
+                return { title: '損益表（期間）', headers: ['項目', '金額'], rows };
             }
 
             if (activeReportType === 'txDetails') {
@@ -9749,6 +9791,18 @@
         };
         setInterval(() => { try { window.renderShiftOpenBanner(); } catch (e) {} }, 30000);
 
+        window.addExpense = function () {
+            const amount = Number(prompt('臨時支出金額（例如水電、雜支）', '') || 0);
+            if (!amount) return;
+            const note = prompt('支出說明', '') || '';
+            let arr = [];
+            try { arr = JSON.parse(localStorage.getItem('xinyue_expenses') || '[]'); } catch (e) {}
+            arr.push({ at: Date.now(), amount, note, by: window.currentOperator || '' });
+            try { localStorage.setItem('xinyue_expenses', JSON.stringify(arr.slice(-200))); } catch (e) {}
+            logAudit('支出', `${note} $${amount}`, window.currentOperator || '');
+            showToast(`已記錄支出 $${amount}`);
+        };
+
         window.openShiftClose = function () {
             const m = document.getElementById('shift-close-modal');
             if (!m) return;
@@ -9976,6 +10030,7 @@
                 <button type="button" onclick="startNewShift()" class="px-3 py-2 rounded-xl bg-white border border-cream-300">▶️ 開始新班</button>
                 <button type="button" onclick="endShift()" class="px-3 py-2 rounded-xl bg-emerald-700 text-white">✅ 結束當班（Z）</button>
                 <button type="button" onclick="printDailyReport()" class="px-3 py-2 rounded-xl bg-indigo-700 text-white">📅 日結報表</button>
+                <button type="button" onclick="addExpense()" class="px-3 py-2 rounded-xl bg-rose-700 text-white">＋ 臨時支出</button>
             </div>
             <p class="text-[12px] text-stone-500">X＝班中查看（不影響營運）；Z＝結束當班、鎖定報表編號並保存。只統計「已收款」訂單，依收款時間歸班。</p>
         </div>
