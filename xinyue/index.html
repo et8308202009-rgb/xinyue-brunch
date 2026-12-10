@@ -494,6 +494,18 @@
 
             <!-- ================= 分頁 2：菜單、商品圖片與售完管理 ================= -->
             <div id="owner-stock-panel" class="hidden space-y-6">
+                <div class="p-4 sm:p-5 rounded-3xl bg-wine-900/70 border border-gold-400/40 space-y-3">
+                    <div>
+                        <h3 class="font-serif text-lg font-bold text-gold-400">➕ 加價購設定</h3>
+                        <p class="text-[13px] text-cream-200/75 mt-1">客人結帳時可一鍵加購（例：加蛋 +$10、起司 +$15）。改完按「儲存所有修改」。</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
+                        <input id="addon-name" placeholder="加購名稱" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="addon-price" type="number" placeholder="價格" class="px-3 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <button type="button" onclick="addAddonRow()" class="px-3 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 新增</button>
+                    </div>
+                    <div id="addon-editor-list" class="space-y-1 text-[13px]"></div>
+                </div>
                 <div class="p-4 sm:p-5 rounded-3xl bg-wine-900/70 border border-gold-400/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h3 class="font-serif text-lg font-bold text-gold-400">菜單類別、商品圖片價格與售完狀態管理</h3>
@@ -1789,6 +1801,7 @@
                         <span class="text-[13px] text-stone-500">可增減數量或移除</span>
                     </div>
                     <div id="cart-items-container" class="space-y-2.5"></div>
+                    <div id="addon-buttons" class="flex flex-wrap gap-2 pt-2"></div>
                 </div>
 
                 <div class="p-4 sm:p-5 bg-cream-100/80 space-y-3 text-[15px]">
@@ -3498,6 +3511,7 @@
             tierGoldDiscount: 5,
             overtimeRate: 1.34,
             invoiceSellerTaxId: '',
+            addons: [],
             invoicePrefix: '',
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
@@ -4665,7 +4679,8 @@
                 stations: ((window.tempStations && window.tempStations.length) ? window.tempStations : getPrintStations())
                     .map(s => ({ id: s.id, name: String(s.name || '').trim() || '未命名區域' })),
                 printTiming: document.getElementById('cfg-print-timing')?.value || 'dinein_immediate_takeout_confirm',
-                staff: (window.tempStaff || []).map(s => ({ id: s.id, name: s.name, pinHash: s.pinHash, role: s.role || 'staff' })),
+                staff: (window.tempStaff || []).map(s => ({ id: s.id, name: s.name, pinHash: s.pinHash, role: s.role || 'staff', permissions: s.permissions || [], maxDiscountPercent: s.maxDiscountPercent || 0, maxDiscountAmount: s.maxDiscountAmount || 0, hourlyRate: s.hourlyRate || 0 })),
+                addons: (window.tempAddons || []).map(a => ({ id: a.id, name: a.name, price: Number(a.price || 0) })),
                 dineInPayMode: document.getElementById('cfg-dinein-pay-mode')?.value || 'postpay',
                 takeoutPhoneRequired: document.getElementById('cfg-takeout-phone-required') ? !!document.getElementById('cfg-takeout-phone-required').checked : true,
                 tableCount: Number(document.getElementById('cfg-dinein-table-count')?.value || 12),
@@ -4801,6 +4816,8 @@
             setVal('cfg-print-copies', String(p.printCopies || 1));
             setChk('cfg-station-print-enabled', !!p.stationPrintEnabled);
             window.tempStaff = (Array.isArray(p.staff) ? p.staff : []).map(s => ({ ...s }));
+            window.tempAddons = (Array.isArray(p.addons) ? p.addons : []).map(a => ({ ...a }));
+            try { if (typeof renderAddonEditor === 'function') renderAddonEditor(); } catch (e) {}
             try { if (typeof renderStaffList === 'function') renderStaffList(); } catch (e) {}
             const st = (Array.isArray(p.stations) && p.stations.length) ? p.stations : [{ id: 'kitchen', name: '廚房' }, { id: 'drink', name: '飲料台' }];
             window.tempStations = st.map(s => ({ id: s.id, name: s.name }));
@@ -5848,6 +5865,46 @@
         };
 
         // ================= 購物車操作 =================
+        window.renderAddonEditor = function () {
+            const box = document.getElementById('addon-editor-list');
+            if (!box) return;
+            const arr = window.tempAddons || [];
+            box.innerHTML = arr.length ? arr.map(a => `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-wine-950/60 border border-gold-400/20">
+                <div class="text-cream-100 font-bold">${a.name} <span class="text-gold-300">+$${a.price}</span></div>
+                <button type="button" onclick="removeAddonRow('${a.id}')" class="text-[12px] text-rose-300 font-bold">刪除</button>
+            </div>`).join('') : '<div class="text-cream-200/50">尚未設定加價購</div>';
+        };
+        window.addAddonRow = function () {
+            const name = (document.getElementById('addon-name')?.value || '').trim();
+            const price = Number(document.getElementById('addon-price')?.value || 0);
+            if (!name || price <= 0) { showToast('請填名稱與價格'); return; }
+            window.tempAddons = window.tempAddons || [];
+            window.tempAddons.push({ id: 'ad' + Date.now(), name, price });
+            document.getElementById('addon-name').value = '';
+            document.getElementById('addon-price').value = '';
+            renderAddonEditor();
+            markOwnerHasUnsavedChanges();
+        };
+        window.removeAddonRow = function (id) {
+            window.tempAddons = (window.tempAddons || []).filter(a => a.id !== id);
+            renderAddonEditor();
+            markOwnerHasUnsavedChanges();
+        };
+        window.renderAddonButtons = function () {
+            const box = document.getElementById('addon-buttons');
+            if (!box) return;
+            const arr = (window.storeProfileState && window.storeProfileState.addons) || [];
+            box.innerHTML = arr.length ? `<div class="w-full text-[12px] font-bold text-stone-500">➕ 加價購</div>` + arr.map(a =>
+                `<button type="button" onclick="addAddonToCart('${String(a.name).replace(/'/g, "\\'")}', ${Number(a.price || 0)})" class="px-2.5 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 border border-cream-300 text-wine-900 text-[13px] font-bold">${a.name} +$${a.price}</button>`
+            ).join('') : '';
+        };
+        window.addAddonToCart = function (name, price) {
+            const idx = window.cart.findIndex(i => i.name === name);
+            if (idx > -1) window.cart[idx].qty += 1;
+            else window.cart.push({ name, price: Number(price || 0), qty: 1, isAddon: true });
+            updateCartUI();
+        };
+
         function addToCart(name, price) {
             const baseItemName = name.split(' (')[0].split(' + 豬排')[0];
             const remainStock = getItemRemainingStock(name);
@@ -6024,6 +6081,7 @@
         }
 
         function updateCartUI() {
+            try { renderAddonButtons(); } catch (e) {}
             const totalQty = window.cart.reduce((sum, item) => sum + item.qty, 0);
             const subtotalPrice = window.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
             const isDeliv = window.diningType === '外送' && subtotalPrice > 0;
