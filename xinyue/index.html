@@ -1039,6 +1039,19 @@
                             </select>
                             <button type="button" onclick="addStaffMember()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">＋ 新增員工</button>
                         </div>
+                        <div class="space-y-1">
+                            <div class="text-[12px] font-bold text-stone-500">可用功能（員工登入後只看得到勾選的）</div>
+                            <div id="staff-perms" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[12px]">
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="orders" checked class="accent-indigo-600"> 接單</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="stock" class="accent-indigo-600"> 菜單</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="reports" class="accent-indigo-600"> 報表</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="members" class="accent-indigo-600"> 會員</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="inventory" class="accent-indigo-600"> 庫存</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="hr" checked class="accent-indigo-600"> 人事</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="invoice" class="accent-indigo-600"> 發票</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" data-perm="settings" class="accent-indigo-600"> 設定</label>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 🖨️ 櫃檯自助點餐與熱感應出單機列印設定卡片 -->
@@ -6117,6 +6130,8 @@
                     window.isOwnerLoggedIn = true;
                     window.isSuperAdminSession = false;
                     window.currentRole = staff.role || 'staff';
+                    window.currentPermissions = staff.permissions || ['orders', 'hr'];
+                    try { localStorage.setItem('xinyue_operator_perms', JSON.stringify(window.currentPermissions)); } catch (err) {}
                     try { localStorage.setItem('xinyue_operator_role', window.currentRole); } catch (err) {}
                     if (window.setOperatorName) window.setOperatorName(staff.name);
                     closeOwnerLoginModal();
@@ -6308,6 +6323,12 @@
         }
 
         function switchOwnerTab(tab) {
+            const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
+            const perms = (window.currentRole || 'owner') === 'owner' ? ALL : (window.currentPermissions || ['orders', 'hr']);
+            if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab)) {
+                showToast('你沒有這個功能的權限，請洽店長或老闆');
+                return;
+            }
             const sections = {
                 orders: 'owner-orders-section',
                 stock: 'owner-stock-panel',
@@ -6471,7 +6492,7 @@
             const count = Math.max(1, Math.min(60, Number(prof.tableCount || 12)));
             const countInput = document.getElementById('table-count-input');
             if (countInput && Number(countInput.value) !== count) countInput.value = count;
-            const activeStatuses = ['pending', 'preparing', 'unsettled'];
+            const activeStatuses = ['pending', 'preparing', 'ready', 'unsettled'];
             const dineInOrders = (orders || []).filter(o => {
                 const src = String(o.source || '');
                 return o.diningType === '內用' && src !== 'ubereats' && src !== 'foodpanda';
@@ -6907,6 +6928,8 @@
                 const staff = staffList.find(s => s.pinHash === hash);
                 if (!staff) { showToast('PIN 錯誤，請重新輸入'); return; }
                 role = staff.role || 'staff';
+                window.currentPermissions = staff.permissions || ['orders', 'hr'];
+                    try { localStorage.setItem('xinyue_operator_perms', JSON.stringify(window.currentPermissions)); } catch (err) {}
                 finalName = staff.name;
             } else {
                 const byName = staffList.find(s => s.name === name);
@@ -7219,6 +7242,7 @@
             const orderCardHtml = (order) => {
                 const isPending = order.status === 'pending';
                 const isPreparing = order.status === 'preparing';
+            const isReady = order.status === 'ready';
                 const isCancelled = order.status === 'cancelled';
                 const isPaid = order.paymentStatus === 'paid';
                 const sourceBadge = order.source === 'ubereats'
@@ -7330,7 +7354,8 @@
                                         </div>
                                     </div>`;
                                     })()
-                                : isPreparing ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="col-span-2 py-2 rounded-xl bg-emerald-500 text-wine-950 text-[13px] font-bold">✓ 標記已完成</button></div>`
+                                : isPreparing ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'ready')" class="py-2 rounded-xl bg-sky-500 text-white text-[13px] font-bold">🍽️ 待送</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="py-2 rounded-xl bg-emerald-500 text-wine-950 text-[13px] font-bold">✓ 完成</button></div>`
+                                : isReady ? `<div class="grid grid-cols-3 gap-2"><button onclick="openCancelOrderModal('${order.id}', '${order.orderNumber}')" class="py-2 rounded-xl bg-rose-100 text-rose-800 text-[13px] font-bold">✕ 取消</button><button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="col-span-2 py-2 rounded-xl bg-emerald-600 text-white text-[13px] font-bold">✅ 已送達</button></div>`
                                 : isCancelled ? `<div class="text-center text-[13px] text-rose-700 font-bold">原因：${order.cancelReason}</div>`
                                 : `<div class="flex items-center justify-center gap-3 text-[13px]">
                                         <span class="text-emerald-700 font-bold">已結案</span>
@@ -9399,9 +9424,11 @@
                         ${s.maxDiscountPercent ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">折扣上限 ${s.maxDiscountPercent}%</span>` : ''}
                         ${s.maxDiscountAmount ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">$${s.maxDiscountAmount}</span>` : ''}
                         ${s.hourlyRate ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[11px] font-bold">時薪 $${s.hourlyRate}</span>` : ''}
+                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">${(s.permissions || []).length} 項權限</span>
                     </div>
                     <div class="flex gap-2">
                         <button type="button" onclick="editStaffCap('${s.id}')" class="text-[12px] text-indigo-700 font-bold">上限</button>
+                        <button type="button" onclick="editStaffPermissions('${s.id}')" class="text-[12px] text-slate-700 font-bold">權限</button>
                         <button type="button" onclick="editStaffRate('${s.id}')" class="text-[12px] text-emerald-700 font-bold">時薪</button>
                         <button type="button" onclick="removeStaffMember('${s.id}')" class="text-[12px] text-rose-600 font-bold">刪除</button>
                     </div>
@@ -9414,11 +9441,13 @@
             const maxPct = Number(document.getElementById('staff-max-percent')?.value || 0);
             const maxAmt = Number(document.getElementById('staff-max-amount')?.value || 0);
             const hourlyRate = Number(document.getElementById('staff-rate')?.value || 0);
+            const perms = Array.from(document.querySelectorAll('#staff-perms input[data-perm]:checked')).map(el => el.dataset.perm);
+            const permissions = role === 'manager' ? ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'] : (perms.length ? perms : ['orders', 'hr']);
             if (!name) { showToast('請輸入員工姓名'); return; }
             if (!/^\d{4,6}$/.test(pin)) { showToast('PIN 請用 4～6 位數字'); return; }
             const pinHash = await sha256Hex(pin);
             window.tempStaff = window.tempStaff || [];
-            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct, maxDiscountAmount: maxAmt, hourlyRate });
+            window.tempStaff.push({ id: 'st' + Date.now(), name, pinHash, role, maxDiscountPercent: maxPct, maxDiscountAmount: maxAmt, hourlyRate, permissions });
             document.getElementById('staff-name').value = '';
             document.getElementById('staff-pin').value = '';
             renderStaffList();
@@ -9427,6 +9456,15 @@
         };
         window.removeStaffMember = function (id) {
             window.tempStaff = (window.tempStaff || []).filter(s => s.id !== id);
+            renderStaffList();
+            markOwnerHasUnsavedChanges();
+        };
+        window.editStaffPermissions = function (id) {
+            const s = (window.tempStaff || []).find(x => x.id === id);
+            if (!s) return;
+            const v = prompt('可用功能（逗號分隔：orders,stock,reports,members,inventory,hr,invoice,settings）', (s.permissions || ['orders', 'hr']).join(','));
+            if (v === null) return;
+            s.permissions = v.split(',').map(x => x.trim()).filter(x => ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'].includes(x));
             renderStaffList();
             markOwnerHasUnsavedChanges();
         };
@@ -9453,26 +9491,35 @@
 
         // ===== 🔐 主管授權 =====
         window.applyRoleUi = function () {
-            const isStaff = (window.currentRole || 'owner') === 'staff';
-            const settingsTab = document.getElementById('owner-tab-settings');
-            const reportsTab = document.getElementById('owner-tab-reports');
-            if (settingsTab) settingsTab.classList.toggle('hidden', isStaff);
-            if (reportsTab) reportsTab.classList.toggle('hidden', isStaff);
-            ['tools-members-card', 'tools-coupons-card', 'tools-inventory-card'].forEach(id => {
+            const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
+            const isOwner = (window.currentRole || 'owner') === 'owner';
+            const perms = isOwner ? ALL : (window.currentPermissions || ['orders', 'hr']);
+            const tabMap = {
+                orders: 'owner-tab-orders',
+                stock: 'owner-tab-stock',
+                reports: 'owner-tab-reports',
+                members: 'owner-tab-members',
+                inventory: 'owner-tab-inventory',
+                hr: 'owner-tab-hr',
+                invoice: 'owner-tab-invoice',
+                settings: 'owner-tab-settings'
+            };
+            Object.entries(tabMap).forEach(([k, id]) => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', isStaff);
+                if (el) el.classList.toggle('hidden', !perms.includes(k));
             });
-            ['owner-tab-members', 'owner-tab-inventory', 'owner-tab-invoice'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', isStaff);
-            });
-            ['cfg-card-staff', 'tools-schedule-card', 'tools-payroll-card'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', isStaff);
-            });
+            const logTab = document.getElementById('owner-tab-log');
+            if (logTab) logTab.classList.toggle('hidden', !(perms.includes('settings') || perms.includes('reports')));
+            const staffCard = document.getElementById('cfg-card-staff');
+            if (staffCard) staffCard.classList.toggle('hidden', (window.currentRole || 'owner') === 'staff');
+            const activeHidden = Array.from(document.querySelectorAll('#owner-nav button')).find(b => !b.classList.contains('hidden') && b.className.includes('from-gold-500'));
+            if (!activeHidden) {
+                try { switchOwnerTab('orders'); } catch (e) {}
+            }
         };
         try {
             window.currentRole = localStorage.getItem('xinyue_operator_role') || 'owner';
+            try { window.currentPermissions = JSON.parse(localStorage.getItem('xinyue_operator_perms') || 'null') || ['orders', 'hr']; } catch (e) { window.currentPermissions = ['orders', 'hr']; }
             window.applyRoleUi();
         } catch (e) {}
         let approvalResolver = null;
