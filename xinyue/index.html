@@ -312,6 +312,7 @@
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-gold-400/20">
                 <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition">📋 即時接單管理</button>
                 <button onclick="switchOwnerTab('stock')" id="owner-tab-stock" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🍽️ 菜單與售完管理 <span id="sold-out-count-badge" class="ml-1 px-1.5 py-0.5 text-[12px] rounded-full bg-rose-600 text-white hidden">0</span></button>
+                <button onclick="switchOwnerTab('wait')" id="owner-tab-wait" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🎫 候號叫號</button>
                 <button onclick="switchOwnerTab('reports')" id="owner-tab-reports" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📊 營運財務報表</button>
                 <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-emerald-700 text-white border border-emerald-400/40 hover:bg-emerald-600 whitespace-nowrap transition">💵 當班結帳</button>
                 <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">LOG 紀錄</button>
@@ -509,6 +510,29 @@
             </div>
 
             <!-- ================= 分頁 3：六大營運財務報表與導出 ================= -->
+            <div id="owner-wait-panel" class="hidden space-y-6">
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-serif text-lg font-bold text-gold-400">🎫 候號叫號</h3>
+                            <p class="text-[13px] text-cream-200/70">現場候位／取餐叫號；叫號後顯示在大字區。</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[12px] text-cream-200/60">現在叫號</div>
+                            <div id="wait-current" class="font-serif text-3xl font-black text-gold-300">—</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[13px]">
+                        <input id="wait-name" placeholder="姓名" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="wait-phone" placeholder="手機（選填）" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="wait-party" type="number" placeholder="人數" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <button type="button" onclick="addWaitEntry()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 候號</button>
+                        <button type="button" onclick="renderWaitList()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">🔄 更新</button>
+                    </div>
+                    <div id="wait-list" class="space-y-2 text-[13px] max-h-[420px] overflow-y-auto"></div>
+                </div>
+            </div>
+
             <div id="owner-reports-panel" class="hidden space-y-6">
                 <div class="p-4 sm:p-5 rounded-3xl bg-wine-900/70 border border-gold-400/30 space-y-4">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -6327,12 +6351,13 @@
         function switchOwnerTab(tab) {
             const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
             const perms = (window.currentRole || 'owner') === 'owner' ? ALL : (window.currentPermissions || ['orders', 'hr']);
-            if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab)) {
+            if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab) && !(tab === 'wait' && perms.includes('orders'))) {
                 showToast('你沒有這個功能的權限，請洽店長或老闆');
                 return;
             }
             const sections = {
                 orders: 'owner-orders-section',
+                wait: 'owner-wait-panel',
                 stock: 'owner-stock-panel',
                 reports: 'owner-reports-panel',
                 settings: 'owner-store-settings-panel',
@@ -6356,6 +6381,7 @@
             if (tab === 'stock') renderOwnerStockManager();
             if (tab === 'reports') renderActiveReportTable();
             if (tab === 'orders') { try { renderShiftOpenBanner(); } catch (e) {} }
+            if (tab === 'wait') { try { renderWaitList(); } catch (e) {} }
             if (tab === 'settings') {
                 updatePasscodeRoleUi();
                 switchSettingsSubTab('basic');
@@ -9550,6 +9576,8 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !perms.includes(k));
             });
+            const waitTab = document.getElementById('owner-tab-wait');
+            if (waitTab) waitTab.classList.toggle('hidden', !perms.includes('orders'));
             const logTab = document.getElementById('owner-tab-log');
             if (logTab) logTab.classList.toggle('hidden', !(perms.includes('settings') || perms.includes('reports')));
             const staffCard = document.getElementById('cfg-card-staff');
@@ -9802,6 +9830,72 @@
             logAudit('支出', `${note} $${amount}`, window.currentOperator || '');
             showToast(`已記錄支出 $${amount}`);
         };
+
+        // ===== 🎫 候號叫號 =====
+        const WAIT_KEY = 'xinyue_waitlist';
+        const WAIT_SEQ_KEY = 'xinyue_wait_seq';
+        function getWaitList() {
+            try { return JSON.parse(localStorage.getItem(WAIT_KEY) || '[]'); } catch (e) { return []; }
+        }
+        function saveWaitList(arr) {
+            try { localStorage.setItem(WAIT_KEY, JSON.stringify(arr.slice(-100))); } catch (e) {}
+        }
+        window.renderWaitList = function () {
+            const box = document.getElementById('wait-list');
+            if (!box) return;
+            const arr = getWaitList().filter(x => x.status !== 'done');
+            const current = getWaitList().filter(x => x.status === 'called').slice(-1)[0];
+            const curEl = document.getElementById('wait-current');
+            if (curEl) curEl.textContent = current ? `#${current.no} ${current.name || ''}` : '—';
+            box.innerHTML = arr.length ? arr.map(x => `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
+                <div><div class="font-bold text-cream-100">#${x.no} ${x.name || '客人'} <span class="text-[12px] text-cream-200/60">${x.party ? x.party + ' 人' : ''} ${x.phone || ''}</span></div>
+                <div class="text-[12px] text-cream-200/60">${new Date(x.createdAt).toLocaleTimeString('zh-TW', { hour12: false })} · ${x.status === 'called' ? '已叫號' : '候號中'}</div></div>
+                <div class="flex gap-1 text-[12px]">
+                    <button onclick="callWait('${x.id}')" class="px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">叫號</button>
+                    <button onclick="doneWait('${x.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">完成</button>
+                    <button onclick="removeWait('${x.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">取消</button>
+                </div>
+            </div>`).join('') : '<div class="text-cream-200/50">目前沒有候號</div>';
+        };
+        window.addWaitEntry = function () {
+            const name = (document.getElementById('wait-name')?.value || '').trim();
+            const phone = (document.getElementById('wait-phone')?.value || '').trim();
+            const party = Number(document.getElementById('wait-party')?.value || 0);
+            if (!name && !phone) { showToast('請填姓名或手機'); return; }
+            const arr = getWaitList();
+            const seq = (Number(localStorage.getItem(WAIT_SEQ_KEY)) || 0) + 1;
+            localStorage.setItem(WAIT_SEQ_KEY, String(seq));
+            arr.push({ id: 'w' + Date.now(), no: seq, name, phone, party, createdAt: Date.now(), status: 'waiting' });
+            saveWaitList(arr);
+            document.getElementById('wait-name').value = '';
+            document.getElementById('wait-phone').value = '';
+            document.getElementById('wait-party').value = '';
+            renderWaitList();
+            showToast(`已加入候號 #${seq}`);
+        };
+        window.callWait = function (id) {
+            const arr = getWaitList();
+            arr.forEach(x => { if (x.status === 'called') x.status = 'waiting'; });
+            const w = arr.find(x => x.id === id);
+            if (!w) return;
+            w.status = 'called';
+            w.calledAt = Date.now();
+            saveWaitList(arr);
+            renderWaitList();
+            showToast(`📣 叫號 #${w.no} ${w.name || ''}`);
+        };
+        window.doneWait = function (id) {
+            const arr = getWaitList();
+            const w = arr.find(x => x.id === id);
+            if (w) w.status = 'done';
+            saveWaitList(arr);
+            renderWaitList();
+        };
+        window.removeWait = function (id) {
+            saveWaitList(getWaitList().filter(x => x.id !== id));
+            renderWaitList();
+        };
+        setInterval(() => { try { if (!document.getElementById('owner-wait-panel')?.classList.contains('hidden')) renderWaitList(); } catch (e) {} }, 5000);
 
         window.openShiftClose = function () {
             const m = document.getElementById('shift-close-modal');
