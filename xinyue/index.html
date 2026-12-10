@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="昕悅接單後台">
+    <meta name="apple-mobile-web-app-title" content="創峰接單後台">
     <meta name="theme-color" content="#33060a">
     <link id="pwa-manifest-link" rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <title>昕悅早午餐 Xin Yue Brunch | 新鮮食材．用心製作</title>
+    <title>創峰示範店 Chuang Feng Demo | 新鮮食材．用心製作</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
@@ -227,10 +227,10 @@
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1">
-                        <span id="header-store-name" class="font-serif font-bold text-base sm:text-2xl tracking-wider sm:tracking-widest text-cream-50 leading-none whitespace-nowrap truncate">昕悅早午餐</span>
+                        <span id="header-store-name" class="font-serif font-bold text-base sm:text-2xl tracking-wider sm:tracking-widest text-cream-50 leading-none whitespace-nowrap truncate">創峰示範店</span>
                         <span class="hidden sm:inline text-gold-400 text-[13px]">♡</span>
                     </div>
-                    <span id="header-store-en" class="hidden sm:block font-handwriting text-gold-400 text-lg tracking-widest leading-none mt-1">Xin Yue Brunch</span>
+                    <span id="header-store-en" class="hidden sm:block font-handwriting text-gold-400 text-lg tracking-widest leading-none mt-1">Chuang Feng Demo</span>
                 </div>
             </a>
 
@@ -338,6 +338,14 @@
                         <button type="button" onclick="resumeOrdering()" id="btn-resume-ordering" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-black">▶️ 恢復接單</button>
                     </div>
                 </div>
+                <div id="shift-open-banner" class="hidden p-4 rounded-2xl bg-amber-50 border-2 border-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-amber-900">🔓 今日尚未開班</div>
+                        <p class="text-[13px] text-amber-800/80">請先輸入錢箱起始金額，當班結帳的現金盤點才會正確。</p>
+                    </div>
+                    <button type="button" onclick="openShiftOpenModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-wine-950 text-[13px] font-black">開班填起始金額</button>
+                </div>
+
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                     <div class="p-3.5 sm:p-4 rounded-2xl bg-wine-900/70 border border-gold-400/30">
                         <span class="text-[13px] text-cream-200/70 block">待處理新訂單</span>
@@ -538,6 +546,9 @@
                         <button onclick="switchReportType('txSummary')" id="rep-tab-txSummary" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">交易匯總</button>
                         <button onclick="switchReportType('attendance')" id="rep-tab-attendance" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">打卡記錄</button>
                         <button onclick="switchReportType('invoices')" id="rep-tab-invoices" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">統一發票明細</button>
+                        <button onclick="switchReportType('paymentTypes')" id="rep-tab-paymentTypes" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">付款類型分析</button>
+                        <button onclick="switchReportType('staffSales')" id="rep-tab-staffSales" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">員工銷售排行</button>
+                        <button onclick="switchReportType('voids')" id="rep-tab-voids" class="px-3.5 py-2 rounded-xl text-[13px] font-medium bg-wine-950 text-cream-200 border border-gold-400/30 whitespace-nowrap">作廢清單</button>
                     </div>
                 </div>
 
@@ -658,6 +669,13 @@
                     <div id="ingredient-list" class="space-y-2 text-[13px] max-h-64 overflow-y-auto"></div>
                     <div class="text-[12px] font-bold text-cream-200/70 pt-1">最近進貨／盤點紀錄</div>
                     <div id="inventory-log-list" class="space-y-1 text-[12px] max-h-32 overflow-y-auto"></div>
+                    <div class="flex flex-wrap gap-2 text-[12px] font-bold pt-1">
+                        <button type="button" onclick="createPurchaseOrder()" class="px-2 py-1.5 rounded-lg bg-emerald-700 text-white">＋ 進貨單</button>
+                        <button type="button" onclick="createReturnOrder()" class="px-2 py-1.5 rounded-lg bg-rose-700 text-white">↩ 退貨單</button>
+                        <button type="button" onclick="createStockCount()" class="px-2 py-1.5 rounded-lg bg-indigo-700 text-white">📋 盤點單</button>
+                        <button type="button" onclick="exportInventoryCsv()" class="px-2 py-1.5 rounded-lg bg-white/10 border border-gold-400/30 text-cream-100">⬇️ 庫存 CSV</button>
+                    </div>
+                    <div id="purchase-record-list" class="space-y-1 text-[12px] max-h-40 overflow-y-auto"></div>
                     <div class="pt-2 border-t border-white/10 space-y-2">
                         <div class="text-[13px] font-bold text-cream-200">菜單配方（售出一份扣多少原物料）</div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
@@ -1163,7 +1181,7 @@
                                 <div class="p-2.5 rounded-xl bg-cream-100 border border-cream-200 font-mono text-[13px] text-stone-600 break-all" id="qr-target-url-display"></div>
                             </div>
                             <div class="md:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-white border-2 border-gold-400/60 shadow-xs text-center">
-                                <span id="qr-preview-store" class="font-serif font-bold text-wine-900 text-[15px]">昕悅早午餐</span>
+                                <span id="qr-preview-store" class="font-serif font-bold text-wine-900 text-[15px]">創峰示範店</span>
                                 <span id="qr-preview-table" class="font-serif font-black text-wine-800 text-xl my-1">1號桌</span>
                                 <img id="qr-preview-img" src="" alt="桌號 QR Code" class="w-36 h-36 rounded-lg border border-cream-200 my-1">
                                 <span class="text-[13px] text-stone-500 mt-1">📱 手機掃碼立即點餐</span>
@@ -1392,7 +1410,7 @@
                                 <div class="text-center pb-5 mb-5 border-b border-wine-800/15">
                                     <span class="text-gold-600 text-[13px] tracking-[0.25em] uppercase block mb-1">Welcome</span>
                                     <h2 id="card-store-name" class="font-serif text-2xl sm:text-3xl font-black text-wine-900 tracking-wider">
-                                        昕悅早午餐 <span class="text-wine-700 text-xl">♡</span>
+                                        創峰示範店 <span class="text-wine-700 text-xl">♡</span>
                                     </h2>
                                     <p class="text-[13px] text-wine-800/75 mt-1 tracking-widest">美味．用心．每一天</p>
                                 </div>
@@ -1484,7 +1502,7 @@
                 <div class="bg-[#fffcf7] rounded-3xl p-6 sm:p-8 mb-8 border-2 border-gold-400 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
                         <span class="text-gold-600 text-[13px] font-bold tracking-widest uppercase block mb-1">✦ XIN YUE BRUNCH MENU</span>
-                        <h2 id="menu-section-title" class="font-serif text-2xl sm:text-4xl font-black text-wine-900 tracking-wide">昕悅早午餐．職人全菜單</h2>
+                        <h2 id="menu-section-title" class="font-serif text-2xl sm:text-4xl font-black text-wine-900 tracking-wide">創峰示範店．職人全菜單</h2>
                         <p class="text-[13px] sm:text-[15px] text-wine-800/75 mt-1.5">點擊「+」或規格按鈕即可加入點餐單，支援內用桌號與外帶預訂</p>
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
@@ -1571,7 +1589,7 @@
                         <div class="flex items-center gap-3.5">
                             <div id="footer-logo-char" class="w-11 h-11 rounded-full bg-wine-800 text-cream-50 flex items-center justify-center font-serif font-bold text-xl border-2 border-gold-400">昕</div>
                             <div>
-                                <span id="footer-store-name" class="font-serif font-bold text-2xl tracking-wider text-cream-50 block">昕悅早午餐 ♡</span>
+                                <span id="footer-store-name" class="font-serif font-bold text-2xl tracking-wider text-cream-50 block">創峰示範店 ♡</span>
                                 <span class="font-handwriting text-gold-400 text-xl">Good Food, Better Mood</span>
                             </div>
                         </div>
@@ -1626,7 +1644,7 @@
                 </div>
 
                 <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-[13px] text-cream-200/50 gap-4">
-                    <p>© 2026 <span id="copyright-store-name">昕悅早午餐 Xin Yue Brunch</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.10.0</span></p>
+                    <p>© 2026 <span id="copyright-store-name">創峰示範店 Chuang Feng Demo</span>. All Rights Reserved. <span class="ml-1.5 px-2 py-0.5 rounded bg-wine-900 text-gold-400/80 font-mono text-[12px]">v3.10.0</span></p>
                     <div class="flex items-center gap-4">
                         <span class="tracking-widest text-gold-400/70">FRESH / BRUNCH / GOOD MOOD ♡</span>
                         <button onclick="openOwnerLoginModal()" class="px-3 py-1 rounded-full bg-wine-900/80 hover:bg-wine-800 text-cream-200/70 hover:text-gold-400 border border-wine-700/60 transition flex items-center gap-1">
@@ -2662,6 +2680,7 @@
                 cancelReason: '',
                 createdAt: Date.now(),
                 storeId: STORE_ID,
+                operator: window.currentOperator || '',
                 timeString: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
             };
 
@@ -2793,15 +2812,16 @@
         };
         setInterval(() => { try { window.renderPendingBar(); } catch (e) {} }, 10000);
         setTimeout(() => { try { window.renderPendingBar(); } catch (e) {} }, 2000);
+        setTimeout(() => { try { window.renderShiftOpenBanner(); } catch (e) {} }, 2500);
 
         window.updateOrderStatus = async function(orderId, newStatus, cancelReason = '') {
             const targetOrder = allCloudOrders.find(o => o.id === orderId);
             if (!isFirebaseConfigured || !db || !currentUser) {
-                if (targetOrder) { targetOrder.status = newStatus; if (newStatus === 'cancelled') targetOrder.cancelReason = cancelReason; }
+                if (targetOrder) { targetOrder.status = newStatus; if (newStatus === 'cancelled') { targetOrder.cancelReason = cancelReason; targetOrder.cancelBy = window.currentOperator || ''; } }
                 if (window.renderOwnerOrders) window.renderOwnerOrders(allCloudOrders);
             } else {
                 const updateData = { status: newStatus };
-                if (newStatus === 'cancelled') updateData.cancelReason = cancelReason;
+                if (newStatus === 'cancelled') { updateData.cancelReason = cancelReason; updateData.cancelBy = window.currentOperator || ''; }
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), updateData);
             }
             if (newStatus === 'preparing' && targetOrder && !printedOrderIdsSet.has(orderId) && window.shouldAutoPrintOrder && window.shouldAutoPrintOrder(targetOrder, 'accept')) {
@@ -2880,6 +2900,30 @@
         }
         window.getDispatchWorkerUrl = getDispatchWorkerUrl;
 
+        // 本店派車金鑰狀態：沒有自己的金鑰就不能派車（系統不代墊）
+        window.refreshDispatchKeyStatus = async function() {
+            const box = document.getElementById('dispatch-key-chips');
+            const url = getDispatchWorkerUrl();
+            if (!box) return;
+            if (!url) {
+                box.innerHTML = '<span class="text-rose-700 font-bold">尚未設定派車伺服器網址</span>';
+                return;
+            }
+            box.innerHTML = '<span class="text-stone-500">檢查中…</span>';
+            try {
+                const storeId = window.STORE_ID || STORE_ID;
+                const res = await fetch(url + '/store/key-status?storeId=' + encodeURIComponent(storeId));
+                const data = await res.json();
+                const chip = (on, label) => `<span class="px-2 py-0.5 rounded-full font-bold border ${on ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-stone-100 text-stone-500 border-stone-300'}">${on ? '✅' : '⚪'} ${label}</span>`;
+                const fallback = data.globalFallback
+                    ? '<span class="px-2 py-0.5 rounded-full text-[12px] font-bold bg-amber-50 text-amber-800 border border-amber-300">⚠️ 共用帳號代墊：開啟</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">🛡️ 共用帳號代墊：關閉</span>';
+                box.innerHTML = chip(data.lalamove, 'Lalamove') + chip(data.uberDirect, 'Uber Direct') + fallback;
+            } catch (e) {
+                box.innerHTML = '<span class="text-rose-700">檢查失敗：' + e.message + '</span>';
+            }
+        };
+
         // 依店家設定決定叫車平台：Uber Direct 優先（有開才用），否則 Lalamove
         function getDispatchProvider() {
             const p = window.storeProfileState || {};
@@ -2913,7 +2957,12 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!data.ok) {
-                    window.showToast('試算失敗：' + (data.error || ('HTTP ' + res.status)));
+                    if (data.code === 'STORE_KEY_MISSING') {
+                        window.showToast('🔑 這家店還沒綁定外送帳號，請先用自己的 Lalamove／Uber Direct 金鑰（系統不代墊）');
+                        if (window.refreshDispatchKeyStatus) window.refreshDispatchKeyStatus();
+                    } else {
+                        window.showToast('試算失敗：' + (data.error || ('HTTP ' + res.status)));
+                    }
                     return null;
                 }
                 const storeFee = Number((window.storeProfileState || {}).deliveryBaseFee ?? 75);
@@ -2963,6 +3012,9 @@
                 if (!data.ok) {
                     if (data.code === 'NO_KEY') {
                         window.showToast(`⚠️ ${data.error}（可請總部在後台填入 ${providerLabel} 金鑰）`);
+                    } else if (data.code === 'STORE_KEY_MISSING') {
+                        window.showToast('🔑 這家店還沒綁定外送帳號：請先用自己的 Lalamove／Uber Direct 金鑰，系統不代墊運費');
+                        if (window.refreshDispatchKeyStatus) window.refreshDispatchKeyStatus();
                     } else {
                         window.showToast('叫司機失敗：' + (data.error || ('HTTP ' + res.status)));
                     }
@@ -3300,8 +3352,8 @@
 
         const INITIAL_DEFAULT_MENU_DATA = JSON.parse(JSON.stringify(menuData));
         const INITIAL_DEFAULT_STORE_PROFILE = {
-            storeName: '昕悅早午餐',
-            storeEn: 'Xin Yue Brunch',
+            storeName: '創峰示範店',
+            storeEn: 'Chuang Feng Demo',
             hours: '05:30 - 12:00',
             closedDaysText: '每週一公休',
             closedWeekdays: [1],
@@ -3314,7 +3366,7 @@
             igUrl: '',
             googleReviewUrl: '',
             reviewTemplatesText: '',
-            bankName: '822 中國信託 (昕悅早午餐)',
+            bankName: '822 中國信託 (創峰示範店)',
             bankAccount: '000-1234567890',
             announcementActive: false,
             announcementText: '',
@@ -3769,6 +3821,17 @@
                             </div>
                         </div>
 
+                        <div class="mt-3 p-3 rounded-2xl bg-cream-100 border border-cream-300 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[13px] font-bold text-wine-900">🔑 本店派車金鑰狀態（用自己的帳號，不共用、不代墊）</span>
+                                <button type="button" onclick="refreshDispatchKeyStatus()" class="px-3 py-1.5 rounded-lg bg-wine-900 hover:bg-wine-800 text-cream-100 text-[12px] font-bold transition">重新檢查</button>
+                            </div>
+                            <div id="dispatch-key-chips" class="flex flex-wrap gap-1.5 text-[13px]">
+                                <span class="text-stone-500">尚未檢查，按右邊「重新檢查」</span>
+                            </div>
+                            <p class="text-[12px] text-stone-500 leading-relaxed">沒綁定就無法派車。請店家先用自己的 Lalamove／Uber Direct 帳號申請，再由總部綁定；系統不會拿共用帳號代墊運費。</p>
+                        </div>
+
                         <div id="integration-health-panel" class="hidden mt-2 p-3 rounded-2xl bg-sky-50 border border-sky-300 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[13px] font-bold text-sky-950">🔌 整合伺服器連線狀態</span>
@@ -3893,7 +3956,7 @@
             const logoChar = (p.storeName || '昕').charAt(0);
             ['brand-logo-char', 'footer-logo-char'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = logoChar; });
 
-            const titleName = (p.storeName || '昕悅早午餐').trim();
+            const titleName = (p.storeName || '創峰示範店').trim();
             const titleEn = (p.storeEn || '').replace(/\s+/g, ' ').trim();
             document.title = `${titleName}${titleEn ? ' ' + titleEn : ''} | 新鮮食材．用心製作`;
             const homeScreenTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
@@ -4481,8 +4544,8 @@
             }
             const selectedWeekdays = [0, 1, 2, 3, 4, 5, 6].filter(d => document.getElementById(`cfg-closed-day-${d}`)?.checked);
             const updatedProfile = Object.assign({}, window.storeProfileState, {
-                storeName: document.getElementById('cfg-store-name')?.value.trim() || '昕悅早午餐',
-                storeEn: document.getElementById('cfg-store-en')?.value.trim() || 'Xin Yue Brunch',
+                storeName: document.getElementById('cfg-store-name')?.value.trim() || '創峰示範店',
+                storeEn: document.getElementById('cfg-store-en')?.value.trim() || 'Chuang Feng Demo',
                 hours: document.getElementById('cfg-store-hours')?.value.trim() || '05:30 - 12:00',
                 phone: document.getElementById('cfg-store-phone')?.value.trim() || '03-5262699',
                 address: document.getElementById('cfg-store-address')?.value.trim() || '新竹市西門街266號',
@@ -4948,7 +5011,7 @@
 
             const kitchenLines = [
                 dLine,
-                `${p.storeName || '昕悅早午餐'} - 【第1聯：廚房製作單】`,
+                `${p.storeName || '創峰示範店'} - 【第1聯：廚房製作單】`,
                 payBanner,
                 dLine,
                 `單號：#${order.orderNumber || '---'}   【${order.diningType || '內用'}${order.tableNumber ? ' ' + order.tableNumber : ''}】`,
@@ -4971,7 +5034,7 @@
             if (copies >= 2) {
                 const counterLines = [
                     dLine,
-                    `${p.storeName || '昕悅早午餐'} - 【第2聯：櫃檯核對單】`,
+                    `${p.storeName || '創峰示範店'} - 【第2聯：櫃檯核對單】`,
                     payBanner,
                     dLine,
                     `單號：#${order.orderNumber || '---'}   【${order.diningType || '內用'}${order.tableNumber ? ' ' + order.tableNumber : ''}】`,
@@ -4998,7 +5061,7 @@
             if (copies >= 3) {
                 const customerLines = [
                     dLine,
-                    `${p.storeName || '昕悅早午餐'} - 【顧客取餐號碼單】`,
+                    `${p.storeName || '創峰示範店'} - 【顧客取餐號碼單】`,
                     dLine,
                     `您的取餐編號：  # ${order.orderNumber || '---'}`,
                     `用餐方式：${order.diningType || '內用'}${order.tableNumber ? ' (' + order.tableNumber + ')' : ''}`,
@@ -5046,7 +5109,7 @@
 
             const slip1Html = `
                 <div class="slip">
-                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '昕悅早午餐'} · 【第1聯：廚房製作單】</div>
+                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '創峰示範店'} · 【第1聯：廚房製作單】</div>
                     ${payBannerHtml}
                     <div class="center" style="font-size:32px;font-weight:900;letter-spacing:1px;line-height:1.1;">#${order.orderNumber || '---'}</div>
                     <div class="center" style="font-size:19px;font-weight:900;margin-top:3px;">${order.diningType || '內用'}${order.tableNumber ? ' · ' + order.tableNumber : ''}</div>
@@ -5062,7 +5125,7 @@
 
             const slip2Html = copies >= 2 ? `
                 <div class="slip page-break">
-                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '昕悅早午餐'} · 【第2聯：櫃檯核對單】</div>
+                    <div class="center" style="font-size:13px;font-weight:bold;">${p.storeName || '創峰示範店'} · 【第2聯：櫃檯核對單】</div>
                     ${payBannerHtml}
                     <div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:900;">
                         <span style="font-size:24px;">#${order.orderNumber || '---'}</span>
@@ -5089,7 +5152,7 @@
 
             const slip3Html = copies >= 3 ? `
                 <div class="slip page-break" style="text-align:center;">
-                    <div style="font-size:14px;font-weight:bold;">${p.storeName || '昕悅早午餐'}</div>
+                    <div style="font-size:14px;font-weight:bold;">${p.storeName || '創峰示範店'}</div>
                     <div style="font-size:12px;font-weight:bold;margin-top:2px;">【顧客取餐號碼單】</div>
                     <div class="dhr"></div>
                     <div style="font-size:13px;font-weight:bold;">您的取餐號碼</div>
@@ -5632,7 +5695,7 @@
             const imgEl = document.getElementById('qr-preview-img');
             const urlEl = document.getElementById('qr-target-url-display');
 
-            if (storeEl) storeEl.textContent = window.storeProfileState?.storeName || '昕悅早午餐';
+            if (storeEl) storeEl.textContent = window.storeProfileState?.storeName || '創峰示範店';
             if (tableEl) tableEl.textContent = label || '1號桌';
             if (imgEl) {
                 imgEl.onerror = function () {
@@ -5646,7 +5709,7 @@
 
         window.printTableQrCard = function() {
             const label = (document.getElementById('qr-table-label-input')?.value || '1號桌').trim();
-            const storeName = window.storeProfileState?.storeName || '昕悅早午餐';
+            const storeName = window.storeProfileState?.storeName || '創峰示範店';
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
             const targetUrl = `${baseUrl}?table=${encodeURIComponent(label)}`;
             const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(targetUrl)}`;
@@ -5708,7 +5771,7 @@
             const p = window.storeProfileState || {};
             const targetUrl = (p.googleReviewUrl && p.googleReviewUrl.trim())
                 ? p.googleReviewUrl.trim()
-                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.storeName || '昕悅早午餐'} ${p.address || ''}`)}`;
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.storeName || '創峰示範店'} ${p.address || ''}`)}`;
 
             showToast('⭐ 好評文字已複製！開啟 Google 評論頁後貼上並給 5 顆星即可');
             setTimeout(() => window.open(targetUrl, '_blank', 'noopener,noreferrer'), 350);
@@ -6269,6 +6332,7 @@
             });
             if (tab === 'stock') renderOwnerStockManager();
             if (tab === 'reports') renderActiveReportTable();
+            if (tab === 'orders') { try { renderShiftOpenBanner(); } catch (e) {} }
             if (tab === 'settings') {
                 updatePasscodeRoleUi();
                 switchSettingsSubTab('basic');
@@ -7575,7 +7639,7 @@
 
         function switchReportType(type) {
             activeReportType = type;
-            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices', 'attendance'].forEach(t => {
+            ['itemSales', 'hourlySales', 'txDetails', 'inventory', 'txSummary', 'invoices', 'attendance', 'paymentTypes', 'staffSales', 'voids'].forEach(t => {
                 const btn = document.getElementById(`rep-tab-${t}`);
                 if (btn) btn.className = t === type
                     ? 'px-3.5 py-2 rounded-xl text-[13px] font-bold bg-cream-100 text-wine-950 whitespace-nowrap'
@@ -7622,6 +7686,52 @@
                     return [r.date || localDateStr(inT), r.op || '未指定', fmtTimeOnly(r.inAt), outT ? fmtTimeOnly(r.outAt) : '-', dur];
                 });
                 return { title: '打卡記錄表', headers: ['日期', '操作者', '上班', '下班', '工時（小時）'], rows };
+            }
+
+            if (activeReportType === 'paymentTypes') {
+                const map = {};
+                orders.forEach(o => {
+                    const k = o.paymentMethod || 'counter';
+                    const rec = map[k] || (map[k] = { count: 0, rev: 0 });
+                    rec.count += 1;
+                    rec.rev += Number(o.totalPrice || 0);
+                });
+                const totalRev = Object.values(map).reduce((s, r) => s + r.rev, 0);
+                const labelOf = (k) => {
+                    if (k === 'platform_paid') return '外送平台';
+                    if (k === 'transfer') return '線上轉帳';
+                    if (k === 'counter') return '現金／櫃檯';
+                    if (typeof THIRD_PARTY_PAY_METHODS !== 'undefined' && THIRD_PARTY_PAY_METHODS.includes(k)) return (PAYMENT_METHOD_META[k] && PAYMENT_METHOD_META[k].title) || k;
+                    return k || '其他';
+                };
+                const rows = Object.entries(map).sort((a, b) => b[1].rev - a[1].rev)
+                    .map(([k, v]) => [labelOf(k), v.count, `$${v.rev.toLocaleString()}`, totalRev ? ((v.rev / totalRev) * 100).toFixed(1) + '%' : '0%']);
+                return { title: '付款類型分析表', headers: ['付款方式', '筆數', '金額', '占比'], rows };
+            }
+
+            if (activeReportType === 'staffSales') {
+                const map = {};
+                validOrders.forEach(o => {
+                    const k = o.operator || '未指定';
+                    const rec = map[k] || (map[k] = { count: 0, rev: 0 });
+                    rec.count += 1;
+                    rec.rev += Number(o.totalPrice || 0);
+                });
+                const rows = Object.entries(map).sort((a, b) => b[1].rev - a[1].rev)
+                    .map(([k, v]) => [k, v.count, `$${v.rev.toLocaleString()}`, `$${Math.round(v.rev / Math.max(1, v.count))}`]);
+                return { title: '員工銷售排行', headers: ['操作者', '筆數', '營業額', '客單價'], rows };
+            }
+
+            if (activeReportType === 'voids') {
+                const rows = orders.filter(o => o.status === 'cancelled').map(o => [
+                    new Date(o.createdAt || Date.now()).toLocaleString('zh-TW'),
+                    `#${o.orderNumber}`,
+                    o.customerName || '-',
+                    `$${o.totalPrice || 0}`,
+                    o.cancelReason || '-',
+                    o.cancelBy || o.operator || '未指定'
+                ]);
+                return { title: '作廢清單', headers: ['時間', '訂單', '顧客', '金額', '原因', '作廢人'], rows };
             }
 
             if (activeReportType === 'txDetails') {
@@ -7916,7 +8026,7 @@
                 const manifestLink = document.getElementById('pwa-manifest-link');
                 if (!manifestLink) return;
                 const p = window.storeProfileState || {};
-                const storeName = (p.storeName || '昕悅早午餐').trim();
+                const storeName = (p.storeName || '創峰示範店').trim();
                 const baseUrl = window.location.href.split('?')[0].replace(/\/+$/, '');
                 const logoChar = storeName.charAt(0) || '昕';
 
@@ -8187,6 +8297,8 @@
                 window.inventoryLogsCache = logsData.logs || [];
                 const schData = await getToolsDoc('schedule');
                 toolsData.schedule = schData.entries || [];
+                const poData = await getToolsDoc('purchaseOrders');
+                toolsData.purchaseOrders = poData.orders || [];
                 toolsData.members = m.members || [];
                 toolsData.coupons = c.coupons || [];
                 toolsData.ingredients = inv.ingredients || [];
@@ -8204,6 +8316,7 @@
             fillScheduleStaff();
             renderSchedule();
             renderInventoryLogs();
+            renderPurchaseRecords();
             fillCouponItems();
             const bd = (() => {
                 const d = new Date();
@@ -8530,6 +8643,84 @@
             renderIngredients();
             fillRecipeSelects();
             renderRecipes();
+        };
+        async function savePurchaseRecord(rec) {
+            const data = await getToolsDoc('purchaseOrders');
+            const arr = (data.orders || []).slice(-199);
+            arr.push(Object.assign({ at: Date.now() }, rec));
+            await saveToolsDoc('purchaseOrders', { orders: arr });
+            toolsData.purchaseOrders = arr;
+            renderPurchaseRecords();
+        }
+        window.renderPurchaseRecords = function () {
+            const box = document.getElementById('purchase-record-list');
+            if (!box) return;
+            const arr = (toolsData.purchaseOrders || []).slice(-20).reverse();
+            box.innerHTML = arr.length ? arr.map(r => {
+                const label = r.type === 'purchase' ? '進貨' : r.type === 'return' ? '退貨' : '盤點';
+                return `<div class="text-cream-200/60">${new Date(r.at).toLocaleString('zh-TW', { hour12: false })} · ${label} · ${r.itemName} ${r.qty >= 0 ? '+' : ''}${r.qty}${r.supplier ? ' · ' + r.supplier : ''}${r.note ? ' · ' + r.note : ''}</div>`;
+            }).join('') : '<div class="text-cream-200/40">尚無進貨／退貨紀錄</div>';
+        };
+        window.createPurchaseOrder = async function () {
+            if (!(toolsData.ingredients || []).length) { showToast('請先建立原物料'); return; }
+            const supplier = prompt('廠商名稱', '') || '';
+            const itemName = prompt('進貨品項（現有：' + toolsData.ingredients.map(g => g.name).join('、') + '）', '');
+            if (!itemName) return;
+            const g = toolsData.ingredients.find(x => x.name === itemName.trim());
+            if (!g) { showToast('找不到這個原物料'); return; }
+            const qty = Number(prompt('進貨數量', '10') || 0);
+            if (!qty) return;
+            const cost = Number(prompt('單位成本', String(g.cost || 0)) || 0);
+            g.stock = Number(g.stock || 0) + qty;
+            if (cost > 0) g.cost = cost;
+            await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await savePurchaseRecord({ type: 'purchase', itemName: g.name, qty, supplier, cost });
+            await appendInventoryLog({ type: 'purchase', name: g.name, qty, note: supplier ? '廠商 ' + supplier : '' });
+            renderIngredients();
+            showToast('已建立進貨單並更新庫存');
+        };
+        window.createReturnOrder = async function () {
+            if (!(toolsData.ingredients || []).length) { showToast('請先建立原物料'); return; }
+            const supplier = prompt('廠商名稱', '') || '';
+            const itemName = prompt('退貨品項（現有：' + toolsData.ingredients.map(g => g.name).join('、') + '）', '');
+            if (!itemName) return;
+            const g = toolsData.ingredients.find(x => x.name === itemName.trim());
+            if (!g) { showToast('找不到這個原物料'); return; }
+            const qty = Number(prompt('退貨數量（正數）', '1') || 0);
+            if (!qty) return;
+            g.stock = Math.max(0, Number(g.stock || 0) - qty);
+            await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await savePurchaseRecord({ type: 'return', itemName: g.name, qty: -qty, supplier });
+            await appendInventoryLog({ type: 'return', name: g.name, qty: -qty, note: supplier ? '廠商 ' + supplier : '' });
+            renderIngredients();
+            showToast('已建立退貨單並扣回庫存');
+        };
+        window.createStockCount = async function () {
+            if (!(toolsData.ingredients || []).length) { showToast('請先建立原物料'); return; }
+            const itemName = prompt('盤點品項（現有：' + toolsData.ingredients.map(g => g.name).join('、') + '）', '');
+            if (!itemName) return;
+            const g = toolsData.ingredients.find(x => x.name === itemName.trim());
+            if (!g) { showToast('找不到這個原物料'); return; }
+            const actual = Number(prompt(`「${g.name}」實際盤點數量（系統 ${g.stock}）`, String(g.stock || 0)) || 0);
+            const diff = actual - Number(g.stock || 0);
+            g.stock = actual;
+            await saveToolsDoc('inventory', { ingredients: toolsData.ingredients, recipes: toolsData.recipes });
+            await savePurchaseRecord({ type: 'count', itemName: g.name, qty: diff, note: `盤點差異 ${diff >= 0 ? '+' : ''}${diff}` });
+            await appendInventoryLog({ type: 'count', name: g.name, qty: actual, note: `盤點差異 ${diff >= 0 ? '+' : ''}${diff}` });
+            renderIngredients();
+            showToast(`已建立盤點單，差異 ${diff >= 0 ? '+' : ''}${diff}`);
+        };
+        window.exportInventoryCsv = function () {
+            const arr = toolsData.ingredients || [];
+            if (!arr.length) { showToast('尚無原物料'); return; }
+            const lines = ['原物料,單位,庫存,單位成本,庫存金額,低庫存警示'];
+            arr.forEach(g => lines.push(`${g.name},${g.unit || ''},${g.stock || 0},${g.cost || 0},${(Number(g.stock || 0) * Number(g.cost || 0)).toFixed(0)},${g.minStock || 0}`));
+            const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `庫存清單_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
         };
         window.fillRecipeSelects = function () {
             const itemSel = document.getElementById('recipe-item');
@@ -9476,6 +9667,41 @@
         function shiftTime(ts) {
             return new Date(ts).toLocaleString('zh-TW', { hour12: false });
         }
+        window.isShiftOpenedToday = function () {
+            try { return localStorage.getItem('xinyue_shift_opened_date') === localDateStr(); } catch (e) { return false; }
+        };
+        window.renderShiftOpenBanner = function () {
+            const el = document.getElementById('shift-open-banner');
+            if (!el) return;
+            el.classList.toggle('hidden', window.isShiftOpenedToday());
+        };
+        window.openShiftOpenModal = function () {
+            const m = document.getElementById('shift-open-modal');
+            const i = document.getElementById('shift-open-float');
+            const s = shiftState();
+            if (i) i.value = s.openingFloat || '';
+            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        };
+        window.closeShiftOpenModal = function () {
+            const m = document.getElementById('shift-open-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        };
+        window.confirmShiftOpen = function () {
+            const amt = Number(document.getElementById('shift-open-float')?.value || 0);
+            const s = shiftState();
+            s.start = Date.now();
+            s.openingFloat = amt;
+            s.counted = 0;
+            s.opened = true;
+            saveShiftState(s);
+            try { localStorage.setItem('xinyue_shift_opened_date', localDateStr()); } catch (e) {}
+            window.closeShiftOpenModal();
+            window.renderShiftOpenBanner();
+            logAudit('開班', `錢箱起始金額 $${amt}`, window.currentOperator || '');
+            showToast(`🔓 已開班，起始金額 $${amt}`);
+        };
+        setInterval(() => { try { window.renderShiftOpenBanner(); } catch (e) {} }, 30000);
+
         window.openShiftClose = function () {
             const m = document.getElementById('shift-close-modal');
             if (!m) return;
@@ -9750,6 +9976,19 @@
                 <button type="button" onclick="flushPendingOrders()" class="px-2 py-1 rounded bg-wine-900 text-cream-50">補送</button>
                 <button type="button" onclick="discardPendingOrders()" class="px-2 py-1 rounded bg-white/60">清除</button>
             </span>
+        </div>
+    </div>
+
+    <!-- 🔓 開班 -->
+    <div id="shift-open-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-wine-950/80 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#fffcf7] text-wine-950 p-6 space-y-3 shadow-2xl">
+            <h3 class="font-serif text-lg font-bold">🔓 開班</h3>
+            <p class="text-[13px] text-stone-600">請輸入錢箱起始金額（零用金），關班時會用這個金額計算應有現金。</p>
+            <input type="number" id="shift-open-float" placeholder="例如 2000" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-100 border border-cream-300">
+            <div class="grid grid-cols-2 gap-2 text-[13px] font-bold">
+                <button type="button" onclick="closeShiftOpenModal()" class="py-2.5 rounded-xl bg-white border border-stone-300 text-stone-600">取消</button>
+                <button type="button" onclick="confirmShiftOpen()" class="py-2.5 rounded-xl bg-amber-500 text-wine-950">確認開班</button>
+            </div>
         </div>
     </div>
 
