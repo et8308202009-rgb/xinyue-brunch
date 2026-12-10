@@ -1,0 +1,17 @@
+{
+  "name": "接單管理 App",
+  "short_name": "接單",
+  "description": "店家線上點餐與接單營運管理 App（名稱會依後台店名自動更新）",
+  "start_url": "./?mode=owner",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f0508",
+  "theme_color": "#33060a",
+  "lang": "zh-TW",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

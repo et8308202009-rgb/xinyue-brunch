@@ -1,6 +1,13 @@
 _preview*.png
 給我填_*.txt
 
+# 正式站機密與本機登入狀態
+xinyue-live/.secrets.txt
+xinyue-live/.project-id
+.home/
+firebase-login-url.txt
+firebase-debug.log
+
 line-worker/.admin-token.tmp
 
 line-worker/.wrangler/
