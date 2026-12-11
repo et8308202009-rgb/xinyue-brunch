@@ -552,7 +552,7 @@
                     <div id="wait-list" class="space-y-2 text-[13px] max-h-[420px] overflow-y-auto"></div>
                 </div>
 
-                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-4">
+                <div id="reservation-card" class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-4">
                     <div>
                         <h3 class="font-serif text-lg font-bold text-gold-400">📅 預約管理</h3>
                         <p class="text-[13px] text-cream-200/70">電話或現場預約；時間到可一鍵加入候號。</p>
@@ -859,6 +859,21 @@
                         </select>
                     </label>
                     <button type="button" onclick="saveAppearance()" class="px-3 py-2 rounded-xl bg-wine-800 text-cream-50 text-[13px] font-bold">儲存外觀</button>
+                </div>
+
+                <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 space-y-2">
+                    <h4 class="font-bold text-[14px]">🔧 功能開關（關閉後店員與客人都看不到）</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[13px]">
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="wait" onchange="toggleFeature('wait', this.checked)" class="accent-emerald-600"> 候位叫號</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="reservation" onchange="toggleFeature('reservation', this.checked)" class="accent-emerald-600"> 預約管理</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="tables" onchange="toggleFeature('tables', this.checked)" class="accent-emerald-600"> 桌位配置</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="addons" onchange="toggleFeature('addons', this.checked)" class="accent-emerald-600"> 加價購</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="options" onchange="toggleFeature('options', this.checked)" class="accent-emerald-600"> 餐點選項（糖冰）</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="members" onchange="toggleFeature('members', this.checked)" class="accent-emerald-600"> 會員</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="inventory" onchange="toggleFeature('inventory', this.checked)" class="accent-emerald-600"> 庫存成本</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="invoice" onchange="toggleFeature('invoice', this.checked)" class="accent-emerald-600"> 電子發票</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="hr" onchange="toggleFeature('hr', this.checked)" class="accent-emerald-600"> 人事薪資</label>
+                    </div>
                 </div>
                 <div class="p-2 rounded-2xl bg-wine-900/80 border border-gold-400/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" onclick="switchSettingsSubTab('modes')" id="cfg-subtab-modes" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🎯 內用／外帶／外送</button>
@@ -2241,7 +2256,9 @@
             appId: "1:422971767605:web:f0678e61b023fc4ac56a7c"
         };
 
-        const STORE_ID = "xinyue-brunch";
+        const DEMO_MODE = /(?:^|[?&])demo=1(?:&|$)/.test(window.location.search) || window.location.pathname.indexOf('/demo') !== -1;
+        window.DEMO_MODE = DEMO_MODE;
+        const STORE_ID = DEMO_MODE ? "xinyue-demo" : "xinyue-brunch";
         window.STORE_ID = STORE_ID;
 
         // 【網域白名單】防止原始碼被複製到未授權網域盜用
@@ -2254,7 +2271,7 @@
         }
 
         const rawConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : MY_FIREBASE_CONFIG;
-        const isFirebaseConfigured = rawConfig && rawConfig.apiKey && !rawConfig.apiKey.includes("請貼上");
+        const isFirebaseConfigured = !DEMO_MODE && rawConfig && rawConfig.apiKey && !rawConfig.apiKey.includes("請貼上");
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'xinyue-brunch-prod';
 
         let db = null;
@@ -2562,7 +2579,7 @@
                     }
                 }
                 isInitialLoad = false;
-                const storeOrders = (orders || []).filter(o => !o.storeId || o.storeId === STORE_ID);
+                const storeOrders = (orders || []).filter(o => o.storeId === STORE_ID);
                 allCloudOrders = storeOrders;
                 if (window.renderOwnerOrders) window.renderOwnerOrders(storeOrders);
 
@@ -3605,6 +3622,7 @@
             addons: [],
             themeColor: '#5b1a1f',
             currency: 'TWD',
+            features: {},
             invoicePrefix: '',
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
@@ -4091,7 +4109,18 @@
         window.applyDynamicStoreProfile = function(data) {
             window.storeProfileState = Object.assign({}, window.storeProfileState, data || {});
             const p = window.storeProfileState;
-            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); if (window.applyAppearance) window.applyAppearance(); } catch (e) {} }, 0);
+            if (window.DEMO_MODE) {
+                p.storeName = '早午餐DEMO';
+                p.storeEn = 'Brunch DEMO';
+            } else if ((/DEMO/i.test(p.storeName || '') || p.storeName === '創峰示範店') && !sessionStorage.getItem('cf_name_fixed')) {
+                p.storeName = '昕悅早午餐';
+                p.storeEn = 'Xin Yue Brunch';
+                try { sessionStorage.setItem('cf_name_fixed', '1'); } catch (e) {}
+                if (window.saveDynamicStoreProfileToCloud) {
+                    setTimeout(() => { try { window.saveDynamicStoreProfileToCloud(p); } catch (e) {} }, 1200);
+                }
+            }
+            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); if (window.applyAppearance) window.applyAppearance(); if (window.applyFeatureToggles) window.applyFeatureToggles(); } catch (e) {} }, 0);
 
             const nameEls = ['header-store-name', 'card-store-name', 'footer-store-name', 'copyright-store-name'];
             nameEls.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.storeName; });
@@ -5986,6 +6015,7 @@
         window.renderAddonButtons = function () {
             const box = document.getElementById('addon-buttons');
             if (!box) return;
+            if (window.featureOn && !window.featureOn('addons')) { box.innerHTML = ''; return; }
             const arr = (window.storeProfileState && window.storeProfileState.addons) || [];
             box.innerHTML = arr.length ? `<div class="w-full text-[12px] font-bold text-stone-500">➕ 加價購</div>` + arr.map(a =>
                 `<button type="button" onclick="addAddonToCart('${String(a.name).replace(/'/g, "\\'")}', ${Number(a.price || 0)})" class="px-2.5 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 border border-cream-300 text-wine-900 text-[13px] font-bold">${a.name} +$${a.price}</button>`
@@ -6061,7 +6091,7 @@
 
         function addToCart(name, price) {
             const menuIt = findMenuItemByName(name);
-            if (menuIt && menuIt.optionsText) {
+            if (menuIt && menuIt.optionsText && (!window.featureOn || window.featureOn('options'))) {
                 openItemOptionModal(name, price);
                 return;
             }
@@ -6568,6 +6598,8 @@
         function switchOwnerTab(tab) {
             const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
             const perms = (window.currentRole || 'owner') === 'owner' ? ALL : (window.currentPermissions || ['orders', 'hr']);
+            const featureTabMap = { wait: 'wait', tables: 'tables', members: 'members', inventory: 'inventory', invoice: 'invoice', hr: 'hr' };
+            if (featureTabMap[tab] && window.featureOn && !window.featureOn(featureTabMap[tab])) { showToast('此功能已在設定中關閉'); return; }
             if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab) && !((tab === 'wait' || tab === 'tables') && perms.includes('orders'))) {
                 showToast('你沒有這個功能的權限，請洽店長或老闆');
                 return;
@@ -7214,6 +7246,11 @@
             return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
+        function logIcon(type) {
+            const m = { '登入': '🔑', '登出': '🚪', '打卡': '⏱️', '開班': '🔓', '關班': '🔒', '作廢': '🚫', '折扣': '🏷️', '支出': '💸', '進貨': '📦', '退貨': '↩️', '盤點': '📋', '會員': '👤', '點數': '⭐', '儲值': '💰', '設定': '⚙️', '通知': '📣', '出單': '🖨️', '訂單': '🧾', '排班': '📅' };
+            return m[type] || '📝';
+        }
+
         window.renderLogPanel = function () {
             if (!document.getElementById('owner-log-panel')) return;
             updateOperatorChips();
@@ -7251,7 +7288,7 @@
                             ${logs.slice(0, 400).map(l => `<tr class="border-t border-cream-200">
                                 <td class="px-3 py-2 whitespace-nowrap text-stone-600">${fmtDateTime(l.t)}</td>
                                 <td class="px-3 py-2 whitespace-nowrap font-bold text-wine-900">${escapeHtml(l.op)}${l.role === '超級管理員' ? ' <span class="text-[12px] text-indigo-700">(超管)</span>' : ''}</td>
-                                <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-cream-200 text-wine-900 text-[12px] font-bold">${escapeHtml(l.type)}</span></td>
+                                <td class="px-3 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-cream-200 text-wine-900 text-[12px] font-bold">${logIcon(l.type)} ${escapeHtml(l.type)}</span></td>
                                 <td class="px-3 py-2 text-stone-700">${escapeHtml(l.action)}${l.detail ? ` · <span class="text-stone-500">${escapeHtml(l.detail)}</span>` : ''}</td>
                             </tr>`).join('')}
                         </tbody>
@@ -9571,6 +9608,36 @@
                 try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
             }
             showToast('已儲存外觀設定');
+        };
+
+        window.featureOn = function (key) {
+            const f = (window.storeProfileState && window.storeProfileState.features) || {};
+            return f[key] !== false;
+        };
+        window.applyFeatureToggles = function () {
+            const tabMap = { wait: 'owner-tab-wait', tables: 'owner-tab-tables', members: 'owner-tab-members', inventory: 'owner-tab-inventory', invoice: 'owner-tab-invoice', hr: 'owner-tab-hr' };
+            Object.entries(tabMap).forEach(([k, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !window.featureOn(k));
+            });
+            const res = document.getElementById('reservation-card');
+            if (res) res.classList.toggle('hidden', !window.featureOn('reservation'));
+            try { if (window.renderAddonButtons) window.renderAddonButtons(); } catch (e) {}
+            Object.keys(tabMap).concat(['reservation', 'addons', 'options']).forEach(k => {
+                const cb = document.querySelector(`#feature-toggles [data-feature="${k}"], input[data-feature="${k}"]`);
+                if (cb) cb.checked = window.featureOn(k);
+            });
+        };
+        window.toggleFeature = async function (key, on) {
+            const features = Object.assign({}, (window.storeProfileState && window.storeProfileState.features) || {});
+            features[key] = !!on;
+            const p = Object.assign({}, window.storeProfileState || {}, { features });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            window.applyFeatureToggles();
+            showToast(on ? '已開啟功能' : '已關閉功能（店員與客人都不會看到）');
         };
 
         window.toggleMembership = async function (on) {
