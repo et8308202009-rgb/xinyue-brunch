@@ -846,7 +846,12 @@
             <div id="owner-hr-panel" class="hidden space-y-6"></div>
             <div id="owner-invoice-panel" class="hidden space-y-6"></div>
 
-            <div id="owner-features-panel" class="hidden space-y-6"></div>
+            <div id="owner-features-panel" class="hidden space-y-6">
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="text-[13px] text-cream-200/80">看不到最新功能時，按右邊強制清除舊快取並重新載入。</div>
+                    <button type="button" onclick="forceAppUpdate()" class="px-4 py-2 rounded-xl bg-amber-500 text-wine-950 text-[13px] font-black">🔄 強制更新</button>
+                </div>
+            </div>
 
             <div id="owner-store-settings-panel" class="hidden space-y-6">
                 <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 flex flex-col sm:flex-row sm:items-center gap-3">
@@ -9621,6 +9626,21 @@
             const f = (window.storeProfileState && window.storeProfileState.features) || {};
             return f[key] !== false;
         };
+        window.forceAppUpdate = async function () {
+            showToast('正在清除快取並更新…');
+            try {
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map(r => r.unregister()));
+                }
+            } catch (e) {}
+            try {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            } catch (e) {}
+            setTimeout(() => window.location.reload(), 400);
+        };
+
         window.applyFeatureToggles = function () {
             const tabMap = { wait: 'owner-tab-wait', tables: 'owner-tab-tables', members: 'owner-tab-members', inventory: 'owner-tab-inventory', invoice: 'owner-tab-invoice', hr: 'owner-tab-hr' };
             Object.entries(tabMap).forEach(([k, id]) => {
