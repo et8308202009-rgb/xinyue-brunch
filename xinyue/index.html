@@ -5905,7 +5905,73 @@
             updateCartUI();
         };
 
+        function findMenuItemByName(name) {
+            const base = name.split(' (')[0].split(' +')[0];
+            for (const cat of menuData) {
+                for (const it of (cat.items || [])) {
+                    if (it.name === name || it.name === base) return it;
+                }
+            }
+            return null;
+        }
+        window.editItemOptions = function (name) {
+            const it = findMenuItemByName(name);
+            if (!it) return;
+            const v = prompt('選項設定（格式：冰量:正常冰,少冰,去冰;甜度:正常糖,半糖,微糖,無糖）', it.optionsText || '');
+            if (v === null) return;
+            it.optionsText = v.trim();
+            renderOwnerStockManager();
+            markOwnerHasUnsavedChanges();
+            showToast('已設定選項，記得按「儲存所有修改」');
+        };
+        let pendingOptionItem = null;
+        window.openItemOptionModal = function (name, price) {
+            const it = findMenuItemByName(name);
+            if (!it || !it.optionsText) return;
+            pendingOptionItem = { name, price, text: it.optionsText };
+            const groups = it.optionsText.split(';').map(g => g.trim()).filter(Boolean).map(g => {
+                const [label, vals] = g.split(':');
+                return { label: (label || '').trim(), values: (vals || '').split(',').map(v => v.trim()).filter(Boolean) };
+            }).filter(g => g.label && g.values.length);
+            const box = document.getElementById('item-option-groups');
+            const title = document.getElementById('item-option-title');
+            if (title) title.textContent = name;
+            if (box) {
+                box.innerHTML = groups.map((g, gi) => `<div><div class="font-bold mb-1">${g.label}</div>
+                    <select data-og="${gi}" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300">${g.values.map(v => `<option value="${v}">${v}</option>`).join('')}</select>
+                </div>`).join('');
+            }
+            const m = document.getElementById('item-option-modal');
+            if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+        };
+        window.closeItemOptionModal = function () {
+            pendingOptionItem = null;
+            const m = document.getElementById('item-option-modal');
+            if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        };
+        window.confirmItemOptions = function () {
+            if (!pendingOptionItem) return;
+            const groups = Array.from(document.querySelectorAll('#item-option-groups select'));
+            const labels = (pendingOptionItem.text || '').split(';').map(g => g.split(':')[0].trim()).filter(Boolean);
+            const opts = groups.map((s, i) => `${labels[i] || ''}:${s.value}`).join(' · ');
+            addToCartWithOptions(pendingOptionItem.name, pendingOptionItem.price, opts);
+            closeItemOptionModal();
+        };
+        function addToCartWithOptions(name, price, opts) {
+            const displayName = `${name}（${opts}）`;
+            const idx = window.cart.findIndex(item => item.name === displayName);
+            if (idx > -1) window.cart[idx].qty += 1;
+            else window.cart.push({ name: displayName, price: Number(price || 0), qty: 1, options: opts });
+            updateCartUI();
+            showToast(`已加入：${displayName}`);
+        }
+
         function addToCart(name, price) {
+            const menuIt = findMenuItemByName(name);
+            if (menuIt && menuIt.optionsText) {
+                openItemOptionModal(name, price);
+                return;
+            }
             const baseItemName = name.split(' (')[0].split(' + 豬排')[0];
             const remainStock = getItemRemainingStock(name);
             if ((window.soldOutItems && (window.soldOutItems[name] || window.soldOutItems[baseItemName])) || remainStock === 0) {
@@ -7548,6 +7614,7 @@
                                                 <input type="number" min="0" value="${(window.itemStockLimits && window.itemStockLimits[it.name] !== undefined) ? window.itemStockLimits[it.name] : ''}" placeholder="無限" onchange="window.setItemStockLimit('${it.name.replace(/'/g, "\\'")}', this.value)" class="w-12 px-1 py-0.5 rounded bg-white border border-cream-300 text-center font-mono text-[13px] font-bold text-wine-950 focus:outline-none focus:border-wine-800">
                                             </div>
                                             <button onclick="openMenuItemEditorModal(${catIdx}, ${itemIdx})" class="px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-stone-700 text-[13px]">編輯</button>
+                                            <button onclick="editItemOptions('${it.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[13px]">選項</button>
                                             <button onclick="deleteMenuItemFromCategory(${catIdx}, ${itemIdx})" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[13px]">刪</button>
                                             <button onclick="window.toggleItemSoldOut('${it.name}')" class="px-2.5 py-1 rounded-full text-[13px] font-bold ${isSoldOut ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">
                                                 ${isSoldOut ? '已售完' : '供應中'}
@@ -10230,6 +10297,18 @@
                 <button type="button" onclick="flushPendingOrders()" class="px-2 py-1 rounded bg-wine-900 text-cream-50">補送</button>
                 <button type="button" onclick="discardPendingOrders()" class="px-2 py-1 rounded bg-white/60">清除</button>
             </span>
+        </div>
+    </div>
+
+    <!-- 🧊 餐點選項 -->
+    <div id="item-option-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-wine-950/80 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#fffcf7] text-wine-950 p-6 space-y-3 shadow-2xl">
+            <h3 id="item-option-title" class="font-serif text-lg font-bold">選擇選項</h3>
+            <div id="item-option-groups" class="space-y-2 text-[13px]"></div>
+            <div class="grid grid-cols-2 gap-2 text-[13px] font-bold">
+                <button type="button" onclick="closeItemOptionModal()" class="py-2.5 rounded-xl bg-white border border-stone-300 text-stone-600">取消</button>
+                <button type="button" onclick="confirmItemOptions()" class="py-2.5 rounded-xl bg-wine-900 text-cream-50">加入點餐單</button>
+            </div>
         </div>
     </div>
 
