@@ -313,6 +313,7 @@
                 <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition">📋 即時接單管理</button>
                 <button onclick="switchOwnerTab('stock')" id="owner-tab-stock" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🍽️ 菜單與售完管理 <span id="sold-out-count-badge" class="ml-1 px-1.5 py-0.5 text-[12px] rounded-full bg-rose-600 text-white hidden">0</span></button>
                 <button onclick="switchOwnerTab('wait')" id="owner-tab-wait" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🎫 候號叫號</button>
+                <button onclick="switchOwnerTab('tables')" id="owner-tab-tables" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🪑 桌位配置</button>
                 <button onclick="switchOwnerTab('reports')" id="owner-tab-reports" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📊 營運財務報表</button>
                 <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-emerald-700 text-white border border-emerald-400/40 hover:bg-emerald-600 whitespace-nowrap transition">💵 當班結帳</button>
                 <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">LOG 紀錄</button>
@@ -542,6 +543,22 @@
                         <button type="button" onclick="renderWaitList()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">🔄 更新</button>
                     </div>
                     <div id="wait-list" class="space-y-2 text-[13px] max-h-[420px] overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <div id="owner-tables-panel" class="hidden space-y-6">
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-serif text-lg font-bold text-gold-400">🪑 桌位配置圖</h3>
+                            <p class="text-[13px] text-cream-200/70">拖拉卡片可調整順序；名稱可改成「A1、窗邊、包廂」。</p>
+                        </div>
+                        <div class="flex gap-2 text-[13px]">
+                            <input id="table-new-name" placeholder="新桌名（如 A1）" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                            <button type="button" onclick="addTableLayout()" class="px-3 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 新增桌</button>
+                        </div>
+                    </div>
+                    <div id="table-layout-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
                 </div>
             </div>
 
@@ -6475,13 +6492,14 @@
         function switchOwnerTab(tab) {
             const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
             const perms = (window.currentRole || 'owner') === 'owner' ? ALL : (window.currentPermissions || ['orders', 'hr']);
-            if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab) && !(tab === 'wait' && perms.includes('orders'))) {
+            if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab) && !((tab === 'wait' || tab === 'tables') && perms.includes('orders'))) {
                 showToast('你沒有這個功能的權限，請洽店長或老闆');
                 return;
             }
             const sections = {
                 orders: 'owner-orders-section',
                 wait: 'owner-wait-panel',
+                tables: 'owner-tables-panel',
                 stock: 'owner-stock-panel',
                 reports: 'owner-reports-panel',
                 settings: 'owner-store-settings-panel',
@@ -6506,6 +6524,7 @@
             if (tab === 'reports') renderActiveReportTable();
             if (tab === 'orders') { try { renderShiftOpenBanner(); } catch (e) {} }
             if (tab === 'wait') { try { renderWaitList(); } catch (e) {} }
+            if (tab === 'tables') { try { renderTableLayout(); } catch (e) {} }
             if (tab === 'settings') {
                 updatePasscodeRoleUi();
                 switchSettingsSubTab('basic');
@@ -9701,6 +9720,8 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !perms.includes(k));
             });
+            const tablesTab = document.getElementById('owner-tab-tables');
+            if (tablesTab) tablesTab.classList.toggle('hidden', !perms.includes('orders'));
             const waitTab = document.getElementById('owner-tab-wait');
             if (waitTab) waitTab.classList.toggle('hidden', !perms.includes('orders'));
             const logTab = document.getElementById('owner-tab-log');
@@ -10021,6 +10042,74 @@
             renderWaitList();
         };
         setInterval(() => { try { if (!document.getElementById('owner-wait-panel')?.classList.contains('hidden')) renderWaitList(); } catch (e) {} }, 5000);
+
+        // ===== 🪑 桌位配置 =====
+        function defaultTableLayout() {
+            const n = Math.max(1, Number(window.storeProfileState?.tableCount || 12));
+            return Array.from({ length: n }, (_, i) => ({ id: 'tb' + (i + 1), name: String(i + 1) }));
+        }
+        window.getTableLayout = function () {
+            const arr = window.storeProfileState?.tableLayout;
+            return (Array.isArray(arr) && arr.length) ? arr.map(x => ({ ...x })) : defaultTableLayout();
+        };
+        async function persistTableLayout(arr) {
+            const p = Object.assign({}, window.storeProfileState || {}, { tableLayout: arr });
+            window.applyDynamicStoreProfile(p);
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+        }
+        window.renderTableLayout = function () {
+            const box = document.getElementById('table-layout-grid');
+            if (!box) return;
+            const arr = window.getTableLayout();
+            box.innerHTML = arr.map(t => `<div draggable="true" data-tid="${t.id}" ondragstart="tableDragStart('${t.id}')" ondragover="event.preventDefault()" ondrop="tableDrop('${t.id}')" class="p-3 rounded-xl bg-wine-950/70 border border-gold-400/30 text-center cursor-move select-none">
+                <div class="font-serif text-xl font-black text-gold-300">${t.name}</div>
+                <div class="flex justify-center gap-1 mt-1 text-[11px]">
+                    <button onclick="renameTableLayout('${t.id}')" class="px-1.5 py-0.5 rounded bg-white/10 text-cream-200">改名</button>
+                    <button onclick="removeTableLayout('${t.id}')" class="px-1.5 py-0.5 rounded bg-rose-700 text-white">刪</button>
+                </div>
+            </div>`).join('');
+        };
+        let draggingTableId = null;
+        window.tableDragStart = function (id) { draggingTableId = id; };
+        window.tableDrop = function (targetId) {
+            if (!draggingTableId || draggingTableId === targetId) return;
+            const arr = window.getTableLayout();
+            const from = arr.findIndex(x => x.id === draggingTableId);
+            const to = arr.findIndex(x => x.id === targetId);
+            if (from < 0 || to < 0) return;
+            const [moved] = arr.splice(from, 1);
+            arr.splice(to, 0, moved);
+            persistTableLayout(arr);
+            renderTableLayout();
+        };
+        window.addTableLayout = function () {
+            const name = (document.getElementById('table-new-name')?.value || '').trim();
+            if (!name) { showToast('請輸入桌名'); return; }
+            const arr = window.getTableLayout();
+            arr.push({ id: 'tb' + Date.now(), name });
+            persistTableLayout(arr);
+            document.getElementById('table-new-name').value = '';
+            renderTableLayout();
+            showToast('已新增桌位');
+        };
+        window.renameTableLayout = function (id) {
+            const arr = window.getTableLayout();
+            const t = arr.find(x => x.id === id);
+            if (!t) return;
+            const v = prompt('桌位名稱', t.name);
+            if (v === null || !v.trim()) return;
+            t.name = v.trim();
+            persistTableLayout(arr);
+            renderTableLayout();
+        };
+        window.removeTableLayout = function (id) {
+            const arr = window.getTableLayout().filter(x => x.id !== id);
+            if (!arr.length) { showToast('至少要保留一個桌位'); return; }
+            persistTableLayout(arr);
+            renderTableLayout();
+        };
 
         window.openShiftClose = function () {
             const m = document.getElementById('shift-close-modal');
