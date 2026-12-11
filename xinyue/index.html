@@ -190,6 +190,9 @@
         }
         .bg-wine-900 { background-color: var(--cf-brand, #5b1a1f) !important; }
         @media (min-width: 1024px) {
+            #owner-nav-aside ~ main { max-height: calc(100vh - 6.5rem); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+        }
+        @media (min-width: 1024px) {
             #owner-nav-aside {
                 position: sticky;
                 top: 5.5rem;
@@ -2265,6 +2268,7 @@
             appId: "1:422971767605:web:f0678e61b023fc4ac56a7c"
         };
 
+        try { const BUILD='20261211-3'; if (localStorage.getItem('cf_build') !== BUILD) { localStorage.setItem('cf_build', BUILD); if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); setTimeout(() => window.location.reload(), 400); } } catch (e) {}
         const DEMO_MODE = /(?:^|[?&])demo=1(?:&|$)/.test(window.location.search) || window.location.pathname.indexOf('/demo') !== -1;
         window.DEMO_MODE = DEMO_MODE;
         const STORE_ID = DEMO_MODE ? "xinyue-demo" : "xinyue-official";
@@ -8434,7 +8438,7 @@
 
         function initPwaAppSupport() {
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
+                navigator.serviceWorker.register('sw.js?v=9', { updateViaCache: 'none' }).then(r => r.update().catch(() => {})).catch(() => {});
             }
             window.refreshPwaManifest();
             const params = new URLSearchParams(window.location.search);
