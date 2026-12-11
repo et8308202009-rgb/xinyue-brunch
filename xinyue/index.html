@@ -293,8 +293,8 @@
                     </span>
                 </div>
                 <div class="grid grid-cols-4 sm:flex items-center gap-2">
-                    <button onclick="switchOwnerTab('wait')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-wine-950 border border-amber-300 text-[13px] font-black transition whitespace-nowrap">🎫 候位叫號</button>
-                    <button onclick="switchOwnerTab('features')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300 text-[13px] font-black transition whitespace-nowrap">🔧 功能</button>
+                    <button onclick="switchOwnerTab('wait')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-wine-800 hover:bg-wine-700 text-cream-100 border border-gold-400/30 text-[13px] font-bold transition whitespace-nowrap">🎫 候位叫號</button>
+                    <button onclick="switchOwnerTab('features')" class="px-2.5 sm:px-3 py-2 rounded-xl bg-wine-800 hover:bg-wine-700 text-cream-100 border border-gold-400/30 text-[13px] font-bold transition whitespace-nowrap">🔧 功能</button>
                     <button onclick="toggleKitchenLargeMode()" id="btn-kitchen-large-mode-top" class="px-2.5 sm:px-3 py-2 rounded-xl bg-wine-800 hover:bg-wine-700 text-cream-100 border border-gold-400/30 text-[13px] font-bold transition whitespace-nowrap">
                         🔍 大字：關
                     </button>
@@ -313,13 +313,13 @@
 
         <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
             <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-gold-400/20">
-                <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition">📋 即時接單管理</button>
-                <button onclick="switchOwnerTab('features')" id="owner-tab-features" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-emerald-600 text-white border border-emerald-300 whitespace-nowrap transition">🔧 功能開關</button>
+                <button onclick="switchOwnerTab('orders')" id="owner-tab-orders" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-wine-900 text-cream-100 border border-gold-400/30 whitespace-nowrap transition">📋 即時接單管理</button>
+                <button onclick="switchOwnerTab('features')" id="owner-tab-features" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 whitespace-nowrap transition">🔧 功能開關</button>
                 <button onclick="switchOwnerTab('stock')" id="owner-tab-stock" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🍽️ 菜單與售完管理 <span id="sold-out-count-badge" class="ml-1 px-1.5 py-0.5 text-[12px] rounded-full bg-rose-600 text-white hidden">0</span></button>
                 <button onclick="switchOwnerTab('wait')" id="owner-tab-wait" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🎫 候位叫號</button>
                 <button onclick="switchOwnerTab('tables')" id="owner-tab-tables" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🪑 桌位配置</button>
                 <button onclick="switchOwnerTab('reports')" id="owner-tab-reports" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📊 營運財務報表</button>
-                <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-emerald-700 text-white border border-emerald-400/40 hover:bg-emerald-600 whitespace-nowrap transition">💵 當班結帳</button>
+                <button onclick="openShiftClose()" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">💵 當班結帳</button>
                 <button onclick="switchOwnerTab('log')" id="owner-tab-log" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📜 LOG 紀錄</button>
                 <button onclick="switchOwnerTab('tools')" id="owner-tab-tools" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧰 營運工具</button>
                 <button onclick="switchOwnerTab('members')" id="owner-tab-members" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">👥 會員與行銷</button>
@@ -6636,7 +6636,7 @@
                 if (sec) sec.classList.toggle('hidden', k !== tab);
                 if (btn) {
                     btn.className = k === tab
-                        ? 'px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-gradient-to-r from-gold-500 to-gold-400 text-wine-950 shadow-md whitespace-nowrap transition'
+                        ? 'px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-bold bg-wine-900 text-gold-300 border-2 border-gold-400 whitespace-nowrap transition'
                         : 'px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition';
                 }
             });
@@ -9923,7 +9923,7 @@
             if (logTab) logTab.classList.toggle('hidden', !(perms.includes('settings') || perms.includes('reports')));
             const staffCard = document.getElementById('cfg-card-staff');
             if (staffCard) staffCard.classList.toggle('hidden', (window.currentRole || 'owner') === 'staff');
-            const activeHidden = Array.from(document.querySelectorAll('#owner-nav button')).find(b => !b.classList.contains('hidden') && b.className.includes('from-gold-500'));
+            const activeHidden = Array.from(document.querySelectorAll('#owner-nav button')).find(b => !b.classList.contains('hidden') && b.className.includes('border-2'));
             if (!activeHidden) {
                 try { switchOwnerTab('orders'); } catch (e) {}
             }
