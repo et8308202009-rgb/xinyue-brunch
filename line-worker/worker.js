@@ -55,9 +55,10 @@ function extractOrderNumber(text) {
     .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
     .replace(/\s+/g, ' ')
     .trim();
-  const m = normalized.match(/^(?:#|訂單|取餐|取餐號|編號|號碼)?[\s:：#]*(\d{1,6})$/);
+  const m = normalized.match(/^(?:#|訂單|取餐|取餐號|編號|號碼)?[\s:：#]*([Ww]?\d{1,6})$/);
   if (!m) return null;
-  return String(parseInt(m[1], 10));
+  const raw = m[1].toUpperCase();
+  return raw.startsWith('W') ? raw : String(parseInt(raw, 10));
 }
 
 async function lineApi(token, path, payload) {

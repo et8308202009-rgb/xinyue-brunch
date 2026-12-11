@@ -534,6 +534,7 @@
                         <div>
                             <h3 class="font-serif text-lg font-bold text-gold-400">🎫 候位叫號</h3>
                             <p class="text-[13px] text-cream-200/70">現場候位／取餐叫號；叫號後顯示在大字區。</p>
+                            <p class="text-[12px] text-emerald-300/80 mt-1">LINE 通知：客人加入官方 LINE 後，輸入「W＋號碼」（例 W12）即完成綁定，叫號可按 LINE 通知。</p>
                         </div>
                         <div class="text-right">
                             <div class="text-[12px] text-cream-200/60">現在叫號</div>
@@ -10096,6 +10097,8 @@
                 <div class="text-[12px] text-cream-200/60">${new Date(x.createdAt).toLocaleTimeString('zh-TW', { hour12: false })} · ${x.status === 'called' ? '已叫號' : '候號中'}</div></div>
                 <div class="flex gap-1 text-[12px]">
                     <button onclick="callWait('${x.id}')" class="px-2 py-1 rounded bg-amber-500 text-wine-950 font-bold">叫號</button>
+                    <button onclick="notifyWait('${x.id}')" class="px-2 py-1 rounded bg-[#06C755] text-white font-bold">LINE</button>
+                    <button onclick="showWaitBindHelp(${x.no})" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">代碼</button>
                     <button onclick="doneWait('${x.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">完成</button>
                     <button onclick="removeWait('${x.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">取消</button>
                 </div>
@@ -10285,6 +10288,35 @@
         window.removeReservation = function (id) {
             saveReservations(getReservations().filter(x => x.id !== id));
             renderReservations();
+        };
+
+        window.notifyWait = async function (id) {
+            const p = window.storeProfileState || {};
+            if (!p.lineNotifyEnabled || !p.lineNotifyWorkerUrl || !p.lineNotifyStoreKey) {
+                showToast('尚未開通 LINE 通知，請到「店舖與 API 設定」填寫伺服器網址與金鑰');
+                return;
+            }
+            const w = getWaitList().find(x => x.id === id);
+            if (!w) return;
+            const code = 'W' + w.no;
+            if (!confirm(`要透過 LINE 通知 #${w.no} ${w.name || ''} 嗎？\n（客人需先加入官方 LINE 並輸入 ${code} 綁定）`)) return;
+            const message = `【${p.storeName || '店家'}】候位叫號\n號碼：#${w.no}\n${w.name ? w.name + ' 您好，' : ''}輪到您了，請到櫃檯報到，謝謝！`;
+            try {
+                const res = await fetch(String(p.lineNotifyWorkerUrl).replace(/\/+$/, '') + '/notify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-store-key': p.lineNotifyStoreKey },
+                    body: JSON.stringify({ storeId: STORE_ID, orderNumber: code, message })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.ok) showToast(`📣 已用 LINE 通知 #${w.no}`);
+                else showToast('通知失敗：' + (data.error || ('HTTP ' + res.status)));
+            } catch (e) {
+                showToast('通知失敗：' + ((e && e.message) ? e.message : '請檢查網路或伺服器網址'));
+            }
+        };
+        window.showWaitBindHelp = function (no) {
+            const code = 'W' + no;
+            prompt('請客人加入官方 LINE 後，直接輸入以下代碼完成綁定：', code);
         };
 
         window.openShiftClose = function () {
