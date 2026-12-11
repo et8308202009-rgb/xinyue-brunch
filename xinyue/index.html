@@ -2170,6 +2170,10 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-[13px] text-stone-500 mb-1">商品描述（選填，會顯示在菜單品項下方）</label>
+                    <textarea id="edit-item-desc" rows="2" placeholder="例：使用澳洲牛、每日現做、含蛋奶" class="w-full px-3.5 py-2 rounded-xl bg-cream-100 border border-cream-300"></textarea>
+                </div>
+                <div>
                     <label class="block text-[13px] text-stone-500 mb-1">商品實景圖片（可直接選手機照片或貼上網址）</label>
                     <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-cream-100 border border-cream-300">
                         <img id="edit-item-img-preview" src="https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=300&q=80" alt="預覽圖" class="w-16 h-16 rounded-xl object-cover border border-gold-400/50 shrink-0">
@@ -2268,7 +2272,7 @@
             appId: "1:422971767605:web:f0678e61b023fc4ac56a7c"
         };
 
-        try { const BUILD='20261211-3'; if (localStorage.getItem('cf_build') !== BUILD) { localStorage.setItem('cf_build', BUILD); if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); setTimeout(() => window.location.reload(), 400); } } catch (e) {}
+        try { const BUILD='20261211-4'; if (localStorage.getItem('cf_build') !== BUILD) { localStorage.setItem('cf_build', BUILD); if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {}); if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); setTimeout(() => window.location.reload(), 400); } } catch (e) {}
         const DEMO_MODE = /(?:^|[?&])demo=1(?:&|$)/.test(window.location.search) || window.location.pathname.indexOf('/demo') !== -1;
         window.DEMO_MODE = DEMO_MODE;
         const STORE_ID = DEMO_MODE ? "xinyue-demo" : "xinyue-official";
@@ -5770,6 +5774,7 @@
                                 ${limitedStockBadge}
                                 ${popularBadge}
                             </div>
+                            ${item.desc ? `<p class="text-[12px] text-stone-500 leading-snug mt-0.5 line-clamp-2">${escapeHtml(item.desc)}</p>` : ''}
                             <div class="flex items-center justify-between gap-2 mt-1">
                                 <span class="font-serif font-black ${isSoldOut ? 'text-stone-400' : 'text-wine-800'} text-lg sm:text-xl leading-tight">$${item.price}</span>
                                 ${isSoldOut
@@ -7807,6 +7812,7 @@
                 const it = menuData[catIdx].items[itemIdx];
                 document.getElementById('item-editor-title').textContent = '編輯商品 / 套餐';
                 document.getElementById('edit-item-name').value = it.name;
+                document.getElementById('edit-item-desc').value = it.desc || '';
                 document.getElementById('edit-item-price').value = it.price || it.basePrice || (it.prices ? it.prices[0] : (it.small || 50));
                 document.getElementById('edit-item-img-url').value = it.image || '';
                 document.getElementById('edit-item-img-preview').src = it.image || DEFAULT_CATEGORY_IMAGES[menuData[catIdx].id] || DEFAULT_CATEGORY_IMAGES.burgers;
@@ -7814,6 +7820,8 @@
             } else {
                 document.getElementById('item-editor-title').textContent = '+ 新增商品 / 套餐';
                 document.getElementById('edit-item-name').value = '';
+                const descEl = document.getElementById('edit-item-desc');
+                if (descEl) descEl.value = '';
                 document.getElementById('edit-item-price').value = 60;
                 const defImg = DEFAULT_CATEGORY_IMAGES[menuData[catIdx]?.id] || DEFAULT_CATEGORY_IMAGES.burgers;
                 document.getElementById('edit-item-img-url').value = defImg;
@@ -7912,6 +7920,7 @@
             const price = Number(document.getElementById('edit-item-price').value);
             const image = normalizeImageUrl(document.getElementById('edit-item-img-url').value);
             const popular = document.getElementById('edit-item-popular').checked;
+            const desc = (document.getElementById('edit-item-desc')?.value || '').trim();
 
             if (!name) { showToast('請先填寫商品名稱'); return; }
             if (!price || price <= 0) { showToast('請填寫正確的售價'); return; }
@@ -7924,12 +7933,13 @@
                 else existing.price = price;
                 existing.image = image;
                 existing.popular = popular;
+                existing.desc = desc;
                 if (targetCatIdx !== editingCatIndex) {
                     menuData[editingCatIndex].items.splice(editingItemIndex, 1);
                     menuData[targetCatIdx].items.push(existing);
                 }
             } else {
-                menuData[targetCatIdx].items.push({ name, price, image, popular });
+                menuData[targetCatIdx].items.push({ name, price, image, popular, desc });
             }
 
             closeMenuItemEditorModal();
