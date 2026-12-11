@@ -4112,12 +4112,14 @@
             if (window.DEMO_MODE) {
                 p.storeName = '早午餐DEMO';
                 p.storeEn = 'Brunch DEMO';
-            } else if ((/DEMO/i.test(p.storeName || '') || p.storeName === '創峰示範店') && !sessionStorage.getItem('cf_name_fixed')) {
+            } else if (/DEMO/i.test(p.storeName || '') || p.storeName === '創峰示範店') {
                 p.storeName = '昕悅早午餐';
                 p.storeEn = 'Xin Yue Brunch';
-                try { sessionStorage.setItem('cf_name_fixed', '1'); } catch (e) {}
-                if (window.saveDynamicStoreProfileToCloud) {
-                    setTimeout(() => { try { window.saveDynamicStoreProfileToCloud(p); } catch (e) {} }, 1200);
+                if (!window._nameCloudSaved) {
+                    window._nameCloudSaved = true;
+                    if (window.saveDynamicStoreProfileToCloud) {
+                        setTimeout(() => { try { window.saveDynamicStoreProfileToCloud(p); } catch (e) {} }, 1200);
+                    }
                 }
             }
             setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); if (window.applyAppearance) window.applyAppearance(); if (window.applyFeatureToggles) window.applyFeatureToggles(); } catch (e) {} }, 0);
