@@ -540,6 +540,7 @@
                         <input id="wait-phone" placeholder="手機（選填）" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <input id="wait-party" type="number" placeholder="人數" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
                         <button type="button" onclick="addWaitEntry()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 候號</button>
+                        <button type="button" onclick="syncReadyOrdersToWait()" class="px-2 py-2 rounded-xl bg-sky-600 text-white font-bold">從待送訂單加入</button>
                         <button type="button" onclick="renderWaitList()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">🔄 更新</button>
                     </div>
                     <div id="wait-list" class="space-y-2 text-[13px] max-h-[420px] overflow-y-auto"></div>
@@ -2893,6 +2894,7 @@
                 if (newStatus === 'cancelled') { updateData.cancelReason = cancelReason; updateData.cancelBy = window.currentOperator || ''; }
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', orderId), updateData);
             }
+            if (newStatus === 'ready' && targetOrder && window.addWaitFromOrder) { window.addWaitFromOrder(Object.assign({}, targetOrder, { status: 'ready' })); }
             if (newStatus === 'preparing' && targetOrder && !printedOrderIdsSet.has(orderId) && window.shouldAutoPrintOrder && window.shouldAutoPrintOrder(targetOrder, 'accept')) {
                 printedOrderIdsSet.add(orderId);
                 if (window.printOrderReceipt) window.printOrderReceipt(Object.assign({}, targetOrder, { status: 'preparing' }), false);
@@ -10109,6 +10111,31 @@
             if (!arr.length) { showToast('至少要保留一個桌位'); return; }
             persistTableLayout(arr);
             renderTableLayout();
+        };
+
+        window.addWaitFromOrder = function (order) {
+            if (!order) return;
+            const arr = getWaitList();
+            if (arr.some(x => x.orderId === order.id && x.status !== 'done')) return;
+            arr.push({
+                id: 'w' + Date.now() + Math.floor(Math.random() * 1000),
+                no: order.orderNumber,
+                name: order.customerName || '',
+                phone: order.customerPhone || '',
+                party: 0,
+                createdAt: Date.now(),
+                status: 'waiting',
+                orderId: order.id
+            });
+            saveWaitList(arr);
+            try { renderWaitList(); } catch (e) {}
+        };
+        window.syncReadyOrdersToWait = function () {
+            const orders = (window.getCloudOrders ? window.getCloudOrders() : []).filter(o => o.status === 'ready');
+            if (!orders.length) { showToast('目前沒有「待送」訂單'); return; }
+            orders.forEach(o => window.addWaitFromOrder(o));
+            renderWaitList();
+            showToast(`已加入 ${orders.length} 筆待送訂單`);
         };
 
         window.openShiftClose = function () {
