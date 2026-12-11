@@ -188,6 +188,7 @@
             .pos-dock-btn { width: 42px; height: 42px; }
             .pos-dock-tip { display: none; }
         }
+        .bg-wine-900 { background-color: var(--cf-brand, #5b1a1f) !important; }
         @media (min-width: 1024px) {
             #owner-nav-aside {
                 position: sticky;
@@ -517,6 +518,9 @@
                         <button onclick="openAddCategoryModal()" class="px-3.5 py-2 rounded-full bg-gold-500 hover:bg-gold-400 text-wine-950 text-[13px] font-bold transition">+ 新增類別</button>
                         <button onclick="openMenuItemEditorModal()" class="px-3.5 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-wine-950 text-[13px] font-bold transition">+ 新增商品/套餐</button>
                         <button onclick="resetAllSoldOutItems()" class="px-3.5 py-2 rounded-full bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 text-[13px] font-bold transition">全部恢復供應</button>
+                        <button onclick="exportMenuJson()" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-cream-100 border border-gold-400/30 text-[13px] font-bold transition">⬇️ 匯出菜單</button>
+                        <button onclick="document.getElementById('menu-import-file').click()" class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-cream-100 border border-gold-400/30 text-[13px] font-bold transition">⬆️ 匯入菜單</button>
+                        <input type="file" id="menu-import-file" class="hidden" accept=".json,application/json" onchange="importMenuJson(this)">
                     </div>
                 </div>
                 <div id="owner-stock-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
@@ -544,6 +548,22 @@
                         <button type="button" onclick="renderWaitList()" class="px-2 py-2 rounded-xl bg-white/10 border border-gold-400/30 text-cream-100 font-bold">🔄 更新</button>
                     </div>
                     <div id="wait-list" class="space-y-2 text-[13px] max-h-[420px] overflow-y-auto"></div>
+                </div>
+
+                <div class="rounded-3xl bg-wine-900/70 border border-gold-400/40 p-5 space-y-4">
+                    <div>
+                        <h3 class="font-serif text-lg font-bold text-gold-400">📅 預約管理</h3>
+                        <p class="text-[13px] text-cream-200/70">電話或現場預約；時間到可一鍵加入候號。</p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-[13px]">
+                        <input id="res-date" type="date" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="res-time" type="time" value="12:00" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="res-name" placeholder="姓名" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="res-phone" placeholder="手機" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <input id="res-party" type="number" placeholder="人數" class="px-2 py-2 rounded-xl bg-wine-950 border border-gold-400/30 text-cream-100">
+                        <button type="button" onclick="addReservation()" class="px-2 py-2 rounded-xl bg-gold-500 text-wine-950 font-bold">＋ 預約</button>
+                    </div>
+                    <div id="reservation-list" class="space-y-2 text-[13px] max-h-72 overflow-y-auto"></div>
                 </div>
             </div>
 
@@ -824,6 +844,20 @@
             <div id="owner-invoice-panel" class="hidden space-y-6"></div>
 
             <div id="owner-store-settings-panel" class="hidden space-y-6">
+                <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <label class="flex items-center gap-2 text-[13px] font-bold">🎨 品牌主色
+                        <input type="color" id="theme-color" class="w-10 h-8 rounded border border-cream-300">
+                    </label>
+                    <label class="flex items-center gap-2 text-[13px] font-bold">💱 幣別
+                        <select id="currency" class="px-2 py-1.5 rounded-lg bg-white border border-cream-300">
+                            <option value="TWD">TWD 新台幣</option>
+                            <option value="USD">USD 美元</option>
+                            <option value="JPY">JPY 日圓</option>
+                            <option value="CNY">CNY 人民幣</option>
+                        </select>
+                    </label>
+                    <button type="button" onclick="saveAppearance()" class="px-3 py-2 rounded-xl bg-wine-800 text-cream-50 text-[13px] font-bold">儲存外觀</button>
+                </div>
                 <div class="p-2 rounded-2xl bg-wine-900/80 border border-gold-400/30 flex items-center gap-2 overflow-x-auto no-scrollbar">
                     <button type="button" onclick="switchSettingsSubTab('modes')" id="cfg-subtab-modes" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-medium text-cream-200 hover:bg-wine-800 whitespace-nowrap transition">🎯 內用／外帶／外送</button>
                     <button type="button" onclick="switchSettingsSubTab('basic')" id="cfg-subtab-basic" class="px-4 py-2 rounded-xl text-[13px] sm:text-[15px] font-bold bg-cream-100 text-wine-950 shadow-sm whitespace-nowrap transition">🏪 店舖基本與出單</button>
@@ -2557,6 +2591,42 @@
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'customMenuData'), { menus, updatedAt: Date.now() });
         };
 
+        window.exportMenuJson = function () {
+            const payload = { menus: menuData, addons: (window.storeProfileState?.addons || []), exportedAt: Date.now() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `菜單_${(window.storeProfileState?.storeName || 'store')}_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        };
+        window.importMenuJson = function (input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const data = JSON.parse(String(reader.result || '{}'));
+                    const menus = Array.isArray(data.menus) ? data.menus : (Array.isArray(data) ? data : null);
+                    if (!menus || !menus.length) { showToast('檔案格式不對，找不到菜單資料'); return; }
+                    if (!confirm(`要匯入 ${menus.length} 個分類並覆蓋目前菜單嗎？`)) return;
+                    menuData.length = 0;
+                    menus.forEach(c => menuData.push(c));
+                    try { localStorage.setItem('xinyue_custom_menu_data', JSON.stringify(menuData)); } catch (e) {}
+                    if (window.saveDynamicMenuToCloud) { try { await window.saveDynamicMenuToCloud(menuData); } catch (e) {} }
+                    renderCategoryTabs();
+                    renderMenu();
+                    renderOwnerStockManager();
+                    showToast('✅ 菜單已匯入並同步雲端');
+                } catch (e) {
+                    showToast('匯入失敗：檔案不是有效的 JSON');
+                } finally {
+                    input.value = '';
+                }
+            };
+            reader.readAsText(file);
+        };
+
         window.saveDynamicStoreProfileToCloud = async function(profile) {
             if (!db || !currentUser) return;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'storeProfile'), Object.assign({}, profile, { updatedAt: Date.now() }));
@@ -3531,6 +3601,8 @@
             overtimeRate: 1.34,
             invoiceSellerTaxId: '',
             addons: [],
+            themeColor: '#5b1a1f',
+            currency: 'TWD',
             invoicePrefix: '',
             dineInPayMode: 'postpay',
             takeoutPhoneRequired: true,
@@ -4017,7 +4089,7 @@
         window.applyDynamicStoreProfile = function(data) {
             window.storeProfileState = Object.assign({}, window.storeProfileState, data || {});
             const p = window.storeProfileState;
-            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); } catch (e) {} }, 0);
+            setTimeout(() => { try { if (window.renderOrderingStatus) window.renderOrderingStatus(); if (window.renderMembershipUi) window.renderMembershipUi(); if (window.applyAppearance) window.applyAppearance(); } catch (e) {} }, 0);
 
             const nameEls = ['header-store-name', 'card-store-name', 'footer-store-name', 'copyright-store-name'];
             nameEls.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = p.storeName; });
@@ -6525,7 +6597,7 @@
             if (tab === 'stock') renderOwnerStockManager();
             if (tab === 'reports') renderActiveReportTable();
             if (tab === 'orders') { try { renderShiftOpenBanner(); } catch (e) {} }
-            if (tab === 'wait') { try { renderWaitList(); } catch (e) {} }
+            if (tab === 'wait') { try { renderWaitList(); renderReservations(); } catch (e) {} }
             if (tab === 'tables') { try { renderTableLayout(); } catch (e) {} }
             if (tab === 'settings') {
                 updatePasscodeRoleUi();
@@ -9477,6 +9549,28 @@
             }
         };
 
+        window.applyAppearance = function () {
+            const p = window.storeProfileState || {};
+            if (p.themeColor) {
+                try { document.documentElement.style.setProperty('--cf-brand', p.themeColor); } catch (e) {}
+            }
+            const c = document.getElementById('theme-color');
+            if (c) c.value = p.themeColor || '#5b1a1f';
+            const cur = document.getElementById('currency');
+            if (cur) cur.value = p.currency || 'TWD';
+        };
+        window.saveAppearance = async function () {
+            const color = document.getElementById('theme-color')?.value || '#5b1a1f';
+            const currency = document.getElementById('currency')?.value || 'TWD';
+            const p = Object.assign({}, window.storeProfileState || {}, { themeColor: color, currency });
+            window.applyDynamicStoreProfile(p);
+            window.applyAppearance();
+            if (window.saveDynamicStoreProfileToCloud) {
+                try { await window.saveDynamicStoreProfileToCloud(p); } catch (e) {}
+            }
+            showToast('已儲存外觀設定');
+        };
+
         window.toggleMembership = async function (on) {
             const p = Object.assign({}, window.storeProfileState || {}, { membershipEnabled: !!on });
             window.applyDynamicStoreProfile(p);
@@ -10136,6 +10230,59 @@
             orders.forEach(o => window.addWaitFromOrder(o));
             renderWaitList();
             showToast(`已加入 ${orders.length} 筆待送訂單`);
+        };
+
+        // ===== 📅 預約管理 =====
+        const RES_KEY = 'xinyue_reservations';
+        function getReservations() {
+            try { return JSON.parse(localStorage.getItem(RES_KEY) || '[]'); } catch (e) { return []; }
+        }
+        function saveReservations(arr) {
+            try { localStorage.setItem(RES_KEY, JSON.stringify(arr.slice(-200))); } catch (e) {}
+        }
+        window.renderReservations = function () {
+            const box = document.getElementById('reservation-list');
+            if (!box) return;
+            const arr = getReservations().filter(r => r.status !== 'done').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            box.innerHTML = arr.length ? arr.map(r => `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-wine-950/60 border border-gold-400/20">
+                <div><div class="font-bold text-cream-100">${r.date} ${r.time} · ${r.name || '客人'} <span class="text-[12px] text-cream-200/60">${r.party ? r.party + ' 人' : ''} ${r.phone || ''}</span></div></div>
+                <div class="flex gap-1 text-[12px]">
+                    <button onclick="seatReservation('${r.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white font-bold">帶位</button>
+                    <button onclick="removeReservation('${r.id}')" class="px-2 py-1 rounded bg-white/10 text-cream-200 font-bold">取消</button>
+                </div>
+            </div>`).join('') : '<div class="text-cream-200/50">尚無預約</div>';
+        };
+        window.addReservation = function () {
+            const date = document.getElementById('res-date')?.value;
+            const time = document.getElementById('res-time')?.value;
+            const name = (document.getElementById('res-name')?.value || '').trim();
+            const phone = (document.getElementById('res-phone')?.value || '').trim();
+            const party = Number(document.getElementById('res-party')?.value || 0);
+            if (!date || !time || (!name && !phone)) { showToast('請填日期、時間與姓名或手機'); return; }
+            const arr = getReservations();
+            arr.push({ id: 'r' + Date.now(), date, time, name, phone, party, status: 'booked', createdAt: Date.now() });
+            saveReservations(arr);
+            renderReservations();
+            showToast('已建立預約');
+        };
+        window.seatReservation = function (id) {
+            const arr = getReservations();
+            const r = arr.find(x => x.id === id);
+            if (!r) return;
+            r.status = 'done';
+            saveReservations(arr);
+            const wl = getWaitList();
+            const seq = (Number(localStorage.getItem(WAIT_SEQ_KEY)) || 0) + 1;
+            localStorage.setItem(WAIT_SEQ_KEY, String(seq));
+            wl.push({ id: 'w' + Date.now(), no: seq, name: r.name, phone: r.phone, party: r.party, createdAt: Date.now(), status: 'waiting' });
+            saveWaitList(wl);
+            renderReservations();
+            renderWaitList();
+            showToast('已帶位並加入候號');
+        };
+        window.removeReservation = function (id) {
+            saveReservations(getReservations().filter(x => x.id !== id));
+            renderReservations();
         };
 
         window.openShiftClose = function () {
