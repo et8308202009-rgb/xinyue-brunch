@@ -324,6 +324,7 @@
                 <button onclick="switchOwnerTab('inventory')" id="owner-tab-inventory" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">📦 庫存與成本</button>
                 <button onclick="switchOwnerTab('hr')" id="owner-tab-hr" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧑‍💼 人事與薪資</button>
                 <button onclick="switchOwnerTab('invoice')" id="owner-tab-invoice" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🧾 電子發票</button>
+                <button onclick="switchOwnerTab('features')" id="owner-tab-features" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">🔧 功能開關</button>
                 <button onclick="switchOwnerTab('settings')" id="owner-tab-settings" class="px-4 py-2.5 rounded-full text-[13px] sm:text-[15px] font-medium bg-wine-900 text-cream-200 border border-gold-400/30 hover:bg-wine-800 whitespace-nowrap transition">⚙️ 店舖與 API 設定</button>
             </div>
 
@@ -845,6 +846,8 @@
             <div id="owner-hr-panel" class="hidden space-y-6"></div>
             <div id="owner-invoice-panel" class="hidden space-y-6"></div>
 
+            <div id="owner-features-panel" class="hidden space-y-6"></div>
+
             <div id="owner-store-settings-panel" class="hidden space-y-6">
                 <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 flex flex-col sm:flex-row sm:items-center gap-3">
                     <label class="flex items-center gap-2 text-[13px] font-bold">🎨 品牌主色
@@ -861,7 +864,7 @@
                     <button type="button" onclick="saveAppearance()" class="px-3 py-2 rounded-xl bg-wine-800 text-cream-50 text-[13px] font-bold">儲存外觀</button>
                 </div>
 
-                <div class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 space-y-2">
+                <div id="feature-card" class="rounded-3xl bg-[#fffcf7] text-wine-950 p-4 border border-gold-400/50 space-y-2">
                     <h4 class="font-bold text-[14px]">🔧 功能開關（關閉後店員與客人都看不到）</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[13px]">
                         <label class="flex items-center gap-1.5"><input type="checkbox" data-feature="wait" onchange="toggleFeature('wait', this.checked)" class="accent-emerald-600"> 候位叫號</label>
@@ -6601,6 +6604,7 @@
             const ALL = ['orders', 'stock', 'reports', 'members', 'inventory', 'hr', 'invoice', 'settings'];
             const perms = (window.currentRole || 'owner') === 'owner' ? ALL : (window.currentPermissions || ['orders', 'hr']);
             const featureTabMap = { wait: 'wait', tables: 'tables', members: 'members', inventory: 'inventory', invoice: 'invoice', hr: 'hr' };
+            if (tab === 'features' && !perms.includes('settings')) { showToast('只有老闆可以修改功能開關'); return; }
             if (featureTabMap[tab] && window.featureOn && !window.featureOn(featureTabMap[tab])) { showToast('此功能已在設定中關閉'); return; }
             if (tab !== 'orders' && tab !== 'log' && !perms.includes(tab) && !((tab === 'wait' || tab === 'tables') && perms.includes('orders'))) {
                 showToast('你沒有這個功能的權限，請洽店長或老闆');
@@ -6610,6 +6614,7 @@
                 orders: 'owner-orders-section',
                 wait: 'owner-wait-panel',
                 tables: 'owner-tables-panel',
+                features: 'owner-features-panel',
                 stock: 'owner-stock-panel',
                 reports: 'owner-reports-panel',
                 settings: 'owner-store-settings-panel',
@@ -8579,6 +8584,7 @@
             moveCard('tools-payroll-card', 'owner-hr-panel');
             moveCard('tools-pin-card', 'owner-hr-panel');
             moveCard('tools-invoice-card', 'owner-invoice-panel');
+            moveCard('feature-card', 'owner-features-panel');
             const toolsBtn = document.getElementById('owner-tab-tools');
             if (toolsBtn) toolsBtn.style.display = 'none';
             const toolsPanel = document.getElementById('owner-tools-panel');
@@ -9887,6 +9893,8 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !perms.includes(k));
             });
+            const featTab = document.getElementById('owner-tab-features');
+            if (featTab) featTab.classList.toggle('hidden', !perms.includes('settings'));
             const tablesTab = document.getElementById('owner-tab-tables');
             if (tablesTab) tablesTab.classList.toggle('hidden', !perms.includes('orders'));
             const waitTab = document.getElementById('owner-tab-wait');

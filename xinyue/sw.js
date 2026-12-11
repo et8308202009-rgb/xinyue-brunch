@@ -1,6 +1,6 @@
-// 昕悅早午餐 Service Worker
+// 創峰示範店 Service Worker
 // 目的：安裝桌面 App + 斷網時仍可開啟頁面（菜單資料另由 localStorage 快取）
-const CACHE = 'xinyue-shell-v1';
+const CACHE = 'xinyue-shell-v2';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
